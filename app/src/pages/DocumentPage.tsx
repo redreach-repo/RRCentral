@@ -340,7 +340,9 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
       ? getDivisionQuoteFormat(docDivisionCode, settings).documentTitle
       : docType === 'delivery-note'
         ? 'DELIVERY NOTE'
-        : invoiceDocumentTitle(invoice?.reference_number)
+        : invoice?.document_kind === 'credit_note'
+          ? 'TAX CREDIT NOTE'
+          : invoiceDocumentTitle(invoice?.reference_number)
   const quoteFormat = getDivisionQuoteFormat(docDivisionCode, settings)
   const lineColumns = isDeliveryNote ? DELIVERY_NOTE_COLUMNS : quoteFormat.columns
   const backTo =

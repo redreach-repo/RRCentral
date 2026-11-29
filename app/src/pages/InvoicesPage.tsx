@@ -7,6 +7,8 @@ import { Plus, Trash2, Wallet } from 'lucide-react'
 import { getInvoicePayLink } from '../lib/invoicePayLinkStore'
 import InvoiceRowActions from '../components/invoices/InvoiceRowActions'
 import InvoiceChasePanel from '../components/invoices/InvoiceChasePanel'
+import FinalisedInvoiceModal from '../components/invoices/FinalisedInvoiceModal'
+import { creditedOn, isCreditNote, isFinalisedInvoice } from '../lib/invoiceLock'
 import docsStyles from '../styles/docsList.module.css'
 import { db } from '../lib/db'
 import {
@@ -219,6 +221,7 @@ export default function InvoicesPage() {
   const [payMethod, setPayMethod] = useState<string>(PAYMENT_METHODS[0])
   const [payNotes, setPayNotes] = useState('')
   const [payBankRef, setPayBankRef] = useState('')
+  const [finalisedTarget, setFinalisedTarget] = useState<Invoice | null>(null)
   const [payDate, setPayDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const [payHistory, setPayHistory] = useState<PaymentLogEntry[]>([])
   const [divisionCode, setDivisionCode] = useState('01')
@@ -229,7 +232,7 @@ export default function InvoicesPage() {
         ? { vat_mode: 'standard', vat_percent: vatRateToPercent(standard) }
         : { vat_mode: 'custom', vat_percent: vatRateToPercent(rate) }
   const [statusTab, setStatusTab] = useState<'All' | 'Draft' | 'Sent' | 'Cancelled'>('All')
-  const [payTab, setPayTab] = useState<'All' | 'Pending' | 'Partly paid' | 'Overdue' | 'Paid'>('All')
+  const [payTab, setPayTab] = useState<'All' | 'Pending' | 'Partly paid' | 'Overdue' | 'Paid' | 'Credit note'>('All')
   const [showArchived, setShowArchived] = useState(false)
   const [actionsOpenId, setActionsOpenId] = useState<string | null>(null)
   const compact = useCompactCrm()
@@ -250,9 +253,12 @@ export default function InvoicesPage() {
     (inv: Invoice) => {
       const days = inv.service_contract_id ? contractById.get(inv.service_contract_id)?.payment_days : null
       const due = days != null && inv.date ? dueDate(inv.date, days) : invoiceDueDate({ date: inv.date, payment_terms: inv.payment_terms || '' })
+      if (isCreditNote(inv)) return 'Credit note'
+      const credited = creditedOn(inv.id, invoices)
+      if (credited > 0 && credited >= Number(inv.amount) - 0.009) return 'Credited'
       return invoicePaymentLabel(inv, due, format(new Date(), 'yyyy-MM-dd'))
     },
-    [contractById],
+    [contractById, invoices],
   )
   const formDueDate = useMemo(
     () => dueDate(form.date, contractById.get(form.service_contract_id)?.payment_days),
@@ -369,6 +375,11 @@ export default function InvoicesPage() {
   }
 
   async function openEdit(inv: Invoice) {
+    // Finalised (RR number) invoices and credit notes can't be edited: status and credit notes only.
+    if (isFinalisedInvoice(inv) || isCreditNote(inv)) {
+      setFinalisedTarget(inv)
+      return
+    }
     setEditing(inv)
     setContractClash([])
     setPoTake(null)
@@ -776,7 +787,7 @@ export default function InvoicesPage() {
       .order('created_at', { ascending: false })
     setPayHistory((data || []) as PaymentLogEntry[])
     const paid = ((data || []) as PaymentLogEntry[]).reduce((s, p) => s + Number(p.amount || 0), 0)
-    const balance = Math.max(0, Number(inv.amount) - paid)
+    const balance = Math.max(0, Number(inv.amount) - paid - creditedOn(inv.id, invoices))
     setPayAmount(String(balance || ''))
   }
 
@@ -796,7 +807,7 @@ export default function InvoicesPage() {
     try {
       const paidSoFar = payHistory.reduce((s, p) => s + Number(p.amount || 0), 0)
       const newPaid = Math.round((paidSoFar + amount) * 100) / 100
-      const balanceAfter = Math.max(0, Math.round((Number(payTarget.amount) - newPaid) * 100) / 100)
+      const balanceAfter = Math.max(0, Math.round((Number(payTarget.amount) - creditedOn(payTarget.id, invoices) - newPaid) * 100) / 100)
       const payment_status = balanceAfter <= 0.009 ? 'Paid' : 'Partial'
 
       const bankRef = payBankRef.trim().slice(0, 120)
@@ -1188,7 +1199,7 @@ export default function InvoicesPage() {
           ))}
         </div>
         <div className={docsStyles.tabs} role="tablist" aria-label="Payment status">
-          {(['All', 'Pending', 'Partly paid', 'Overdue', 'Paid'] as const).map((t) => (
+          {(['All', 'Pending', 'Partly paid', 'Overdue', 'Paid', 'Credit note'] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -1246,7 +1257,11 @@ export default function InvoicesPage() {
                   >
                     <td className={docsStyles.colRef}>
                       <div className={docsStyles.ref}>{inv.reference_number || '—'}</div>
-                      <div className={docsStyles.meta}>{invoiceKindLabel(inv.reference_number)}</div>
+                      <div className={docsStyles.meta}>
+                        {isCreditNote(inv)
+                          ? `Credit note for ${invoices.find((x) => x.id === inv.credits_invoice_id)?.reference_number || 'an invoice'}`
+                          : invoiceKindLabel(inv.reference_number)}
+                      </div>
                     </td>
                     <td className={`${docsStyles.colClient} ${docsStyles.clientCell}`}>
                       {clientCell(inv)}
@@ -1722,6 +1737,15 @@ export default function InvoicesPage() {
           </button>
         </div>
       </Modal>
+
+      <FinalisedInvoiceModal
+        invoice={finalisedTarget}
+        allInvoices={invoices}
+        canWrite={roleAtLeast(userRole, 'sales')}
+        who={who}
+        onClose={() => setFinalisedTarget(null)}
+        onChanged={load}
+      />
 
       <Modal
         open={!!deleteTarget}

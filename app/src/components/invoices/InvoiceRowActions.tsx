@@ -40,7 +40,7 @@ export default function InvoiceRowActions({
   onChain,
 }: InvoiceRowActionsProps) {
   const unpaid =
-    !isCancelledInvoice(inv) && effectiveInvoicePaymentStatus(inv) !== 'Paid'
+    !isCancelledInvoice(inv) && inv.document_kind !== 'credit_note' && effectiveInvoicePaymentStatus(inv) !== 'Paid'
   const showPay = unpaid
   const showCardLink =
     canMakePayLink(userRole) &&

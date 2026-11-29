@@ -93,8 +93,31 @@ pasted by hand in the contract form.
   the payment terms ("Net 30", "30 days"; anything else is due on the invoice
   date, as for overdue chasing).
 
-Coming next: locked finalised invoices with
-credit notes, and a service history PDF per person.
+## Finalised invoices and credit notes
+
+Every invoice with an RR number is final (any division, not only contract
+invoices). Run `supabase-sql/invoice-lock-credit-notes.sql` once to switch
+this on.
+
+- **Edit** on a finalised invoice opens a short panel instead of the form:
+  change the status (Sent, Awarded), open the PDF, or **Issue credit note**.
+  It cannot be edited, cancelled or deleted, by anyone, through the app, the
+  API or the AI connector. Payments, Mark paid, card links and archiving still
+  work. The database gives the save that assigns the RR number 10 minutes to
+  finish (lines, SKUs); after that the invoice and its lines are locked.
+- **Issue credit note**: tick the invoice lines to credit and change the
+  quantity or price for a part credit (e.g. days not worked), give the reason
+  and the date. It is saved as a credit note with its own number
+  (CN-2026-0001, never reused), a negative amount, the reason and "Credit
+  note against Tax Invoice RR-... dated ...". It prints as TAX CREDIT NOTE and
+  is final at once. Credits on an invoice can never add up to more than the
+  invoice.
+- The invoice list shows credit notes as "Credit note for RR-...", and an
+  invoice credited in full as Credited. The amount to pay on an invoice is its
+  total less payments and credits.
+- Direct SQL in the Supabase SQL editor is not blocked, for owner fixes.
+
+Coming next: a service history PDF per person.
 
 Nothing is raised or sent automatically.
 

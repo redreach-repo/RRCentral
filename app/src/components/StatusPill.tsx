@@ -13,6 +13,8 @@ const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   Pending: { bg: 'rgba(234,179,8,0.2)', color: '#facc15' },
   Partial: { bg: 'rgba(249,115,22,0.2)', color: '#fb923c' },
   'Partly paid': { bg: 'rgba(249,115,22,0.2)', color: '#fb923c' },
+  'Credit note': { bg: 'rgba(148,163,184,0.2)', color: '#94a3b8' },
+  Credited: { bg: 'rgba(148,163,184,0.2)', color: '#94a3b8' },
   Paid: { bg: 'rgba(34,197,94,0.2)', color: '#4ade80' },
   Overdue: { bg: 'rgba(239,68,68,0.2)', color: '#f87171' },
   // Client POs
