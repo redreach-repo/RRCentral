@@ -70,7 +70,18 @@ Press **People** on a contract to see who is nominated under it.
   department) but never passports, and never writes. Passport numbers are
   not copied into the audit log.
 
-Coming next: signed PDF upload, locked finalised invoices with
+## Signed contract PDF
+
+Press **Upload signed PDF** on a contract (admin, manager, Sales). The PDF is
+filed in the client's Google Drive folder (RR Central / Customers / <client>)
+as "Contract <number> - <file name>", and its link is saved on the contract
+(Signed agreement). **Replace signed PDF** files a new copy and points the
+contract at it; the old file stays in Drive. Needs Google Drive connected in
+Settings and the `client-po-file` Edge Function deployed (Actions > Deploy
+Edge Functions > client-po-file). PDF only, up to 15 MB. A link can still be
+pasted by hand in the contract form.
+
+Coming next: locked finalised invoices with
 credit notes, and a service history PDF per person.
 
 Nothing is raised or sent automatically.

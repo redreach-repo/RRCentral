@@ -6,6 +6,10 @@
 //        -> { po, warnings, costUsd }      (nothing is saved; the page fills in the form)
 //   POST { action: "file", client_id, po_number, quote_ref?, filename, content_base64, content_type }
 //        -> { id, url, folder_url }        (into RR Central / Customers / <client>)
+//   POST { action: "contract", contract_id, filename, content_base64, content_type }
+//        -> { id, url, folder_url }        (signed service contract PDF into the client's folder as
+//                                           "Contract <number> - <file>", and saved as the contract's
+//                                           agreement link; read and saved as the user)
 //   POST { action: "relabel", po_id }
 //        -> { id, name }                   (renames the filed PO to "PO <no> - Quote <ref> - <file>"
 //                                           after its quotation is linked; read as the user)
@@ -208,6 +212,40 @@ Deno.serve(withErrorLog("client-po-file", async (req) => {
     return json({ reader: Boolean(apiKey), drive: Boolean(app && conn) })
   }
   if (action === "relabel") return await relabel(sb, userDb, body, json)
+  if (action === "contract") {
+    if (!app) return json({ error: "Google Drive is not set up yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Supabase.", setup: "drive" }, 503)
+    const conn = await loadConnection(sb)
+    if (!conn) return json({ error: "Google Drive is not connected yet. An admin connects it in Settings.", setup: "drive" }, 503)
+    const contractId = typeof body.contract_id === "string" && UUID.test(body.contract_id) ? body.contract_id : ""
+    if (!contractId) return json({ error: "Save the contract first" }, 400)
+    const fname = String(body.filename || "").trim().slice(0, 200)
+    const ctype = String(body.content_type || "").toLowerCase().slice(0, 100)
+    const b64 = typeof body.content_base64 === "string" ? body.content_base64.replace(/\s/g, "") : ""
+    if (!fname) return json({ error: "The file needs a name" }, 400)
+    if (ctype !== "application/pdf") return json({ error: "Upload the signed contract as a PDF" }, 400)
+    if (!b64 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return json({ error: "The file could not be read" }, 400)
+    if ((b64.length * 3) / 4 > 15 * 1024 * 1024) return json({ error: "The file is over 15 MB" }, 400)
+    // Read the contract and client as the user, so they only reach what they can see.
+    const { data: contract } = await userDb
+      .from("service_contracts").select("id, client_id, contract_number, title").eq("id", contractId).maybeSingle()
+    if (!contract) return json({ error: "Contract not found" }, 404)
+    const k = contract as { id: string; client_id: string; contract_number: string | null; title: string }
+    const { data: client } = await userDb.from("clients").select("id, company_name, drive_folder_url").eq("id", k.client_id).maybeSingle()
+    if (!client) return json({ error: "Client not found" }, 404)
+    const token = await accessToken(app, conn.refresh_token)
+    const folder = await ensureClientsFolder(sb, token, conn, client as { id: string; company_name: string; drive_folder_url: string })
+    const label = safeName(String(k.contract_number || k.title || "").trim()).slice(0, 60)
+    const saved = await uploadFile(token, {
+      folderId: folder.id,
+      filename: `Contract ${label} - ${fname}`.slice(0, 200),
+      contentType: ctype,
+      bytes: decodeBase64(b64),
+    })
+    const { error: linkErr } = await userDb.from("service_contracts").update({ document_url: saved.url }).eq("id", k.id)
+    if (linkErr) return json({ id: saved.id, url: saved.url, folder_url: folder.url, warning: "Filed in Drive, but the link could not be saved on the contract. Paste it in by hand." })
+    console.log(JSON.stringify({ fn: "client-po-file", contract: k.id, by: who.user.email }))
+    return json({ id: saved.id, url: saved.url, folder_url: folder.url })
+  }
   if (action !== "read" && action !== "file") return json({ error: "Unknown action" }, 400)
 
   const filename = String(body.filename || "").trim().slice(0, 200)
