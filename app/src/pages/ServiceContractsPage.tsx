@@ -14,7 +14,13 @@ import { formatAED } from '../lib/money'
 import { formatMoneyAmount } from '../lib/currency'
 import { roleAtLeast } from '../lib/permissions'
 import { exportListCsv } from '../lib/listIo'
-import { listClientRecords, type ClientListRow } from '../lib/client360Store'
+import {
+  ensureClientRecord,
+  listClientRecords,
+  listOtherCompanies,
+  type ClientListRow,
+  type OtherCompany,
+} from '../lib/client360Store'
 import {
   BILLING_CYCLES,
   CONTRACT_STATUSES,
@@ -53,6 +59,8 @@ import {
 import docsStyles from '../styles/docsList.module.css'
 
 const TABS = ['Active', 'All', 'Ended', 'Archived'] as const
+/** Picker value for a company that is not in Clients yet: new:<index in otherCompanies>. */
+const NEW_CLIENT = 'new:'
 const smallBtn = { ...buttonSecondaryStyle, padding: '4px 10px', fontSize: 12 }
 const today = () => format(new Date(), 'yyyy-MM-dd')
 const money = (n: number, c: string) => formatMoneyAmount(n, c || 'AED')
@@ -86,6 +94,8 @@ export default function ServiceContractsPage() {
   const [contracts, setContracts] = useState<ServiceContract[]>([])
   const [invoices, setInvoices] = useState<ContractInvoiceRef[]>([])
   const [clients, setClients] = useState<ClientListRow[]>([])
+  /** Companies in Accounts or the CRM (any division) without a Clients row yet. */
+  const [otherCompanies, setOtherCompanies] = useState<OtherCompany[]>([])
   const [ready, setReady] = useState(true)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Active')
@@ -109,6 +119,7 @@ export default function ServiceContractsPage() {
       setInvoices(r.invoices)
       setReady(r.ready)
       setClients(cl)
+      setOtherCompanies(await listOtherCompanies(cl).catch(() => [] as OtherCompany[]))
     } catch (e) {
       showToast(errorMessage(e, 'Could not load contracts'), 'error')
     } finally {
@@ -173,6 +184,12 @@ export default function ServiceContractsPage() {
     }
     setSaving(true)
     try {
+      // A company from Accounts or the CRM becomes a client when its first contract is saved.
+      if (parsed.row.client_id.startsWith(NEW_CLIENT)) {
+        const other = otherCompanies[Number(parsed.row.client_id.slice(NEW_CLIENT.length))]
+        if (!other) throw new Error('Pick the client again.')
+        parsed.row.client_id = await ensureClientRecord(other)
+      }
       await saveServiceContract(editing?.id ?? null, parsed.row)
       showToast(editing ? 'Contract saved' : 'Contract added', 'success')
       setEditorOpen(false)
@@ -556,13 +573,29 @@ export default function ServiceContractsPage() {
             <label style={labelStyle} htmlFor="sc-client">Client</label>
             <select id="sc-client" style={inputStyle} value={form.client_id} onChange={(e) => set('client_id', e.target.value)}>
               <option value="">Pick the client…</option>
-              {form.client_id && !clientById.has(form.client_id) ? <option value={form.client_id}>Linked client</option> : null}
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.company_name}
-                </option>
-              ))}
+              {form.client_id && !clientById.has(form.client_id) && !form.client_id.startsWith(NEW_CLIENT) ? (
+                <option value={form.client_id}>Linked client</option>
+              ) : null}
+              <optgroup label="Clients">
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.company_name}
+                  </option>
+                ))}
+              </optgroup>
+              {otherCompanies.length ? (
+                <optgroup label="Other companies (all divisions; added to Clients when you save)">
+                  {otherCompanies.map((o, i) => (
+                    <option key={`${o.source}-${o.name}`} value={`${NEW_CLIENT}${i}`}>
+                      {o.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
             </select>
+            <span style={{ fontSize: 12, color: colors.muted }}>
+              Not listed? Add the company under Clients or Accounts first.
+            </span>
           </div>
           <div style={fieldStyle}>
             <label style={labelStyle} htmlFor="sc-title">Title</label>

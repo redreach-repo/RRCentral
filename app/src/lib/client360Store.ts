@@ -1,6 +1,7 @@
 import { db, isSupabaseConfigured } from './db'
 import { isMissingRelationError, isUndefinedColumnError } from './errors'
 import { buildClient360, type Client360 } from './client360'
+import { normalizeCompanyKey } from './customerFiles'
 
 type Row = Record<string, unknown>
 
@@ -123,4 +124,58 @@ export async function loadClient360(
     marginVisible: opts.marginVisible,
   })
   return { view, linksMissing: linksMissing.flag }
+}
+
+/** A company known elsewhere in RR Central (Accounts or the CRM) that has no Clients row yet. */
+export type OtherCompany = { name: string; account_id: string | null; source: 'account' | 'crm' }
+
+/**
+ * Companies from every division that are not in Clients yet: Accounts (all
+ * types) and CRM companies. Same name (ignoring case, punctuation and "&")
+ * counts as the same company. Missing tables read as empty.
+ */
+export async function listOtherCompanies(clients: Pick<ClientListRow, 'company_name' | 'account_id'>[]): Promise<OtherCompany[]> {
+  if (!isSupabaseConfigured()) return []
+  const [accounts, crm] = await Promise.all([
+    rows(db.from('accounts').select('*')).catch(() => [] as Row[]),
+    rows(db.from('crm').select('company_name, deleted_at')).catch(() => [] as Row[]),
+  ])
+  const taken = new Set(clients.map((c) => normalizeCompanyKey(c.company_name)))
+  const linked = new Set(clients.map((c) => c.account_id).filter(Boolean))
+  const out: OtherCompany[] = []
+  const add = (name: string, account_id: string | null, source: OtherCompany['source']) => {
+    const key = normalizeCompanyKey(name)
+    if (!key || taken.has(key)) return
+    taken.add(key)
+    out.push({ name: name.trim().replace(/\s+/g, ' '), account_id, source })
+  }
+  for (const a of accounts) {
+    if (a.deleted_at || a.archived_at || linked.has(String(a.id))) continue
+    add(String(a.name || ''), String(a.id), 'account')
+  }
+  for (const c of crm) {
+    if (c.deleted_at) continue
+    add(String(c.company_name || ''), null, 'crm')
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** Finds the Clients row with this exact company name, or adds one (linked to its account). Returns its id. */
+export async function ensureClientRecord(company: OtherCompany): Promise<string> {
+  const key = normalizeCompanyKey(company.name)
+  const found = await db.from('clients').select('id, company_name, deleted_at, merged_into').ilike('company_name', company.name.replace(/[%_\\]/g, '\\$&'))
+  if (found.error) throw found.error
+  const hit = ((found.data || []) as Row[]).find((r) => !r.deleted_at && !r.merged_into && normalizeCompanyKey(String(r.company_name)) === key)
+  if (hit) return String(hit.id)
+  const base = { company_name: company.name, notes: 'Added from a service contract' }
+  let ins = await db
+    .from('clients')
+    .insert(company.account_id ? { ...base, account_id: company.account_id } : base)
+    .select('id')
+    .single()
+  if (ins.error && company.account_id && isUndefinedColumnError(ins.error)) {
+    ins = await db.from('clients').insert(base).select('id').single()
+  }
+  if (ins.error) throw ins.error
+  return String((ins.data as Row).id)
 }
