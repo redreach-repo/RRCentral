@@ -358,8 +358,9 @@ export interface Invoice {
   client_id?: string | null
   /** Service contract this invoice bills (20261343090000_service_contracts.sql). */
   service_contract_id?: string | null
-  /** First day of the month (or period) the contract invoice covers. */
-  service_period?: string | null
+  /** The period the contract invoice covers. */
+  service_period_start?: string | null
+  service_period_end?: string | null
   client: string
   vertical: string
   reference_number: string
