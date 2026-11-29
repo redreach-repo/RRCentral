@@ -85,3 +85,20 @@ export async function fileClientPoInDrive(
 export async function relabelClientPoInDrive(poId: string): Promise<{ id: string; name: string }> {
   return callPoFile({ action: 'relabel', po_id: poId })
 }
+
+/**
+ * Files a signed service contract PDF in the client's Google Drive folder and
+ * saves the link as the contract's agreement (client-po-file, action "contract").
+ */
+export async function fileContractInDrive(
+  file: PoUpload,
+  contractId: string,
+): Promise<{ id: string; url: string; folder_url: string; warning?: string }> {
+  return callPoFile({
+    action: 'contract',
+    contract_id: contractId,
+    filename: file.filename,
+    content_type: file.contentType,
+    content_base64: file.base64,
+  })
+}

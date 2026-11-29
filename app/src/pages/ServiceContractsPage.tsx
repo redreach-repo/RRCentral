@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { FileSignature, Plus } from 'lucide-react'
@@ -38,6 +38,7 @@ import {
   type ContractInvoiceRef,
   type ServiceContract,
 } from '../lib/serviceContracts'
+import { bytesToBase64, fileContractInDrive } from '../lib/clientPoFile'
 import { archiveServiceContract, loadServiceContracts, saveServiceContract } from '../lib/serviceContractStore'
 import {
   buttonPrimaryStyle,
@@ -96,6 +97,9 @@ export default function ServiceContractsPage() {
   const [form, setForm] = useState<ContractForm>(emptyContractForm(today()))
   const [saving, setSaving] = useState(false)
   const [peopleOf, setPeopleOf] = useState<ServiceContract | null>(null)
+  const uploadInput = useRef<HTMLInputElement>(null)
+  const [uploadFor, setUploadFor] = useState<ServiceContract | null>(null)
+  const [uploadingId, setUploadingId] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -187,6 +191,42 @@ export default function ServiceContractsPage() {
       await load()
     } catch (e) {
       showToast(errorMessage(e, 'Could not change the contract'), 'error')
+    }
+  }
+
+  function pickSignedPdf(c: ServiceContract) {
+    setUploadFor(c)
+    if (uploadInput.current) {
+      uploadInput.current.value = ''
+      uploadInput.current.click()
+    }
+  }
+
+  async function uploadSignedPdf(file: File | undefined) {
+    const c = uploadFor
+    if (!file || !c) return
+    if (file.type !== 'application/pdf') {
+      showToast('Upload the signed contract as a PDF.', 'error')
+      return
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      showToast('The file is over 15 MB.', 'error')
+      return
+    }
+    setUploadingId(c.id)
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const res = await fileContractInDrive(
+        { filename: file.name, contentType: file.type, base64: bytesToBase64(bytes), bytes: file.size },
+        c.id,
+      )
+      showToast(res.warning || 'Signed contract filed in the client’s Google Drive folder', res.warning ? 'error' : 'success')
+      await load()
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not upload the signed contract'), 'error')
+    } finally {
+      setUploadingId('')
+      setUploadFor(null)
     }
   }
 
@@ -459,6 +499,16 @@ export default function ServiceContractsPage() {
                               <button type="button" style={smallBtn} onClick={() => setPeopleOf(c)}>
                                 People
                               </button>
+                              {canWrite && !c.deleted_at ? (
+                                <button
+                                  type="button"
+                                  style={smallBtn}
+                                  disabled={uploadingId === c.id}
+                                  onClick={() => pickSignedPdf(c)}
+                                >
+                                  {uploadingId === c.id ? 'Uploading…' : c.document_url ? 'Replace signed PDF' : 'Upload signed PDF'}
+                                </button>
+                              ) : null}
                               {canWrite ? (
                                 <button type="button" style={smallBtn} onClick={() => openEdit(c)}>
                                   Edit
@@ -481,6 +531,15 @@ export default function ServiceContractsPage() {
           )}
         </>
       )}
+
+      <input
+        ref={uploadInput}
+        type="file"
+        accept="application/pdf"
+        hidden
+        aria-label="Signed contract PDF"
+        onChange={(e) => void uploadSignedPdf(e.target.files?.[0])}
+      />
 
       <ContractPeoplePanel
         contract={peopleOf}
