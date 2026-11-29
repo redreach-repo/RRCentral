@@ -10,6 +10,7 @@ import { useToast } from '../contexts/ToastContext'
 import { DIVISIONS, PAYMENT_TERMS } from '../lib/config'
 import { errorMessage } from '../lib/errors'
 import { formatAED } from '../lib/money'
+import { formatMoneyAmount } from '../lib/currency'
 import { roleAtLeast } from '../lib/permissions'
 import { exportListCsv } from '../lib/listIo'
 import { listClientRecords, type ClientListRow } from '../lib/client360Store'
@@ -28,6 +29,7 @@ import {
   monthlyValue,
   parseContractForm,
   periodLabel,
+  periodRangeLabel,
   raiseInvoiceHref,
   statusLabel,
   typeLabel,
@@ -51,6 +53,7 @@ import docsStyles from '../styles/docsList.module.css'
 const TABS = ['Active', 'All', 'Ended', 'Archived'] as const
 const smallBtn = { ...buttonSecondaryStyle, padding: '4px 10px', fontSize: 12 }
 const today = () => format(new Date(), 'yyyy-MM-dd')
+const money = (n: number, c: string) => formatMoneyAmount(n, c || 'AED')
 
 function shortDate(d: string | null | undefined): string {
   if (!d) return '—'
@@ -126,7 +129,7 @@ export default function ServiceContractsPage() {
       if (tab === 'Active' && c.status !== 'active' && c.status !== 'on_hold' && c.status !== 'draft') return false
       if (tab === 'Ended' && c.status !== 'ended' && c.status !== 'cancelled') return false
       if (!q) return true
-      return [clientName(c.client_id), c.title, c.reference, typeLabel(c.contract_type)].some((v) =>
+      return [clientName(c.client_id), c.title, c.contract_number, typeLabel(c.contract_type)].some((v) =>
         v.toLowerCase().includes(q),
       )
     })
@@ -137,10 +140,11 @@ export default function ServiceContractsPage() {
     const active = scoped.filter((c) => !c.deleted_at && c.status === 'active')
     return {
       active: active.length,
-      monthly: active.reduce((s, c) => s + monthlyValue(c), 0),
-      dueFees: due.reduce((s, d) => s + (Number(d.contract.fee_amount) || 0), 0),
+      // Only AED contracts are added up; other currencies are counted, not converted.
+      monthly: active.filter((c) => c.currency === 'AED').reduce((s, c) => s + monthlyValue(c), 0),
+      otherCurrency: active.filter((c) => c.currency !== 'AED').length,
     }
-  }, [scoped, due])
+  }, [scoped])
 
   function openCreate() {
     setEditing(null)
@@ -207,21 +211,26 @@ export default function ServiceContractsPage() {
             onClick={() =>
               exportListCsv(
                 'service-contracts.csv',
-                ['client', 'title', 'type', 'reference', 'status', 'start', 'end', 'cycle', 'fee_ex_vat', 'vat', 'last_invoice', 'agreement'],
+                ['client', 'contract_number', 'contract_date', 'title', 'type', 'status', 'start', 'end', 'cycle', 'currency', 'fee_ex_vat', 'vat', 'payment_terms', 'last_invoice', 'agreement'],
                 filtered.map((c) => {
                   const last = invoicesOf(c.id, invoices)[0]
                   return {
                     client: clientName(c.client_id),
                     title: c.title,
                     type: typeLabel(c.contract_type),
-                    reference: c.reference,
+                    contract_number: c.contract_number,
+                    contract_date: c.contract_date || '',
                     status: shownStatus(c),
                     start: c.start_date,
                     end: c.end_date || '',
                     cycle: cycleLabel(c.billing_cycle),
+                    currency: c.currency,
                     fee_ex_vat: c.fee_amount,
                     vat: c.vat_mode === 'zero' ? 'No VAT' : 'Standard',
-                    last_invoice: last ? `${last.reference_number} (${last.service_period?.slice(0, 7) || ''})` : '',
+                    payment_terms: c.payment_terms,
+                    last_invoice: last
+                      ? `${last.reference_number} (${last.service_period_start || ''} to ${last.service_period_end || ''})`
+                      : '',
                     agreement: c.document_url,
                   }
                 }),
@@ -266,8 +275,16 @@ export default function ServiceContractsPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
             <Kpi label="Active contracts" value={String(totals.active)} />
-            <Kpi label="Monthly value (before VAT)" value={formatAED(totals.monthly)} sub="Quarterly and yearly fees spread per month" />
-            <Kpi label={`To invoice for ${monthName(month)}`} value={String(due.length)} sub={due.length ? `${formatAED(totals.dueFees)} before VAT` : 'All invoiced'} />
+            <Kpi
+              label="Monthly fixed fees (before VAT)"
+              value={formatAED(totals.monthly)}
+              sub={
+                totals.otherCurrency
+                  ? `AED contracts only; ${totals.otherCurrency} in other currencies not added`
+                  : 'Quarterly and yearly fees spread per month'
+              }
+            />
+            <Kpi label={`To invoice for ${monthName(month)}`} value={String(due.length)} sub={due.length ? `${due.length === 1 ? 'Contract' : 'Contracts'} still to invoice` : 'All invoiced'} />
           </div>
 
           <section style={cardStyle} aria-labelledby="sc-due-title">
@@ -309,7 +326,7 @@ export default function ServiceContractsPage() {
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 600 }}>{clientName(d.contract.client_id)}</div>
                       <div style={{ fontSize: 13, color: colors.muted }}>
-                        {d.contract.title} · {d.label} · {formatAED(d.contract.fee_amount)} before VAT
+                        {d.contract.title} · {d.label} · {money(d.contract.fee_amount, d.contract.currency)} before VAT
                       </div>
                     </div>
                     {canWrite ? (
@@ -387,7 +404,7 @@ export default function ServiceContractsPage() {
                             </Link>
                             <div>{c.title}</div>
                             <div className={docsStyles.meta}>
-                              {[typeLabel(c.contract_type), c.reference, c.vat_mode === 'zero' ? 'No VAT' : '']
+                              {[c.contract_number, typeLabel(c.contract_type), c.contract_date ? `dated ${shortDate(c.contract_date)}` : '', c.vat_mode === 'zero' ? 'No VAT' : '']
                                 .filter(Boolean)
                                 .join(' · ')}
                             </div>
@@ -407,7 +424,7 @@ export default function ServiceContractsPage() {
                             </div>
                           </td>
                           <td className={`${docsStyles.colAmount} ${docsStyles.amount}`}>
-                            {formatAED(c.fee_amount)}
+                            {money(c.fee_amount, c.currency)}
                             <div className={docsStyles.meta}>{cycleLabel(c.billing_cycle)}</div>
                           </td>
                           <td className={docsStyles.colRef}>
@@ -417,7 +434,9 @@ export default function ServiceContractsPage() {
                                   {last.reference_number}
                                 </Link>
                                 <div className={docsStyles.meta}>
-                                  {last.service_period ? periodLabel(c, last.service_period.slice(0, 7)) : shortDate(last.date)}
+                                  {last.service_period_start && last.service_period_end
+                                    ? periodRangeLabel(last.service_period_start, last.service_period_end)
+                                    : shortDate(last.date)}
                                 </div>
                               </>
                             ) : (
@@ -497,8 +516,60 @@ export default function ServiceContractsPage() {
             </select>
           </div>
           <div style={fieldStyle}>
-            <label style={labelStyle} htmlFor="sc-ref">Agreement number (optional)</label>
-            <input id="sc-ref" style={inputStyle} value={form.reference} onChange={(e) => set('reference', e.target.value)} />
+            <label style={labelStyle} htmlFor="sc-number">Contract number</label>
+            <input
+              id="sc-number"
+              style={inputStyle}
+              value={form.contract_number}
+              placeholder="FZC-CA-2026-0001"
+              onChange={(e) => set('contract_number', e.target.value)}
+            />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-date">Contract dated</label>
+            <input id="sc-date" type="date" style={inputStyle} value={form.contract_date} onChange={(e) => set('contract_date', e.target.value)} />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-licence">Client licence / registration no.</label>
+            <input
+              id="sc-licence"
+              style={inputStyle}
+              value={form.client_licence_no}
+              onChange={(e) => set('client_licence_no', e.target.value)}
+            />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-our-sig">Our signatory</label>
+            <input id="sc-our-sig" style={inputStyle} value={form.our_signatory} onChange={(e) => set('our_signatory', e.target.value)} />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-our-signed">We signed on</label>
+            <input
+              id="sc-our-signed"
+              type="date"
+              style={inputStyle}
+              value={form.our_signed_on}
+              onChange={(e) => set('our_signed_on', e.target.value)}
+            />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-client-sig">Client signatory</label>
+            <input
+              id="sc-client-sig"
+              style={inputStyle}
+              value={form.client_signatory}
+              onChange={(e) => set('client_signatory', e.target.value)}
+            />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-client-signed">Client signed on</label>
+            <input
+              id="sc-client-signed"
+              type="date"
+              style={inputStyle}
+              value={form.client_signed_on}
+              onChange={(e) => set('client_signed_on', e.target.value)}
+            />
           </div>
           <div style={fieldStyle}>
             <label style={labelStyle} htmlFor="sc-status">Status</label>
@@ -539,7 +610,7 @@ export default function ServiceContractsPage() {
             </select>
           </div>
           <div style={fieldStyle}>
-            <label style={labelStyle} htmlFor="sc-fee">Fee per invoice, before VAT (AED)</label>
+            <label style={labelStyle} htmlFor="sc-fee">Fixed fee per invoice, before VAT (0 if billed per person)</label>
             <input
               id="sc-fee"
               inputMode="decimal"
@@ -548,6 +619,22 @@ export default function ServiceContractsPage() {
               placeholder="0.00"
               onChange={(e) => set('fee_amount', e.target.value)}
             />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-currency">Currency</label>
+            <input
+              id="sc-currency"
+              style={inputStyle}
+              list="sc-currency-list"
+              maxLength={3}
+              value={form.currency}
+              onChange={(e) => set('currency', e.target.value.toUpperCase())}
+            />
+            <datalist id="sc-currency-list">
+              {['AED', 'USD', 'EUR', 'GBP', 'SAR', 'INR'].map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
           </div>
           <div style={fieldStyle}>
             <label style={labelStyle} htmlFor="sc-vat">VAT</label>
@@ -588,6 +675,17 @@ export default function ServiceContractsPage() {
               ))}
             </datalist>
           </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="sc-days">Payment due (days after invoice)</label>
+            <input
+              id="sc-days"
+              inputMode="numeric"
+              style={inputStyle}
+              value={form.payment_days}
+              placeholder="30"
+              onChange={(e) => set('payment_days', e.target.value)}
+            />
+          </div>
           <div style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
             <label style={labelStyle} htmlFor="sc-line">Invoice line wording</label>
             <input
@@ -603,7 +701,7 @@ export default function ServiceContractsPage() {
             </span>
           </div>
           <div style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
-            <label style={labelStyle} htmlFor="sc-doc">Signed agreement link (Google Drive, optional)</label>
+            <label style={labelStyle} htmlFor="sc-doc">Signed contract PDF link (Google Drive; upload comes in a later update)</label>
             <input
               id="sc-doc"
               style={inputStyle}
