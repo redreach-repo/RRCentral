@@ -5,7 +5,8 @@ invoices raised against them each month (Alfred, 29 Nov 2026).
 
 ## One time setup
 
-1. Run `supabase/migrations/20261343090000_service_contracts.sql` in the
+1. Run `supabase/migrations/20261343090000_service_contracts.sql` and then
+   `20261344090000_service_contract_details.sql` in the
    Supabase SQL editor (project file `supabase-sql/service-contracts.sql`).
    Safe to run again. No Edge Function deploy is needed; the site redeploys
    from main.

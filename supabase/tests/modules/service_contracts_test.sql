@@ -1,4 +1,4 @@
--- Service contracts (20261343090000_service_contracts.sql). One access check
+-- Service contracts (20261343090000_service_contracts.sql + 20261344090000_service_contract_details.sql). One access check
 -- per role, the invoice link, Sales locked to their clients, client merge,
 -- another company and the AI connector.
 begin;
@@ -17,6 +17,7 @@ on conflict (id) do nothing;
 
 -- Re-running the migration keeps working.
 \ir ../../migrations/20261343090000_service_contracts.sql
+\ir ../../migrations/20261344090000_service_contract_details.sql
 set client_min_messages = notice;
 
 ------------------------------------------------------------
@@ -218,6 +219,31 @@ select pg_temp.expect(
   (select client_id = '5c000000-0000-4000-8000-000000000003' and merged_from_client_id is null
      from public.service_contracts where id = '5d000000-0000-4000-8000-000000000003'),
   'undoing the merge moves it back');
+
+------------------------------------------------------------
+-- Upgrade from the first version: reference and month are carried over
+------------------------------------------------------------
+insert into public.service_contracts (id, client_id, title, start_date, reference)
+values ('5d000000-0000-4000-8000-000000000009', '5c000000-0000-4000-8000-000000000001', 'Old style', '2026-08-01', 'OLD-0009');
+insert into public.invoices (id, client, reference_number, created_by, amount, date, service_contract_id)
+values ('5e000000-0000-4000-8000-000000000009', 'Gulf Advisory LLC', 'INV-DRAFT-5009', 'mt-manager@redreach.ae', 1,
+        '2026-08-31', '5d000000-0000-4000-8000-000000000009');
+update public.invoices set service_period = '2026-08-01', service_period_start = null, service_period_end = null
+where id = '5e000000-0000-4000-8000-000000000009';
+alter table public.invoices disable trigger rr_service_contract_invoice_check;
+update public.invoices set service_period_start = null, service_period_end = null
+where id = '5e000000-0000-4000-8000-000000000009';
+alter table public.invoices enable trigger rr_service_contract_invoice_check;
+set client_min_messages = warning;
+\ir ../../migrations/20261344090000_service_contract_details.sql
+set client_min_messages = notice;
+select pg_temp.expect(
+  (select contract_number = 'OLD-0009' from public.service_contracts where id = '5d000000-0000-4000-8000-000000000009'),
+  'upgrade copies the old reference into the contract number');
+select pg_temp.expect(
+  (select service_period_start = '2026-08-01' and service_period_end = '2026-08-31'
+     from public.invoices where id = '5e000000-0000-4000-8000-000000000009'),
+  'upgrade turns the old month into a billing period');
 
 ------------------------------------------------------------
 -- AI connector: never writes
