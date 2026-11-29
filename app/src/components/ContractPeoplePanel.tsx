@@ -3,11 +3,15 @@
  * terms (role, basis, monthly rate) and the full history. A change of title or
  * rate is new terms from a date; past terms are never changed.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import Modal from './Modal'
 import StatusPill from './StatusPill'
 import { useToast } from '../contexts/ToastContext'
+import { useAuth } from '../contexts/AuthContext'
+import { useSettings } from '../contexts/SettingsContext'
+import { buildServiceHistory, contractAnnexFromDrive, contractAnnexFromFile, downloadBlob } from '../lib/serviceHistoryBuild'
+import type { ContractAnnexPage } from '../lib/serviceHistoryPdf'
 import { errorMessage } from '../lib/errors'
 import { formatMoneyAmount } from '../lib/currency'
 import {
@@ -99,6 +103,11 @@ export default function ContractPeoplePanel({
   const [personForm, setPersonForm] = useState<PersonForm>(emptyPersonForm(today()))
   const [termsForm, setTermsForm] = useState<TermsForm>(emptyTermsForm(today()))
   const [saving, setSaving] = useState(false)
+  const { user } = useAuth()
+  const { settings } = useSettings()
+  const [historyBusy, setHistoryBusy] = useState('')
+  const [annexProblem, setAnnexProblem] = useState<{ person: ContractPerson; reason: string } | null>(null)
+  const annexInput = useRef<HTMLInputElement>(null)
 
   const contractId = contract?.id || ''
   const load = useCallback(async () => {
@@ -125,6 +134,53 @@ export default function ContractPeoplePanel({
 
   const shown = useMemo(() => people.filter((p) => showArchived || !p.deleted_at), [people, showArchived])
   const archivedCount = people.filter((p) => p.deleted_at).length
+
+  /** Service history PDF for IRCC: every invoice line for the person, with the signed contract. */
+  async function finishHistory(p: ContractPerson, annex: ContractAnnexPage[] | null) {
+    if (!contract) return
+    setHistoryBusy(p.id)
+    try {
+      const out = await buildServiceHistory({ contract, person: p, terms, settings, userEmail: user?.email || '', annex })
+      downloadBlob(out.blob, out.filename)
+      setAnnexProblem(null)
+      showToast(
+        `Service history for ${p.full_legal_name}: ${out.invoiceCount} document${out.invoiceCount === 1 ? '' : 's'}${annex ? ', signed contract attached' : ', without the signed contract'}.`,
+        'success',
+      )
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not make the service history'), 'error')
+    } finally {
+      setHistoryBusy('')
+    }
+  }
+
+  async function makeHistory(p: ContractPerson) {
+    if (!contract) return
+    setAnnexProblem(null)
+    setHistoryBusy(p.id)
+    let annex: ContractAnnexPage[]
+    try {
+      annex = await contractAnnexFromDrive(contract.id)
+    } catch (e) {
+      setHistoryBusy('')
+      setAnnexProblem({ person: p, reason: errorMessage(e, 'The signed contract could not be fetched') })
+      return
+    }
+    await finishHistory(p, annex)
+  }
+
+  async function onAnnexFile(file: File | undefined) {
+    const p = annexProblem?.person
+    if (!file || !p) return
+    setHistoryBusy(p.id)
+    try {
+      const annex = await contractAnnexFromFile(file)
+      await finishHistory(p, annex)
+    } catch (e) {
+      setHistoryBusy('')
+      showToast(errorMessage(e, 'Could not read that PDF'), 'error')
+    }
+  }
 
   function startAdd() {
     if (!contract) return
@@ -434,6 +490,15 @@ export default function ContractPeoplePanel({
                         <button
                           type="button"
                           style={smallBtn}
+                          disabled={!!historyBusy}
+                          title="Every invoice for this person, with the signed contract (for IRCC)"
+                          onClick={() => void makeHistory(p)}
+                        >
+                          {historyBusy === p.id ? 'Making PDF…' : 'Service history PDF'}
+                        </button>
+                        <button
+                          type="button"
+                          style={smallBtn}
                           aria-expanded={openHist}
                           onClick={() => setHistoryOpen((h) => ({ ...h, [p.id]: !openHist }))}
                         >
@@ -456,6 +521,38 @@ export default function ContractPeoplePanel({
                         ) : null}
                       </div>
                     </div>
+                    {annexProblem?.person.id === p.id ? (
+                      <div
+                        role="alert"
+                        style={{ marginTop: 8, padding: 10, borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}
+                      >
+                        <div>{annexProblem.reason}</div>
+                        <div style={{ marginTop: 6, color: colors.muted }}>
+                          Choose the signed contract PDF from your computer, or make the history without it.
+                        </div>
+                        <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            style={smallBtn}
+                            disabled={!!historyBusy}
+                            onClick={() => annexInput.current?.click()}
+                          >
+                            Choose signed PDF
+                          </button>
+                          <button
+                            type="button"
+                            style={smallBtn}
+                            disabled={!!historyBusy}
+                            onClick={() => void finishHistory(p, null)}
+                          >
+                            Make it without the contract
+                          </button>
+                          <button type="button" style={smallBtn} onClick={() => setAnnexProblem(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
                     {openHist ? (
                       <div style={{ overflowX: 'auto', marginTop: 8 }}>
                         <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
@@ -501,6 +598,17 @@ export default function ContractPeoplePanel({
               })}
             </ul>
           )}
+          <input
+            ref={annexInput}
+            type="file"
+            accept="application/pdf,.pdf"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              void onAnnexFile(f)
+            }}
+          />
           {archivedCount ? (
             <button type="button" style={{ ...smallBtn, marginTop: 12 }} onClick={() => setShowArchived((s) => !s)}>
               {showArchived ? 'Hide archived' : `Show archived (${archivedCount})`}

@@ -102,3 +102,12 @@ export async function fileContractInDrive(
     content_base64: file.base64,
   })
 }
+
+/** The signed contract PDF back from Google Drive (for the service history PDF). */
+export async function fetchContractPdf(contractId: string): Promise<{ filename: string; bytes: Uint8Array }> {
+  const res = await callPoFile<{ filename: string; content_base64: string }>({ action: 'contract-pdf', contract_id: contractId })
+  const bin = atob(res.content_base64 || '')
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return { filename: res.filename || 'contract.pdf', bytes }
+}

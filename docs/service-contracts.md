@@ -117,7 +117,30 @@ this on.
   total less payments and credits.
 - Direct SQL in the Supabase SQL editor is not blocked, for owner fixes.
 
-Coming next: a service history PDF per person.
+## Service history PDF (for IRCC)
+
+On a contract, **People**, then **Service history PDF** next to the person.
+It downloads one PDF with:
+
+- the person (full legal name, nationality, assignment dates; never the
+  passport number) and the contract (number, type, dated, term, client,
+  licence number, address, who signed and when);
+- every dated role and rate, earlier ones included;
+- every tax invoice and credit note line that bills the person, read from the
+  invoices themselves so it matches them exactly: number, date, service
+  period, role as invoiced, amount excluding VAT, VAT, total, and the payments
+  received on that invoice with their dates and bank references. Drafts and
+  cancelled invoices are left out; credit notes show as negative rows;
+- the signed contract as an annex, page by page, fetched from Google Drive
+  (the PDF uploaded with **Upload signed PDF**). If it cannot be fetched, you
+  can pick the signed PDF from your computer or make the history without it.
+
+A line counts for the person when it starts with their full legal name and a
+comma, as the invoice form writes it. If you rename a line by hand, keep the
+name at the start.
+
+Needs the `client-po-file` function deployed again (it fetches the contract
+from Drive): Actions > Deploy Edge Functions > client-po-file. No SQL.
 
 Nothing is raised or sent automatically.
 
