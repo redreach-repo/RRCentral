@@ -49,6 +49,7 @@ import {
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../lib/listIo'
 import { can, ROLE_DESCRIPTIONS, ROLE_LABELS, USER_ROLES } from '../lib/permissions'
 import UserSwitchesPanel from '../components/settings/UserSwitchesPanel'
+import SalesClientAccessPanel from '../components/settings/SalesClientAccessPanel'
 import UserPagesPanel from '../components/settings/UserPagesPanel'
 import { canPickPagesFor } from '../lib/hiddenPages'
 import UserSecurityPanel from '../components/settings/UserSecurityPanel'
@@ -1938,6 +1939,9 @@ export default function SettingsPage() {
         </div>
         {editingUser && userForm.role === 'sales' && editingUser.role === 'sales' ? (
           <UserSwitchesPanel userId={editingUser.id} />
+        ) : null}
+        {editingUser && userForm.role === 'sales' && editingUser.role === 'sales' && userRole === 'admin' && !isLocalMode ? (
+          <SalesClientAccessPanel userId={editingUser.id} />
         ) : null}
         {editingUser && !isLocalMode && userRole === 'admin' && canPickPagesFor(editingUser.role) && userForm.role === editingUser.role ? (
           <UserPagesPanel userId={editingUser.id} role={editingUser.role} />
