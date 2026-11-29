@@ -84,6 +84,17 @@ import InvoicePoPanel, { type InvoicePoTake } from '../components/invoices/Invoi
 import { drawdownRows, withLineIds } from '../lib/clientPoBalance'
 import { loadInvoiceDrawdowns, refreshPoStatusFromLines, replaceInvoiceDrawdowns } from '../lib/clientPoDrawdownStore'
 import { parseInvoicePaymentForm } from '../lib/schemas/invoicePayment'
+import {
+  invoiceLineFor,
+  isBillable,
+  monthName,
+  monthOf,
+  periodDate,
+  periodLabel,
+  type ContractInvoiceRef,
+  type ServiceContract,
+} from '../lib/serviceContracts'
+import { invoicesForContractMonth, loadServiceContracts } from '../lib/serviceContractStore'
 
 interface InvoiceForm {
   client: string
@@ -100,6 +111,9 @@ interface InvoiceForm {
   vat_mode: 'standard' | 'zero' | 'custom'
   vat_percent: string
   items: DraftLineItem[]
+  /** Service contract this invoice bills (blank = none) and the month it covers ('YYYY-MM'). */
+  service_contract_id: string
+  service_month: string
 }
 
 const emptyForm = (defaults?: Partial<InvoiceForm>): InvoiceForm => ({
@@ -116,6 +130,8 @@ const emptyForm = (defaults?: Partial<InvoiceForm>): InvoiceForm => ({
   vat_mode: 'standard',
   vat_percent: '',
   items: [newDraftLine()],
+  service_contract_id: '',
+  service_month: '',
   ...defaults,
 })
 
@@ -209,18 +225,28 @@ export default function InvoicesPage() {
     if (refParam) setSearch(refParam)
   }, [refParam])
   const [accounts, setAccounts] = useState<Account[]>([])
+  // Service contracts (service-contracts.sql): every one this person can see, for names and the picker.
+  const [contracts, setContracts] = useState<ServiceContract[]>([])
+  const contractById = useMemo(() => new Map(contracts.map((c) => [c.id, c])), [contracts])
+  const [contractClash, setContractClash] = useState<ContractInvoiceRef[]>([])
+  const pickableContracts = useMemo(
+    () => contracts.filter((c) => isBillable(c) && c.status !== 'ended'),
+    [contracts],
+  )
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       await reconcileInvoiceFinance()
-      const [iRes, cRes, acc] = await Promise.all([
+      const [iRes, cRes, acc, sc] = await Promise.all([
         db.from('invoices').select('*').order('created_at', { ascending: false }),
         db.from('clients').select('*').order('company_name'),
         listAccounts().catch(() => ({ rows: [] as Account[] })),
+        loadServiceContracts().catch(() => ({ contracts: [] as ServiceContract[] })),
       ])
       setAccounts(acc.rows)
+      setContracts(sc.contracts)
       if (iRes.error) throw iRes.error
       const raw = ((iRes.data || []) as (Invoice & { deleted_at?: string | null })[]).filter(
         (inv) => showArchived || !inv.deleted_at,
@@ -291,6 +317,7 @@ export default function InvoicesPage() {
 
   function openCreate() {
     setEditing(null)
+    setContractClash([])
     setPoTake(null)
     setPoTakeTouched(false)
     setDivisionCode('01')
@@ -308,6 +335,7 @@ export default function InvoicesPage() {
 
   async function openEdit(inv: Invoice) {
     setEditing(inv)
+    setContractClash([])
     setPoTake(null)
     setPoTakeTouched(false)
     void loadPoTakeFor(inv.id)
@@ -330,6 +358,8 @@ export default function InvoicesPage() {
         status: inv.status || 'Draft',
         ...vatFormFields(savedVatRate(items, vatRate), vatRate),
         items: toDraftItems(items),
+        service_contract_id: inv.service_contract_id || '',
+        service_month: inv.service_period ? inv.service_period.slice(0, 7) : '',
       })
       setEditorSection('basics'); setEditorOpen(true)
     } catch (e) {
@@ -365,6 +395,86 @@ export default function InvoicesPage() {
       showToast(errorMessage(e, 'Invoice saved, but the client PO quantities were not'), 'error')
     }
   }
+
+  /** Warns when this contract already has a live invoice for that month (extra work is allowed). */
+  async function checkContractClash(contractId: string, month: string) {
+    if (!contractId || !month) {
+      setContractClash([])
+      return
+    }
+    const rows = await invoicesForContractMonth(contractId, periodDate(month))
+    setContractClash(rows.filter((r) => r.id !== editing?.id))
+  }
+
+  /**
+   * Link the invoice to a service contract: client, division, terms, VAT and
+   * (when the lines are still empty) one line with the contract fee.
+   */
+  function pickContract(contractId: string, month?: string) {
+    const c = contractById.get(contractId)
+    if (!c) {
+      setForm((f) => ({ ...f, service_contract_id: '', service_month: '' }))
+      setContractClash([])
+      return
+    }
+    const m = month || form.service_month || monthOf(form.date || new Date())
+    const clientName = clients.find((x) => x.id === c.client_id)?.company_name || form.client
+    if (c.division_code) {
+      setDivisionCode(c.division_code)
+    }
+    billTo.prefillFor(clientName)
+    setForm((f) => {
+      const blank = f.items.every((it) => !it.description.trim() && !(Number(it.unit_price) > 0))
+      const brand = c.division_code ? DIVISIONS.find((d) => d.code === c.division_code)?.brand : undefined
+      return {
+        ...f,
+        service_contract_id: c.id,
+        service_month: m,
+        client: clientName,
+        vertical: brand || f.vertical,
+        payment_terms: c.payment_terms || f.payment_terms,
+        description: f.description || `${c.title}, ${periodLabel(c, m)}`,
+        vat_mode: c.vat_mode === 'zero' ? 'zero' : f.vat_mode === 'zero' ? 'standard' : f.vat_mode,
+        items: blank ? [newDraftLine({ description: invoiceLineFor(c, m), qty: 1, unit_price: Number(c.fee_amount) || 0 })] : f.items,
+      }
+    })
+    void checkContractClash(c.id, m)
+  }
+
+  /** Changing the month also renames the contract line and description it filled in. */
+  function pickServiceMonth(month: string) {
+    const c = contractById.get(form.service_contract_id)
+    setForm((f) => {
+      if (!c || !month) return { ...f, service_month: month }
+      const oldLine = f.service_month ? invoiceLineFor(c, f.service_month) : ''
+      const oldDesc = f.service_month ? `${c.title}, ${periodLabel(c, f.service_month)}` : ''
+      return {
+        ...f,
+        service_month: month,
+        description: f.description === oldDesc ? `${c.title}, ${periodLabel(c, month)}` : f.description,
+        items: f.items.map((it) => (oldLine && it.description === oldLine ? { ...it, description: invoiceLineFor(c, month) } : it)),
+      }
+    })
+    if (c) void checkContractClash(c.id, month)
+  }
+
+  // Opened from Service contracts (Raise invoice): /invoices?contract=<id>&period=YYYY-MM.
+  const contractParam = searchParams.get('contract') || ''
+  const periodParam = searchParams.get('period') || ''
+  useEffect(() => {
+    if (!contractParam || loading) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('contract')
+    next.delete('period')
+    setSearchParams(next, { replace: true })
+    if (!contractById.has(contractParam)) {
+      showToast('That contract was not found, or the service contracts SQL is not run yet.', 'error')
+      return
+    }
+    openCreate()
+    pickContract(contractParam, /^\d{4}-\d{2}$/.test(periodParam) ? periodParam : undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contractParam, loading, contractById])
 
   function updateItem(key: string, patch: Partial<DraftLineItem>) {
     setForm((f) => ({
@@ -439,6 +549,13 @@ export default function InvoicesPage() {
         payment_status,
         updated_by: who,
         updated_at: new Date().toISOString(),
+        // Only sent when a contract is involved, so invoices still save before service-contracts.sql is run.
+        ...(form.service_contract_id || editing?.service_contract_id
+          ? {
+              service_contract_id: form.service_contract_id || null,
+              service_period: form.service_contract_id && form.service_month ? periodDate(form.service_month) : null,
+            }
+          : {}),
       }
 
       let invoiceId = editing?.id || ''
@@ -828,6 +945,24 @@ export default function InvoicesPage() {
 
   /** Client name, linked to its account when the invoice is linked to one. */
   function clientCell(inv: Invoice) {
+    const contract = inv.service_contract_id ? contractById.get(inv.service_contract_id) : undefined
+    const contractNote = contract ? (
+      <span style={{ display: 'block', fontSize: 11, color: colors.muted2 }}>
+        <Link to={`/service-contracts?client=${contract.client_id}`} style={{ color: 'inherit' }} onClick={(e) => e.stopPropagation()}>
+          {contract.title}
+        </Link>
+        {inv.service_period ? ` · ${periodLabel(contract, inv.service_period.slice(0, 7))}` : ''}
+      </span>
+    ) : null
+    return (
+      <>
+        {clientName(inv)}
+        {contractNote}
+      </>
+    )
+  }
+
+  function clientName(inv: Invoice) {
     const account = inv.account_id ? accountById.get(inv.account_id) : undefined
     if (!account) {
       if (!inv.client_id) return inv.client || '—'
@@ -901,7 +1036,11 @@ export default function InvoicesPage() {
         <Link to="/receivables" style={{ color: colors.accentText }}>
           Aging and chasing
         </Link>{' '}
-        <span style={{ color: colors.muted }}>shows what each client owes by age, the chase log and who to chase next.</span>
+        <span style={{ color: colors.muted }}>shows what each client owes by age, the chase log and who to chase next.</span>{' '}
+        <Link to="/service-contracts" style={{ color: colors.accentText }}>
+          Service contracts
+        </Link>{' '}
+        <span style={{ color: colors.muted }}>lists the contracts still to invoice this month.</span>
       </p>
 
       <Modal
@@ -1036,6 +1175,60 @@ export default function InvoicesPage() {
         <EditorSectionTabs value={editorSection} onChange={setEditorSection} />
 
         <div style={editorPanelStyle(editorSection === 'basics')}>
+        {pickableContracts.length || form.service_contract_id ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
+              gap: 12,
+              marginBottom: 12,
+            }}
+          >
+            <div style={fieldStyle}>
+              <label style={labelStyle} htmlFor="inv-contract">Service contract (optional)</label>
+              <select
+                id="inv-contract"
+                style={selectStyle}
+                value={form.service_contract_id}
+                onChange={(e) => pickContract(e.target.value)}
+              >
+                <option value="">No contract</option>
+                {form.service_contract_id && !pickableContracts.some((c) => c.id === form.service_contract_id) ? (
+                  <option value={form.service_contract_id}>
+                    {contractById.get(form.service_contract_id)?.title || 'Linked contract'}
+                  </option>
+                ) : null}
+                {pickableContracts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {clients.find((x) => x.id === c.client_id)?.company_name || 'Client'} · {c.title} · {formatAED(c.fee_amount)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {form.service_contract_id ? (
+              <div style={fieldStyle}>
+                <label style={labelStyle} htmlFor="inv-contract-month">
+                  {contractById.get(form.service_contract_id)?.billing_cycle === 'monthly' || !contractById.get(form.service_contract_id)
+                    ? 'Service month'
+                    : 'First month of the period'}
+                </label>
+                <input
+                  id="inv-contract-month"
+                  type="month"
+                  style={inputStyle}
+                  value={form.service_month}
+                  onChange={(e) => pickServiceMonth(e.target.value)}
+                />
+              </div>
+            ) : null}
+            {contractClash.length ? (
+              <p role="status" style={{ gridColumn: '1 / -1', margin: 0, fontSize: 13, color: colors.warn }}>
+                This contract already has {contractClash.map((r) => r.reference_number).join(', ')} for{' '}
+                {monthName(form.service_month)}. Save only if this is extra work for the same month.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 12 }}>
           <div style={fieldStyle}>
             <label style={labelStyle}>Client *</label>

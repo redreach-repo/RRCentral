@@ -79,6 +79,7 @@ import ReportsPage from './pages/ReportsPage'
 import ExpensesPage from './pages/ExpensesPage'
 import VendorsPage from './pages/VendorsPage'
 import SupplierAdvancesPage from './pages/SupplierAdvancesPage'
+import ServiceContractsPage from './pages/ServiceContractsPage'
 import DomainsPage from './pages/DomainsPage'
 import CustomerFilesPage from './pages/CustomerFilesPage'
 import SettingsPage from './pages/SettingsPage'
@@ -237,6 +238,7 @@ export default function App() {
               <Route path="expenses" element={<ExpensesPage />} />
               <Route path="vendors" element={<VendorsPage />} />
               <Route path="supplier-advances" element={<SupplierAdvancesPage />} />
+              <Route path="service-contracts" element={<ServiceContractsPage />} />
               <Route path="domains" element={<DomainsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="audit-log" element={<AuditLogPage />} />

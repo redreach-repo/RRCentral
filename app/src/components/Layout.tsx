@@ -220,6 +220,7 @@ export default function Layout() {
       '/expenses',
       '/vendors',
       '/supplier-advances',
+      '/service-contracts',
       '/payments',
       '/catalog',
       '/domains',
