@@ -56,6 +56,8 @@ export type HrEmployee = {
   notes: string
   reports_to_id: string | null
   deleted_at?: string | null
+  /** Google Drive folder of the employee file (hr-employee-documents.sql). */
+  drive_folder_url?: string | null
 }
 
 export type PayrollRun = {

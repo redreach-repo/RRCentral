@@ -16,12 +16,16 @@
  * and which quotes have waited 3 days for a reply (quoteNudges.ts).
  * It lists open CTRM Next client issues, oldest first (ctrmIssues.ts),
  * and CTRM Next renewals at 90, 60 and 30 days (ctrmRenewals.ts).
+ * And employee documents (Emirates ID, passport, visa, labour card...) on
+ * their 60, 30 and 14 day marks, the last week, and weekly once expired
+ * (hrDocuments.ts). Names and dates only, never document numbers.
  */
 import { format, isFriday, parseISO } from 'date-fns'
 import { PRODUCT } from './product'
 import { isOverdue } from './ctrm'
 import { issueDetail, needsClientUpdate, openIssues, type IssueRow } from './ctrmIssues'
 import { digestRenewals, isUrgentRenewal, renewalText } from './ctrmRenewals'
+import { digestDue, expiringDocs, expiryText } from './hrDocuments'
 import { newLeads, type IntakeRow } from './leadIntake'
 import { quoteNudges, type NudgeDeal, type NudgeQuote } from './quoteNudges'
 import { currentContract, hoursAlert, renewalFlag, renewalLabel } from './delivery'
@@ -66,6 +70,8 @@ export type Digest = {
   ctrmRenewals?: DigestItem[]
   /** Recent activity from the event outbox (HubSpot/digest handlers). */
   outboxSignals?: DigestItem[]
+  /** Employee documents on a reminder day (hrDocuments.ts digestDue). */
+  hrDocuments?: DigestItem[]
 }
 
 /** An open watch_items row, as much as the digest needs. */
@@ -107,6 +113,9 @@ export type DigestInput = {
    * (`{ at, events: [{ event_type, aggregate_type, aggregate_id }] }`).
    */
   outboxSignalJson?: string | null
+  /** hr_employee_documents rows with an expiry date, and the HR employees (optional). */
+  hrDocs?: { employee_id: string; doc_type: string; title: string; expires_on: string | null }[]
+  hrEmployees?: { id: string; full_name: string; employment_status?: string; deleted_at?: string | null }[]
 }
 
 const day = (iso: string) => format(parseISO(iso.slice(0, 10)), 'd MMM')
@@ -281,7 +290,24 @@ export function buildDigest(input: DigestInput): Digest {
       urgent: isUrgentRenewal(r),
     })),
     outboxSignals: parseDigestAttentionSignal(input.outboxSignalJson, now),
+    hrDocuments: hrDocumentItems(input.hrDocs || [], input.hrEmployees || [], now),
   }
+}
+
+/** Employee documents due a reminder today: names and dates only, never numbers. */
+export function hrDocumentItems(
+  docs: NonNullable<DigestInput['hrDocs']>,
+  employees: NonNullable<DigestInput['hrEmployees']>,
+  now: Date,
+): DigestItem[] {
+  return expiringDocs(docs as Parameters<typeof expiringDocs>[0], employees, now)
+    .filter((x) => digestDue(x.days))
+    .map((x) => ({
+      name: x.employeeName,
+      detail: `${x.label}, ${expiryText(x.expiresOn, now).toLowerCase()}`,
+      path: '/hr/people',
+      urgent: x.days <= 7,
+    }))
 }
 
 /** Watchdog items of one kind, urgent first, with the owner named. */
@@ -344,6 +370,9 @@ export function digestSections(d: Digest): DigestSection[] {
   }
   if (d.ctrmIssues?.length) {
     sections.push({ key: 'ctrmIssues', title: 'Open CTRM Next issues, oldest first', empty: '', items: d.ctrmIssues })
+  }
+  if (d.hrDocuments?.length) {
+    sections.push({ key: 'hrDocuments', title: 'Employee documents to renew', empty: '', items: d.hrDocuments })
   }
   if (d.lateInvoices?.length) {
     sections.push({ key: 'lateInvoices', title: 'Invoices 3, 7 or 14 days late', empty: '', items: d.lateInvoices })

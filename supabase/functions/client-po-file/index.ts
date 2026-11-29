@@ -13,6 +13,10 @@
 //   POST { action: "contract-pdf", contract_id }
 //        -> { filename, content_base64 } (the signed contract PDF back from Drive, for the service
 //                                           history PDF; read as the user, only a file RR Central filed)
+//   POST { action: "hr-document", document_id, filename, content_base64, content_type }
+//        -> { id, url, folder_url }        (employee file: managers and admins only; into the private
+//                                           folder "RR Central HR (private)" / <code> <name>, link saved
+//                                           on hr_employee_documents; read and saved as the user)
 //   POST { action: "relabel", po_id }
 //        -> { id, name }                   (renames the filed PO to "PO <no> - Quote <ref> - <file>"
 //                                           after its quotation is linked; read as the user)
@@ -184,6 +188,98 @@ async function ensureClientsFolder(
   return found
 }
 
+const HR_DOC_LABELS: Record<string, string> = {
+  emirates_id: "Emirates ID",
+  passport: "Passport",
+  visa: "Visa",
+  labour_card: "Labour card",
+  driving_licence: "Driving licence",
+  health_insurance: "Health insurance",
+  certificate: "Certificate",
+  employment_contract: "Employment contract",
+  other: "Document",
+}
+const HR_DOC_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"])
+
+/**
+ * The private HR folder. It is made at the top of the connected Drive, NOT
+ * inside the RR Central folder, because the RR Central folder is shared with
+ * the whole team and employee IDs and passports must not be.
+ */
+async function ensureHrFolder(sb: SupabaseClient, token: string): Promise<string> {
+  const { data } = await sb.from("drive_connection").select("hr_folder_id").eq("id", 1).maybeSingle()
+  const saved = String((data as { hr_folder_id?: string } | null)?.hr_folder_id || "")
+  if (saved && (await folderUsable(token, saved))) return saved
+  const made = await createFolder(token, "RR Central HR (private)")
+  const { error } = await sb.from("drive_connection").update({ hr_folder_id: made.id }).eq("id", 1)
+  if (error) throw new Error("Run the employee file SQL (hr-employee-documents.sql) first")
+  return made.id
+}
+
+/**
+ * Files one employee document in Google Drive:
+ *   RR Central HR (private) / <code> <name> / <Type> - <file>
+ * and saves the link on the document row. Managers and admins only. The row and
+ * employee are read as the user (row level security), so only what they can see.
+ * The document number is never put in the Drive file name.
+ */
+async function fileHrDocument(
+  sb: SupabaseClient,
+  userDb: SupabaseClient,
+  body: Record<string, unknown>,
+  json: (b: unknown, s?: number) => Response,
+  email: string,
+): Promise<Response> {
+  const { data: isManager } = await userDb.rpc("rr_is_manager_or_admin")
+  if (isManager !== true) return json({ error: "Only managers and admins can file employee documents" }, 403)
+  const app = googleApp()
+  if (!app) return json({ error: "Google Drive is not set up yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Supabase.", setup: "drive" }, 503)
+  const conn = await loadConnection(sb)
+  if (!conn) return json({ error: "Google Drive is not connected yet. An admin connects it in Settings.", setup: "drive" }, 503)
+  const docId = typeof body.document_id === "string" && UUID.test(body.document_id) ? body.document_id : ""
+  if (!docId) return json({ error: "Save the document details first" }, 400)
+  const fname = String(body.filename || "").trim().slice(0, 200)
+  const ctype = String(body.content_type || "").toLowerCase().slice(0, 100)
+  const b64 = typeof body.content_base64 === "string" ? body.content_base64.replace(/\s/g, "") : ""
+  if (!fname) return json({ error: "The file needs a name" }, 400)
+  if (!HR_DOC_TYPES.has(ctype)) return json({ error: "Upload a PDF or a photo (JPG, PNG or WebP)" }, 400)
+  if (!b64 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return json({ error: "The file could not be read" }, 400)
+  if ((b64.length * 3) / 4 > 15 * 1024 * 1024) return json({ error: "The file is over 15 MB" }, 400)
+
+  const { data: doc } = await userDb
+    .from("hr_employee_documents").select("id, employee_id, doc_type, title, expires_on").eq("id", docId).maybeSingle()
+  if (!doc) return json({ error: "Document not found" }, 404)
+  const d = doc as { id: string; employee_id: string; doc_type: string; title: string; expires_on: string | null }
+  const { data: emp } = await userDb
+    .from("hr_employees").select("id, employee_code, full_name, drive_folder_url").eq("id", d.employee_id).maybeSingle()
+  if (!emp) return json({ error: "Employee not found" }, 404)
+  const e = emp as { id: string; employee_code: string; full_name: string; drive_folder_url: string | null }
+
+  const token = await accessToken(app, conn.refresh_token)
+  let folderId = driveFolderId(e.drive_folder_url || "")
+  let folderLink = e.drive_folder_url || ""
+  if (!folderId || !(await folderUsable(token, folderId))) {
+    const hr = await ensureHrFolder(sb, token)
+    const made = await createFolder(token, safeName(`${e.employee_code} ${e.full_name}`.trim(), "Employee"), hr)
+    folderId = made.id
+    folderLink = made.url
+    await userDb.from("hr_employees").update({ drive_folder_url: made.url }).eq("id", e.id)
+  }
+  const label = [d.title.trim() || HR_DOC_LABELS[d.doc_type] || "Document", d.expires_on ? `exp ${d.expires_on}` : ""]
+    .filter(Boolean).join(" ")
+  const saved = await uploadFile(token, {
+    folderId,
+    filename: safeName(`${label} - ${fname}`).slice(0, 200),
+    contentType: ctype,
+    bytes: decodeBase64(b64),
+  })
+  const { error: linkErr } = await userDb.from("hr_employee_documents").update({ file_url: saved.url, file_name: fname }).eq("id", d.id)
+  // The employee's name is enough in the log; never the document number.
+  console.log(JSON.stringify({ fn: "client-po-file", hr_document: d.id, by: email }))
+  if (linkErr) return json({ id: saved.id, url: saved.url, folder_url: folderLink, warning: "Filed in Drive, but the link could not be saved on the document. Paste it in by hand." })
+  return json({ id: saved.id, url: saved.url, folder_url: folderLink })
+}
+
 Deno.serve(withErrorLog("client-po-file", async (req) => {
   const cors = corsHeadersFor(req)
   const json = (body: unknown, status = 200) =>
@@ -281,6 +377,7 @@ Deno.serve(withErrorLog("client-po-file", async (req) => {
       return json({ error: `Could not fetch the contract from Google Drive: ${e instanceof Error ? e.message : String(e)}` }, 502)
     }
   }
+  if (action === "hr-document") return await fileHrDocument(sb, userDb, body, json, who.user.email || "")
   if (action !== "read" && action !== "file") return json({ error: "Unknown action" }, 400)
 
   const filename = String(body.filename || "").trim().slice(0, 200)

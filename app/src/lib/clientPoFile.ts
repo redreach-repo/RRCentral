@@ -111,3 +111,21 @@ export async function fetchContractPdf(contractId: string): Promise<{ filename: 
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
   return { filename: res.filename || 'contract.pdf', bytes }
 }
+
+/**
+ * Files an employee document (ID, passport, licence...) in the private HR
+ * folder in Google Drive and saves the link on the document row
+ * (client-po-file, action "hr-document"). Managers and admins only.
+ */
+export async function fileHrDocumentInDrive(
+  file: PoUpload,
+  documentId: string,
+): Promise<{ id: string; url: string; folder_url: string; warning?: string }> {
+  return callPoFile({
+    action: 'hr-document',
+    document_id: documentId,
+    filename: file.filename,
+    content_type: file.contentType,
+    content_base64: file.base64,
+  })
+}
