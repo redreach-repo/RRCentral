@@ -15,11 +15,11 @@ import {
   updateHrEmployee,
   type HrEmployee,
 } from '../lib/featureSliceStores'
-import {
-  dailyWageFromBasicMonthly,
-  draftGratuityAccrualAed,
-  yearsOfServiceFromStart,
-} from '../lib/wpsGratuity'
+import EndOfServicePanel from '../components/hr/EndOfServicePanel'
+import { countryRule, uaeGratuity, unpaidDays } from '../lib/endOfService'
+import { loadHrAbsence, type HrAbsence } from '../lib/hrServiceStore'
+import { toNumber } from '../lib/money/index'
+import { useSettings } from '../contexts/SettingsContext'
 import { HR_PEOPLE_CSV_COLUMNS } from '../lib/hrPeopleCsv'
 import { loadHrDeployments, type HrDeploymentsLoad } from '../lib/hrDeploymentsStore'
 import { billedTotals, type BilledRow, type Deployment } from '../lib/hrDeployments'
@@ -158,6 +158,11 @@ export default function HrPeoplePage() {
   const [deployments, setDeployments] = useState<HrDeploymentsLoad | null>(null)
   const [documents, setDocuments] = useState<HrDocumentsLoad | null>(null)
   const [openFile, setOpenFile] = useState<Set<string>>(new Set())
+  const [openEos, setOpenEos] = useState<Set<string>>(new Set())
+  const [absence, setAbsence] = useState<HrAbsence | null>(null)
+  const { settings } = useSettings()
+  const registeredCountry = settings.registeredCountry || ''
+  const country = countryRule(registeredCountry)
   const peopleViewFilters = useMemo(
     () => ({ status: filter, archived: showArchived ? '1' : '0' }),
     [filter, showArchived],
@@ -197,6 +202,15 @@ export default function HrPeoplePage() {
     void loadDocuments()
   }, [loadDocuments])
 
+  useEffect(() => {
+    loadHrAbsence()
+      .then(setAbsence)
+      .catch(() => setAbsence(null))
+  }, [])
+
+  // The contract type and reason columns come with hr-end-of-service.sql.
+  const eosColumnsReady = directory.length > 0 && 'exit_reason' in directory[0]
+
   const docsByEmployee = useMemo(() => {
     const m = new Map<string, HrDocument[]>()
     for (const d of documents?.docs || []) {
@@ -208,6 +222,15 @@ export default function HrPeoplePage() {
   }, [documents])
 
   const expiring = useMemo(() => expiringDocs(documents?.docs || [], directory), [documents, directory])
+
+  function toggleEos(id: string) {
+    setOpenEos((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  }
 
   function toggleFile(id: string) {
     setOpenFile((s) => {
@@ -376,7 +399,7 @@ export default function HrPeoplePage() {
           <p className={docsStyles.kicker}>HR</p>
           <h1 className={docsStyles.title}>People</h1>
           <p className={docsStyles.subtitle}>
-            Directory, pay components, and draft gratuity preview. Not legal advice.
+            Directory, pay, employee files, days worked and end of service (UAE Labour Law). Planning figures, not legal advice.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -616,11 +639,18 @@ export default function HrPeoplePage() {
       ) : (
         <div style={{ display: 'grid', gap: 8 }}>
           {rows.map((r) => {
-            const years = yearsOfServiceFromStart(r.start_date)
-            const gratuity = draftGratuityAccrualAed({
-              yearsOfService: years,
-              dailyWageAed: dailyWageFromBasicMonthly(r.basic_salary_aed),
-            })
+            const myLeave = absence?.leave.get(r.id) || []
+            const myAbsent = absence?.absent.get(r.id) || []
+            const asOf = r.end_date || addDaysIso(0)
+            const eos =
+              r.start_date && country.supported
+                ? uaeGratuity({
+                    startDate: r.start_date,
+                    endDate: asOf,
+                    basicMonthly: r.basic_salary_aed,
+                    unpaidDays: unpaidDays(r.start_date, asOf, myLeave, myAbsent),
+                  })
+                : null
             const archived = Boolean(r.deleted_at)
             const myDocs = docsByEmployee.get(r.id) || []
             const flagged = currentDocs(myDocs).filter((d) => d.expires_on && d.expires_on <= addDaysIso(60)).length
@@ -649,12 +679,28 @@ export default function HrPeoplePage() {
                       {r.bank_routing_code ? ` · routing ${r.bank_routing_code}` : ''}
                     </div>
                     <div style={{ color: colors.muted2, fontSize: 12, marginTop: 4 }}>
-                      Draft gratuity ({years}y): AED {gratuity.toFixed(2)}
+                      {eos
+                        ? `Days worked: ${eos.serviceDays.toLocaleString('en-GB')}${
+                            eos.unpaidDays ? ` (${eos.unpaidDays} unpaid not counted)` : ''
+                          } · End of service ${r.end_date ? `at ${r.end_date}` : 'if leaving today'}: ${formatMoneyAmount(toNumber(eos.amount), 'AED')}`
+                        : !r.start_date
+                          ? 'Add a start date to see days worked and end of service.'
+                          : `No end of service rules for ${country.name} (Settings, Registered country).`}
                     </div>
                     {deployments?.byEmployee.get(r.id)?.length ? (
                       <ClientWork list={deployments.byEmployee.get(r.id) || []} />
                     ) : null}
                     {deployments?.billed.get(r.id)?.length ? <Invoiced rows={deployments.billed.get(r.id) || []} /> : null}
+                    {openEos.has(r.id) ? (
+                      <EndOfServicePanel
+                        employee={r}
+                        leave={myLeave}
+                        absent={myAbsent}
+                        registeredCountry={registeredCountry}
+                        columnsReady={eosColumnsReady}
+                        onSaved={load}
+                      />
+                    ) : null}
                     {documents?.ready && openFile.has(r.id) ? (
                       <EmployeeDocumentsPanel
                         employeeId={r.id}
@@ -669,6 +715,14 @@ export default function HrPeoplePage() {
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'start' }}>
                     <button type="button" style={buttonSecondaryStyle} onClick={() => startEdit(r)}>
                       Edit
+                    </button>
+                    <button
+                      type="button"
+                      style={buttonSecondaryStyle}
+                      aria-expanded={openEos.has(r.id)}
+                      onClick={() => toggleEos(r.id)}
+                    >
+                      {openEos.has(r.id) ? 'Hide end of service' : 'End of service'}
                     </button>
                     {documents?.ready ? (
                       <button

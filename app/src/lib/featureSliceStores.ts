@@ -58,6 +58,12 @@ export type HrEmployee = {
   deleted_at?: string | null
   /** Google Drive folder of the employee file (hr-employee-documents.sql). */
   drive_folder_url?: string | null
+  /** Last working day (set when they leave). */
+  end_date?: string | null
+  /** hr-end-of-service.sql: 'limited' | 'unlimited'. */
+  contract_type?: string | null
+  /** hr-end-of-service.sql: why they left, '' while employed. */
+  exit_reason?: string | null
 }
 
 export type PayrollRun = {
@@ -264,6 +270,9 @@ export async function updateHrEmployee(
     start_date: string | null
     notes: string
     reports_to_id: string | null
+    end_date: string | null
+    contract_type: string
+    exit_reason: string
   }>,
 ): Promise<void> {
   const { error } = await db

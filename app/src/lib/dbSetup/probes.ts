@@ -186,4 +186,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261348090000_contract_personnel_hr_link', label: 'Service contracts: nominated people linked to HR employees (HR People, Client work)', table: 'contract_personnel', column: 'employee_id' },
   { migration: '20261349090000_line_items_personnel', label: 'Invoice lines linked to the nominated person (HR People, Invoiced; service history by person)', table: 'line_items', column: 'personnel_id' },
   { migration: '20261350090000_hr_employee_documents', label: 'HR employee file: documents in Google Drive with expiry dates', table: 'hr_employee_documents', column: 'expires_on' },
+  { migration: '20261351090000_hr_end_of_service', label: 'HR end of service: contract type and reason for leaving', table: 'hr_employees', column: 'exit_reason' },
 ]

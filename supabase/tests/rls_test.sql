@@ -1832,3 +1832,38 @@ reset role;
 select pg_temp.expect(not exists (select 1 from information_schema.triggers where event_object_table = 'hr_employee_documents' and trigger_name = 'rr_audit'), 'employee document numbers stay out of the audit log');
 -- Leave no test employee behind (the payroll module test counts employees).
 delete from hr_employees where id = '00000000-0000-0000-0000-0000000e0001';
+
+------------------------------------------------------------ End of service fields on hr_employees: managers and admins only
+insert into hr_employees (id, full_name, employee_code, start_date)
+  values ('00000000-0000-0000-0000-0000000e0002', 'EOS Test Employee', 'EOS-001', '2020-01-01')
+  on conflict (id) do nothing;
+select pg_temp.expect((select contract_type = 'limited' and exit_reason = '' from hr_employees where id = '00000000-0000-0000-0000-0000000e0002'), 'new employees default to a limited contract and no exit reason');
+select pg_temp.expect(pg_temp.fails($q$update hr_employees set exit_reason = 'fired' where id = '00000000-0000-0000-0000-0000000e0002'$q$), 'only known exit reasons');
+select pg_temp.expect(pg_temp.fails($q$update hr_employees set contract_type = 'casual' where id = '00000000-0000-0000-0000-0000000e0002'$q$), 'only limited or unlimited contracts');
+
+do $$
+declare
+  who text[];
+begin
+  foreach who slice 1 in array array[
+    ['00000000-0000-0000-0000-00000000000a', 'admin', 'manages'],
+    ['00000000-0000-0000-0000-000000000013', 'manager', 'manages'],
+    ['00000000-0000-0000-0000-00000000000b', 'sales', 'none'],
+    ['00000000-0000-0000-0000-000000000011', 'staff (VA)', 'none'],
+    ['00000000-0000-0000-0000-000000000012', 'viewer', 'none']
+  ] loop
+    perform set_config('request.jwt.claim.sub', who[1], true);
+    execute 'set local role authenticated';
+    if who[3] = 'manages' then
+      update hr_employees set exit_reason = 'resignation', end_date = '2026-06-30' where id = '00000000-0000-0000-0000-0000000e0002';
+      perform pg_temp.expect((select exit_reason from hr_employees where id = '00000000-0000-0000-0000-0000000e0002') = 'resignation', format('%s records a leaving reason', who[2]));
+      update hr_employees set exit_reason = '', end_date = null where id = '00000000-0000-0000-0000-0000000e0002';
+    else
+      perform pg_temp.expect((select count(*) from hr_employees where id = '00000000-0000-0000-0000-0000000e0002') = 0, format('%s cannot see leaving details', who[2]));
+      update hr_employees set exit_reason = 'termination' where id = '00000000-0000-0000-0000-0000000e0002';
+    end if;
+    execute 'reset role';
+  end loop;
+end $$;
+select pg_temp.expect((select exit_reason from hr_employees where id = '00000000-0000-0000-0000-0000000e0002') = '', 'only managers and admins could set a leaving reason');
+delete from hr_employees where id = '00000000-0000-0000-0000-0000000e0002';
