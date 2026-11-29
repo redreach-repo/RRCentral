@@ -12,6 +12,7 @@ const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   Delivered: { bg: 'rgba(34,197,94,0.2)', color: '#4ade80' },
   Pending: { bg: 'rgba(234,179,8,0.2)', color: '#facc15' },
   Partial: { bg: 'rgba(249,115,22,0.2)', color: '#fb923c' },
+  'Partly paid': { bg: 'rgba(249,115,22,0.2)', color: '#fb923c' },
   Paid: { bg: 'rgba(34,197,94,0.2)', color: '#4ade80' },
   Overdue: { bg: 'rgba(239,68,68,0.2)', color: '#f87171' },
   // Client POs
