@@ -15,6 +15,7 @@ export const ARABIC_DOC_LABELS: Record<string, string> = {
   // Titles
   'tax invoice': 'فاتورة ضريبية',
   'proforma invoice': 'فاتورة مبدئية',
+  'tax credit note': 'إشعار دائن ضريبي',
   'quotation': 'عرض سعر',
   'delivery note': 'إشعار تسليم',
   'travel proposal & quotation': 'عرض سفر وعرض سعر',

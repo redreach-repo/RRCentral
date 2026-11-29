@@ -361,6 +361,12 @@ export interface Invoice {
   /** The period the contract invoice covers. */
   service_period_start?: string | null
   service_period_end?: string | null
+  /** When the invoice first had its RR number; locked 10 minutes later (20261347090000_invoice_lock_credit_notes.sql). */
+  finalised_at?: string | null
+  /** 'invoice' or 'credit_note'. */
+  document_kind?: string
+  /** For a credit note: the tax invoice it corrects. */
+  credits_invoice_id?: string | null
   client: string
   vertical: string
   reference_number: string
