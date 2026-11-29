@@ -22,7 +22,7 @@ import {
 } from '../lib/wpsGratuity'
 import { HR_PEOPLE_CSV_COLUMNS } from '../lib/hrPeopleCsv'
 import { loadHrDeployments, type HrDeploymentsLoad } from '../lib/hrDeploymentsStore'
-import type { Deployment } from '../lib/hrDeployments'
+import { billedTotals, type BilledRow, type Deployment } from '../lib/hrDeployments'
 import { formatMoneyAmount } from '../lib/currency'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import {
@@ -42,6 +42,57 @@ function shortDate(d: string | null): string {
   if (!d) return ''
   const [y, m, day] = d.split('-').map(Number)
   return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+}
+
+/** What was invoiced for this employee's work: one row per invoice line, credit notes negative. */
+function Invoiced({ rows }: { rows: BilledRow[] }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? rows : rows.slice(0, 6)
+  const totals = billedTotals(rows)
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div style={{ fontSize: 12, fontWeight: 600 }}>
+        Invoiced for their work:{' '}
+        {totals.map((t) => formatMoneyAmount(t.net, t.currency)).join(' + ')}{' '}
+        <span style={{ fontWeight: 400, color: colors.muted }}>before VAT, credit notes taken off</span>
+      </div>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ fontSize: 12, borderCollapse: 'collapse', marginTop: 4 }}>
+          <thead>
+            <tr style={{ textAlign: 'left', color: colors.muted }}>
+              <th style={{ padding: '2px 8px 2px 0' }}>Month</th>
+              <th style={{ padding: '2px 8px' }}>Client</th>
+              <th style={{ padding: '2px 8px' }}>Document</th>
+              <th style={{ padding: '2px 0 2px 8px', textAlign: 'right' }}>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={`${r.ref}-${r.personnelId}-${r.net}-${r.date}`}>
+                <td style={{ padding: '2px 8px 2px 0' }}>{monthLabel(r.month)}</td>
+                <td style={{ padding: '2px 8px' }}>{r.clientName}</td>
+                <td style={{ padding: '2px 8px' }}>
+                  <Link to={`/invoices?ref=${encodeURIComponent(r.ref)}`}>{r.ref}</Link>
+                  {r.kind === 'credit_note' ? ' (credit note)' : ''}
+                </td>
+                <td style={{ padding: '2px 0 2px 8px', textAlign: 'right' }}>{formatMoneyAmount(r.net, r.currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 6 ? (
+        <button type="button" style={{ ...buttonSecondaryStyle, padding: '2px 8px', fontSize: 12, marginTop: 4 }} onClick={() => setAll((v) => !v)}>
+          {all ? 'Show fewer' : `Show all ${rows.length}`}
+        </button>
+      ) : null}
+    </div>
+  )
 }
 
 /** Client work: the service contracts this employee is nominated under. */
@@ -524,6 +575,7 @@ export default function HrPeoplePage() {
                     {deployments?.byEmployee.get(r.id)?.length ? (
                       <ClientWork list={deployments.byEmployee.get(r.id) || []} />
                     ) : null}
+                    {deployments?.billed.get(r.id)?.length ? <Invoiced rows={deployments.billed.get(r.id) || []} /> : null}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'start' }}>
                     <button type="button" style={buttonSecondaryStyle} onClick={() => startEdit(r)}>

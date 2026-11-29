@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deploymentsByEmployee, unlinkedCount } from './hrDeployments'
+import { billedByEmployee, billedTotals, deploymentsByEmployee, unlinkedCount } from './hrDeployments'
 import type { ContractPerson, PersonTerms } from './contractPersonnel'
 
 function person(p: Partial<ContractPerson>): ContractPerson {
@@ -114,5 +114,41 @@ describe('unlinkedCount', () => {
         person({ id: 'p4', employee_id: null, deleted_at: '2026-11-01T00:00:00Z' }),
       ]),
     ).toBe(2)
+  })
+})
+
+describe('billedByEmployee', () => {
+  it('lists invoiced lines per employee by service month, newest first, with totals', () => {
+    const deployments = deploymentsByEmployee([person({})], [terms({})], contracts, names, '2026-12-10')
+    const row = (ref: string, periodStart: string, net: number, kind: 'invoice' | 'credit_note' = 'invoice') => ({
+      ref,
+      kind,
+      date: `${periodStart.slice(0, 7)}-28`,
+      creditsRef: '',
+      periodStart,
+      periodEnd: '',
+      role: '',
+      description: '',
+      currency: 'AED',
+      net,
+      vat: 0,
+      total: net,
+      payments: [],
+    })
+    const billed = billedByEmployee(
+      [person({}), person({ id: 'p9', employee_id: null })],
+      deployments,
+      new Map([
+        ['p1', [row('RR-1', '2026-11-01', 15000), row('RR-2', '2026-12-01', 15000), row('CN-2026-0001', '2026-11-01', -3000, 'credit_note')]],
+        ['p9', [row('RR-9', '2026-11-01', 1)]],
+      ]),
+    )
+    expect([...billed.keys()]).toEqual(['e1'])
+    expect(billed.get('e1')?.map((r) => [r.month, r.ref, r.clientName, r.net])).toEqual([
+      ['2026-12-01', 'RR-2', 'CTRM Next Ltd', 15000],
+      ['2026-11-01', 'RR-1', 'CTRM Next Ltd', 15000],
+      ['2026-11-01', 'CN-2026-0001', 'CTRM Next Ltd', -3000],
+    ])
+    expect(billedTotals(billed.get('e1') || [])).toEqual([{ currency: 'AED', net: 27000 }])
   })
 })

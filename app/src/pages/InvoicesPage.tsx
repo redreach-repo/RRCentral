@@ -510,7 +510,7 @@ export default function InvoicesPage() {
     }
     const fee = Number(c.fee_amount) || 0
     const lines = [
-      ...people.map((l) => newDraftLine({ description: l.description, qty: l.qty, unit_price: l.unit_price })),
+      ...people.map((l) => newDraftLine({ description: l.description, qty: l.qty, unit_price: l.unit_price, personnel_id: l.personnel_id })),
       ...(fee > 0 || !people.length
         ? [newDraftLine({ description: invoiceLineFor(c, start, end), qty: 1, unit_price: fee })]
         : []),

@@ -20,6 +20,8 @@ export interface DraftLineItem {
   sizes?: SizeBreakdown | null
   /** Optional product image data URL / https. Empty = omit on printable quote. */
   image_data?: string
+  /** The nominated person (service contracts) this line bills; kept when the line is edited. */
+  personnel_id?: string | null
 }
 
 export function newDraftLine(partial?: Partial<DraftLineItem>): DraftLineItem {
@@ -311,6 +313,7 @@ export function toDraftItems(rows: LineItem[]): DraftLineItem[] {
       sku: r.sku || '',
       sizes,
       image_data: String(r.image_data || '').trim(),
+      personnel_id: r.personnel_id || null,
     }
   })
 }
@@ -370,8 +373,15 @@ export function toPersistedLineItemRows(
       sku: item.sku || '',
       sizes_json: item.sizes || null,
       image_data: String(item.image_data || '').trim(),
+      // Only sent when set, so documents without people save even before the column exists.
+      ...(item.personnel_id ? { personnel_id: item.personnel_id } : {}),
     }
   })
+}
+
+function errorText(e: unknown): string {
+  const o = (e || {}) as { message?: unknown; details?: unknown; hint?: unknown }
+  return [o.message, o.details, o.hint].filter(Boolean).map(String).join(' ')
 }
 
 export type SaveLineItemsResult = {
@@ -398,14 +408,20 @@ export async function saveLineItems(
   const hadImages = rows.some((r) => Boolean(String(r.image_data || '').trim()))
   const { error } = await db.from('line_items').insert(rows)
   if (!error) return { imagesDropped: false }
-  // Until migration `line_item_image` is applied, save without image_data.
-  if (isUndefinedColumnError(error)) {
-    const stripped = rows.map(({ image_data: _image, ...rest }) => rest)
-    const { error: retryError } = await db.from('line_items').insert(stripped)
-    if (retryError) throw retryError
-    return { imagesDropped: hadImages }
+  if (!isUndefinedColumnError(error)) throw error
+  // Until migration `line_items_personnel` is applied, save without the person link.
+  let pending = rows as Record<string, unknown>[]
+  if (/personnel_id/.test(errorText(error)) && pending.some((r) => 'personnel_id' in r)) {
+    pending = pending.map(({ personnel_id: _p, ...rest }) => rest)
+    const { error: e2 } = await db.from('line_items').insert(pending)
+    if (!e2) return { imagesDropped: false }
+    if (!isUndefinedColumnError(e2)) throw e2
   }
-  throw error
+  // Until migration `line_item_image` is applied, save without image_data (and the person link).
+  const stripped = pending.map(({ image_data: _image, personnel_id: _p, ...rest }) => rest)
+  const { error: retryError } = await db.from('line_items').insert(stripped)
+  if (retryError) throw retryError
+  return { imagesDropped: hadImages }
 }
 
 export async function deleteLineItems(

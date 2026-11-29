@@ -4,6 +4,12 @@ import { isUndefinedColumnError } from './errors'
 import type { HistoryInvoice, HistoryLine, HistoryPayment } from './serviceHistory'
 import type { ContractAnnexPage } from './serviceHistoryPdf'
 
+const LINE_COLUMNS = 'reference, line_no, description, qty, unit_price, amount, vat_amount, line_total'
+
+function selectLines(columns: string, refs: string[]) {
+  return db.from('line_items').select(columns).eq('doc_type', 'Invoice').in('reference', refs)
+}
+
 export async function loadServiceHistoryData(contractId: string): Promise<{
   invoices: HistoryInvoice[]
   lines: HistoryLine[]
@@ -21,14 +27,12 @@ export async function loadServiceHistoryData(contractId: string): Promise<{
   }
   const refs = [...new Set(invoices.map((i) => i.reference_number).filter(Boolean))]
   if (!refs.length) return { invoices, lines: [], payments: [] }
-  const [ln, pay] = await Promise.all([
-    db
-      .from('line_items')
-      .select('reference, line_no, description, qty, unit_price, amount, vat_amount, line_total')
-      .eq('doc_type', 'Invoice')
-      .in('reference', refs),
+  const [ln0, pay] = await Promise.all([
+    selectLines(LINE_COLUMNS + ', personnel_id', refs),
     db.from('payment_log').select('*').in('invoice_ref', refs),
   ])
+  // Before the person link SQL is run, lines have no personnel_id; match by name.
+  const ln = ln0.error && isUndefinedColumnError(ln0.error) ? await selectLines(LINE_COLUMNS, refs) : ln0
   if (ln.error) throw ln.error
   if (pay.error) throw pay.error
   return {

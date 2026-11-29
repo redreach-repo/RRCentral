@@ -29,7 +29,14 @@ export function creditedOn(invoiceId: string, all: Pick<Invoice, 'credits_invoic
   )
 }
 
-export type CreditLine = { description: string; qty: number; unit_price: number; include: boolean }
+export type CreditLine = {
+  description: string
+  qty: number
+  unit_price: number
+  include: boolean
+  /** The nominated person the credited line billed, carried onto the credit note line. */
+  personnel_id?: string | null
+}
 
 /** Total of the ticked lines including VAT, rounded to fils. */
 export function creditTotal(lines: CreditLine[], vatRate: number): { subtotal: number; vat: number; total: number } {

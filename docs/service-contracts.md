@@ -88,6 +88,22 @@ Run `20261348090000_contract_personnel_hr_link.sql` once (project file
   employee is nominated once per contract. Removing an HR employee clears the
   link and keeps the nomination.
 
+### What was invoiced for each employee
+
+Run `20261349090000_line_items_personnel.sql` once (project file
+`supabase-sql/line-items-personnel.sql`, also in the owed SQL bundle).
+
+- Each invoice line the form adds for a nominated person carries that person's
+  id, and keeps it when the wording is changed. Credit notes copy it from the
+  line they credit. Lines saved before this get their id when the SQL runs,
+  where exactly one person on the contract matches the name the line starts
+  with.
+- **HR > People** shows **Invoiced for their work** on each linked employee:
+  month, client, invoice or credit note number and amount before VAT, with the
+  total (credit notes taken off). Drafts and cancelled invoices are left out.
+- The **Service history PDF** matches lines by the person's id, and by name
+  only for older lines without one, so a reworded line still counts.
+
 ## Signed contract PDF
 
 Press **Upload signed PDF** on a contract (admin, manager, Sales). The PDF is

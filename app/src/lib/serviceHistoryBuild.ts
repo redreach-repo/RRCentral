@@ -37,7 +37,7 @@ export async function buildServiceHistory(opts: {
     company_name: string
     address: string
   }
-  const rows = serviceHistoryRows(person.full_legal_name, invoices, lines, payments)
+  const rows = serviceHistoryRows(person, invoices, lines, payments)
   const pdf = serviceHistoryPdf({
     company: {
       name: settings.companyName || 'Red Reach Middle East FZE',

@@ -184,4 +184,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261346090000_payment_bank_reference', label: 'Payments: bank reference', table: 'payment_log', column: 'bank_reference' },
   { migration: '20261347090000_invoice_lock_credit_notes', label: 'Invoices: finalised lock and credit notes', table: 'invoices', column: 'finalised_at' },
   { migration: '20261348090000_contract_personnel_hr_link', label: 'Service contracts: nominated people linked to HR employees (HR People, Client work)', table: 'contract_personnel', column: 'employee_id' },
+  { migration: '20261349090000_line_items_personnel', label: 'Invoice lines linked to the nominated person (HR People, Invoiced; service history by person)', table: 'line_items', column: 'personnel_id' },
 ]

@@ -74,6 +74,7 @@ export default function FinalisedInvoiceModal({
           qty: Number(it.qty) || 0,
           unit_price: Number(it.unit_price) || 0,
           include: false,
+          personnel_id: it.personnel_id || null,
         })),
       )
       setMode('credit')
@@ -109,7 +110,14 @@ export default function FinalisedInvoiceModal({
     // Same rounding as the printed lines, so the credit note total matches its lines.
     const draft = lines
       .filter((l) => l.include)
-      .map((l) => newDraftLine({ description: l.description.trim(), qty: Number(l.qty), unit_price: -Math.abs(Number(l.unit_price)) }))
+      .map((l) =>
+        newDraftLine({
+          description: l.description.trim(),
+          qty: Number(l.qty),
+          unit_price: -Math.abs(Number(l.unit_price)),
+          personnel_id: l.personnel_id || null,
+        }),
+      )
     const amount = calcTotals(draft, vatRate, undefined, currency).total
     if (-amount > left + 0.01) return showToast('The credit is more than what is left to credit on this invoice.', 'error')
     setSaving(true)
