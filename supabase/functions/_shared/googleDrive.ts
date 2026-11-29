@@ -221,6 +221,31 @@ export async function uploadFile(
   return { id, url: String(body.webViewLink || "") || `https://drive.google.com/file/d/${id}/view` }
 }
 
+/** The Drive file id in a link like https://drive.google.com/file/d/<id>/view, or null. */
+export function driveFileId(url: string): string | null {
+  const m = /drive\.google\.com\/(?:file\/d\/|open\?id=)([A-Za-z0-9_-]{10,})/.exec(String(url || ""))
+  return m ? m[1] : null
+}
+
+/** Downloads a file RR Central made (drive.file scope). Refuses files over maxBytes. */
+export async function downloadFile(token: string, id: string, maxBytes: number): Promise<{ bytes: Uint8Array; mimeType: string; name: string }> {
+  const meta = await googleJson(
+    await fetch(`${API}/files/${encodeURIComponent(id)}?fields=name,mimeType,size&supportsAllDrives=true`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15_000),
+    }),
+  )
+  if (Number(meta.size || 0) > maxBytes) throw new Error("The file in Google Drive is too large")
+  const res = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(30_000),
+  })
+  if (!res.ok) await googleJson(res)
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  if (bytes.length > maxBytes) throw new Error("The file in Google Drive is too large")
+  return { bytes, mimeType: String(meta.mimeType || ""), name: String(meta.name || "") }
+}
+
 export async function loadConnection(sb: SupabaseClient): Promise<DriveConnection | null> {
   const { data } = await sb
     .from("drive_connection")

@@ -10,6 +10,9 @@
 //        -> { id, url, folder_url }        (signed service contract PDF into the client's folder as
 //                                           "Contract <number> - <file>", and saved as the contract's
 //                                           agreement link; read and saved as the user)
+//   POST { action: "contract-pdf", contract_id }
+//        -> { filename, content_base64 } (the signed contract PDF back from Drive, for the service
+//                                           history PDF; read as the user, only a file RR Central filed)
 //   POST { action: "relabel", po_id }
 //        -> { id, name }                   (renames the filed PO to "PO <no> - Quote <ref> - <file>"
 //                                           after its quotation is linked; read as the user)
@@ -44,7 +47,9 @@ import {
   type DriveSaved,
   accessToken,
   createFolder,
+  driveFileId,
   driveFolderId,
+  downloadFile,
   folderUrl,
   folderUsable,
   googleApp,
@@ -128,6 +133,12 @@ async function relabel(
   }
   await res.body?.cancel()
   return json({ id: row.drive_file_id, name })
+}
+
+function encodeBase64(bytes: Uint8Array): string {
+  let bin = ""
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(bin)
 }
 
 function decodeBase64(content: string): Uint8Array {
@@ -245,6 +256,30 @@ Deno.serve(withErrorLog("client-po-file", async (req) => {
     if (linkErr) return json({ id: saved.id, url: saved.url, folder_url: folder.url, warning: "Filed in Drive, but the link could not be saved on the contract. Paste it in by hand." })
     console.log(JSON.stringify({ fn: "client-po-file", contract: k.id, by: who.user.email }))
     return json({ id: saved.id, url: saved.url, folder_url: folder.url })
+  }
+  if (action === "contract-pdf") {
+    if (!app) return json({ error: "Google Drive is not set up yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Supabase.", setup: "drive" }, 503)
+    const conn = await loadConnection(sb)
+    if (!conn) return json({ error: "Google Drive is not connected yet. An admin connects it in Settings.", setup: "drive" }, 503)
+    const contractId = typeof body.contract_id === "string" && UUID.test(body.contract_id) ? body.contract_id : ""
+    if (!contractId) return json({ error: "Pick a contract" }, 400)
+    // As the user: only a contract they can see.
+    const { data: contract } = await userDb
+      .from("service_contracts").select("id, contract_number, document_url").eq("id", contractId).maybeSingle()
+    if (!contract) return json({ error: "Contract not found" }, 404)
+    const k = contract as { id: string; contract_number: string | null; document_url: string | null }
+    const fileId = driveFileId(String(k.document_url || ""))
+    if (!fileId) return json({ error: "The signed contract is not filed in Google Drive. Upload the signed PDF on the contract first.", setup: "upload" }, 404)
+    try {
+      const token = await accessToken(app, conn.refresh_token)
+      const file = await downloadFile(token, fileId, 15 * 1024 * 1024)
+      const isPdf = file.mimeType === "application/pdf" || new TextDecoder().decode(file.bytes.slice(0, 5)) === "%PDF-"
+      if (!isPdf) return json({ error: "The contract file in Google Drive is not a PDF", setup: "upload" }, 415)
+      console.log(JSON.stringify({ fn: "client-po-file", contract_pdf: k.id, by: who.user.email }))
+      return json({ filename: file.name, content_base64: encodeBase64(file.bytes) })
+    } catch (e) {
+      return json({ error: `Could not fetch the contract from Google Drive: ${e instanceof Error ? e.message : String(e)}` }, 502)
+    }
   }
   if (action !== "read" && action !== "file") return json({ error: "Unknown action" }, 400)
 
