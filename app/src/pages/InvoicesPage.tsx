@@ -85,16 +85,16 @@ import { drawdownRows, withLineIds } from '../lib/clientPoBalance'
 import { loadInvoiceDrawdowns, refreshPoStatusFromLines, replaceInvoiceDrawdowns } from '../lib/clientPoDrawdownStore'
 import { parseInvoicePaymentForm } from '../lib/schemas/invoicePayment'
 import {
+  contractCaption,
+  cyclePeriod,
   invoiceLineFor,
   isBillable,
-  monthName,
   monthOf,
-  periodDate,
-  periodLabel,
+  periodText,
   type ContractInvoiceRef,
   type ServiceContract,
 } from '../lib/serviceContracts'
-import { invoicesForContractMonth, loadServiceContracts } from '../lib/serviceContractStore'
+import { invoicesForContractPeriod, loadServiceContracts } from '../lib/serviceContractStore'
 
 interface InvoiceForm {
   client: string
@@ -111,9 +111,12 @@ interface InvoiceForm {
   vat_mode: 'standard' | 'zero' | 'custom'
   vat_percent: string
   items: DraftLineItem[]
-  /** Service contract this invoice bills (blank = none) and the month it covers ('YYYY-MM'). */
+  /** Service contract this invoice bills (blank = none) and the period it covers ('YYYY-MM-DD'). */
   service_contract_id: string
-  service_month: string
+  service_start: string
+  service_end: string
+  /** Invoice currency; follows the contract's. */
+  currency: string
 }
 
 const emptyForm = (defaults?: Partial<InvoiceForm>): InvoiceForm => ({
@@ -131,7 +134,9 @@ const emptyForm = (defaults?: Partial<InvoiceForm>): InvoiceForm => ({
   vat_percent: '',
   items: [newDraftLine()],
   service_contract_id: '',
-  service_month: '',
+  service_start: '',
+  service_end: '',
+  currency: 'AED',
   ...defaults,
 })
 
@@ -233,6 +238,13 @@ export default function InvoicesPage() {
     () => contracts.filter((c) => isBillable(c) && c.status !== 'ended'),
     [contracts],
   )
+  // Pick the client first and only their contracts are offered; no client yet = every contract.
+  const contractsForClient = useMemo(() => {
+    const key = form.client.trim().toLowerCase()
+    const ids = new Set(clients.filter((c) => c.company_name.trim().toLowerCase() === key).map((c) => c.id))
+    const mine = pickableContracts.filter((c) => ids.has(c.client_id))
+    return key && mine.length ? mine : key && ids.size ? [] : pickableContracts
+  }, [form.client, clients, pickableContracts])
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
 
   const load = useCallback(async () => {
@@ -359,7 +371,9 @@ export default function InvoicesPage() {
         ...vatFormFields(savedVatRate(items, vatRate), vatRate),
         items: toDraftItems(items),
         service_contract_id: inv.service_contract_id || '',
-        service_month: inv.service_period ? inv.service_period.slice(0, 7) : '',
+        service_start: inv.service_period_start || '',
+        service_end: inv.service_period_end || '',
+        currency: inv.currency || 'AED',
       })
       setEditorSection('basics'); setEditorOpen(true)
     } catch (e) {
@@ -397,27 +411,32 @@ export default function InvoicesPage() {
   }
 
   /** Warns when this contract already has a live invoice for that month (extra work is allowed). */
-  async function checkContractClash(contractId: string, month: string) {
-    if (!contractId || !month) {
+  async function checkContractClash(contractId: string, periodStart: string) {
+    if (!contractId || !periodStart) {
       setContractClash([])
       return
     }
-    const rows = await invoicesForContractMonth(contractId, periodDate(month))
+    const rows = await invoicesForContractPeriod(contractId, periodStart)
     setContractClash(rows.filter((r) => r.id !== editing?.id))
   }
 
   /**
-   * Link the invoice to a service contract: client, division, terms, VAT and
-   * (when the lines are still empty) one line with the contract fee.
+   * Link the invoice to a service contract: client, division, terms, currency,
+   * VAT, the agreement caption as the description and (when the lines are
+   * still empty) one line with the contract's fixed fee for the period.
    */
   function pickContract(contractId: string, month?: string) {
     const c = contractById.get(contractId)
     if (!c) {
-      setForm((f) => ({ ...f, service_contract_id: '', service_month: '' }))
+      setForm((f) => ({ ...f, service_contract_id: '', service_start: '', service_end: '' }))
       setContractClash([])
       return
     }
-    const m = month || form.service_month || monthOf(form.date || new Date())
+    const period = month
+      ? cyclePeriod(c, month)
+      : form.service_start && form.service_end
+        ? { start: form.service_start, end: form.service_end }
+        : cyclePeriod(c, monthOf(form.date || new Date()))
     const clientName = clients.find((x) => x.id === c.client_id)?.company_name || form.client
     if (c.division_code) {
       setDivisionCode(c.division_code)
@@ -429,33 +448,37 @@ export default function InvoicesPage() {
       return {
         ...f,
         service_contract_id: c.id,
-        service_month: m,
+        service_start: period.start,
+        service_end: period.end,
         client: clientName,
+        currency: c.currency || 'AED',
         vertical: brand || f.vertical,
         payment_terms: c.payment_terms || f.payment_terms,
-        description: f.description || `${c.title}, ${periodLabel(c, m)}`,
+        description: contractCaption(c),
         vat_mode: c.vat_mode === 'zero' ? 'zero' : f.vat_mode === 'zero' ? 'standard' : f.vat_mode,
-        items: blank ? [newDraftLine({ description: invoiceLineFor(c, m), qty: 1, unit_price: Number(c.fee_amount) || 0 })] : f.items,
+        items: blank
+          ? [newDraftLine({ description: invoiceLineFor(c, period.start, period.end), qty: 1, unit_price: Number(c.fee_amount) || 0 })]
+          : f.items,
       }
     })
-    void checkContractClash(c.id, m)
+    void checkContractClash(c.id, period.start)
   }
 
-  /** Changing the month also renames the contract line and description it filled in. */
-  function pickServiceMonth(month: string) {
+  /** Changing the period also renames the contract line it filled in. */
+  function pickServicePeriod(which: 'start' | 'end', value: string) {
     const c = contractById.get(form.service_contract_id)
     setForm((f) => {
-      if (!c || !month) return { ...f, service_month: month }
-      const oldLine = f.service_month ? invoiceLineFor(c, f.service_month) : ''
-      const oldDesc = f.service_month ? `${c.title}, ${periodLabel(c, f.service_month)}` : ''
+      const start = which === 'start' ? value : f.service_start
+      const end = which === 'end' ? value : f.service_end
+      const next = { ...f, service_start: start, service_end: end }
+      if (!c || !start || !end || !f.service_start || !f.service_end) return next
+      const oldLine = invoiceLineFor(c, f.service_start, f.service_end)
       return {
-        ...f,
-        service_month: month,
-        description: f.description === oldDesc ? `${c.title}, ${periodLabel(c, month)}` : f.description,
-        items: f.items.map((it) => (oldLine && it.description === oldLine ? { ...it, description: invoiceLineFor(c, month) } : it)),
+        ...next,
+        items: f.items.map((it) => (it.description === oldLine ? { ...it, description: invoiceLineFor(c, start, end) } : it)),
       }
     })
-    if (c) void checkContractClash(c.id, month)
+    if (c && which === 'start' && value) void checkContractClash(c.id, value)
   }
 
   // Opened from Service contracts (Raise invoice): /invoices?contract=<id>&period=YYYY-MM.
@@ -553,7 +576,9 @@ export default function InvoicesPage() {
         ...(form.service_contract_id || editing?.service_contract_id
           ? {
               service_contract_id: form.service_contract_id || null,
-              service_period: form.service_contract_id && form.service_month ? periodDate(form.service_month) : null,
+              service_period_start: form.service_contract_id && form.service_start ? form.service_start : null,
+              service_period_end: form.service_contract_id && form.service_end ? form.service_end : null,
+              ...(form.service_contract_id ? { currency: form.currency || 'AED' } : {}),
             }
           : {}),
       }
@@ -951,7 +976,9 @@ export default function InvoicesPage() {
         <Link to={`/service-contracts?client=${contract.client_id}`} style={{ color: 'inherit' }} onClick={(e) => e.stopPropagation()}>
           {contract.title}
         </Link>
-        {inv.service_period ? ` · ${periodLabel(contract, inv.service_period.slice(0, 7))}` : ''}
+        {inv.service_period_start && inv.service_period_end
+          ? ` · ${periodText(inv.service_period_start, inv.service_period_end)}`
+          : ''}
       </span>
     ) : null
     return (
@@ -1193,38 +1220,48 @@ export default function InvoicesPage() {
                 onChange={(e) => pickContract(e.target.value)}
               >
                 <option value="">No contract</option>
-                {form.service_contract_id && !pickableContracts.some((c) => c.id === form.service_contract_id) ? (
+                {form.service_contract_id && !contractsForClient.some((c) => c.id === form.service_contract_id) ? (
                   <option value={form.service_contract_id}>
                     {contractById.get(form.service_contract_id)?.title || 'Linked contract'}
                   </option>
                 ) : null}
-                {pickableContracts.map((c) => (
+                {contractsForClient.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {clients.find((x) => x.id === c.client_id)?.company_name || 'Client'} · {c.title} · {formatAED(c.fee_amount)}
+                    {clients.find((x) => x.id === c.client_id)?.company_name || 'Client'} ·{' '}
+                    {c.contract_number || c.title}
+                    {c.contract_number ? ` · ${c.title}` : ''}
                   </option>
                 ))}
               </select>
             </div>
             {form.service_contract_id ? (
-              <div style={fieldStyle}>
-                <label style={labelStyle} htmlFor="inv-contract-month">
-                  {contractById.get(form.service_contract_id)?.billing_cycle === 'monthly' || !contractById.get(form.service_contract_id)
-                    ? 'Service month'
-                    : 'First month of the period'}
-                </label>
-                <input
-                  id="inv-contract-month"
-                  type="month"
-                  style={inputStyle}
-                  value={form.service_month}
-                  onChange={(e) => pickServiceMonth(e.target.value)}
-                />
-              </div>
+              <>
+                <div style={fieldStyle}>
+                  <label style={labelStyle} htmlFor="inv-period-from">Billing period from</label>
+                  <input
+                    id="inv-period-from"
+                    type="date"
+                    style={inputStyle}
+                    value={form.service_start}
+                    onChange={(e) => pickServicePeriod('start', e.target.value)}
+                  />
+                </div>
+                <div style={fieldStyle}>
+                  <label style={labelStyle} htmlFor="inv-period-to">to</label>
+                  <input
+                    id="inv-period-to"
+                    type="date"
+                    style={inputStyle}
+                    value={form.service_end}
+                    onChange={(e) => pickServicePeriod('end', e.target.value)}
+                  />
+                </div>
+              </>
             ) : null}
             {contractClash.length ? (
               <p role="status" style={{ gridColumn: '1 / -1', margin: 0, fontSize: 13, color: colors.warn }}>
                 This contract already has {contractClash.map((r) => r.reference_number).join(', ')} for{' '}
-                {monthName(form.service_month)}. Save only if this is extra work for the same month.
+                a period starting {form.service_start}. Save only if this is extra work for the same period.
               </p>
             ) : null}
           </div>

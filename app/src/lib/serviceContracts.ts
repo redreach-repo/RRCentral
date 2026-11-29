@@ -35,7 +35,15 @@ export interface ServiceContract {
   client_id: string
   title: string
   contract_type: ContractType
-  reference: string
+  /** Our contract number, e.g. FZC-CA-2026-0001. */
+  contract_number: string
+  client_licence_no: string
+  our_signatory: string
+  our_signed_on: string | null
+  client_signatory: string
+  client_signed_on: string | null
+  /** The date the agreement is dated. */
+  contract_date: string | null
   division_code: string
   status: ContractStatus
   start_date: string
@@ -46,6 +54,8 @@ export interface ServiceContract {
   currency: string
   vat_mode: 'standard' | 'zero'
   payment_terms: string
+  /** Days from invoice date to due date. */
+  payment_days: number | null
   /** Wording for the invoice line; the period is added after it. */
   invoice_line: string
   document_url: string
@@ -66,7 +76,8 @@ export interface ContractInvoiceRef {
   status: string
   payment_status?: string
   service_contract_id?: string | null
-  service_period?: string | null
+  service_period_start?: string | null
+  service_period_end?: string | null
   deleted_at?: string | null
 }
 
@@ -113,6 +124,59 @@ export function periodLabel(contract: Pick<ServiceContract, 'billing_cycle'>, mo
   return `${monthName(month)} to ${monthName(addMonths(month, n - 1))}`
 }
 
+/** First and last day of a 'YYYY-MM' month as 'YYYY-MM-DD'. */
+export function monthBounds(month: string): { start: string; end: string } {
+  const [y, m] = month.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return { start: `${month}-01`, end: `${month}-${String(last).padStart(2, '0')}` }
+}
+
+/** The period one invoice of this contract covers from `month`: monthly = that month, quarterly = 3 months, yearly = 12. */
+export function cyclePeriod(contract: Pick<ServiceContract, 'billing_cycle'>, month: string): { start: string; end: string } {
+  return { start: monthBounds(month).start, end: monthBounds(addMonths(month, cycleMonths(contract.billing_cycle) - 1)).end }
+}
+
+/** '2 November 2026'. */
+export function longDate(d: string): string {
+  const [y, m, day] = d.slice(0, 10).split('-').map(Number)
+  return `${day} ${MONTH_NAMES[m - 1]} ${y}`
+}
+
+/** '1 Nov 2026 to 30 Nov 2026'. */
+export function periodRangeLabel(start: string, end: string): string {
+  const short = (d: string) => {
+    const [y, m, day] = d.slice(0, 10).split('-').map(Number)
+    return `${day} ${MONTH_NAMES[m - 1].slice(0, 3)} ${y}`
+  }
+  return `${short(start)} to ${short(end)}`
+}
+
+const AGREEMENT_WORD: Record<string, string> = {
+  consultancy: 'Consultancy Agreement',
+  marketing: 'Marketing Agreement',
+  outsourced: 'Outsourced Work Agreement',
+  other: 'Agreement',
+}
+
+/** 'Services under Consultancy Agreement FZC-CA-2026-0001 dated 2 November 2026'. */
+export function contractCaption(
+  contract: Pick<ServiceContract, 'contract_type' | 'contract_number' | 'contract_date' | 'title'>,
+): string {
+  const what = AGREEMENT_WORD[contract.contract_type] || 'Agreement'
+  const no = contract.contract_number?.trim()
+  const parts = [`Services under ${what}${no ? ` ${no}` : ` "${contract.title}"`}`]
+  if (contract.contract_date) parts.push(`dated ${longDate(contract.contract_date)}`)
+  return parts.join(' ')
+}
+
+/** Due date: invoice date plus the contract's payment days ('YYYY-MM-DD'), or null. */
+export function dueDate(invoiceDate: string, days: number | null | undefined): string | null {
+  if (days == null || !/^\d{4}-\d{2}-\d{2}/.test(invoiceDate)) return null
+  const d = new Date(`${invoiceDate.slice(0, 10)}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
 /** Is this contract running in that month (dates only, not status)? */
 export function runsInMonth(contract: Pick<ServiceContract, 'start_date' | 'end_date'>, month: string): boolean {
   if (!contract.start_date) return false
@@ -142,12 +206,12 @@ const isCancelled = (inv: ContractInvoiceRef) => /cancel/i.test(inv.status || ''
 export function invoicesOf(contractId: string, invoices: ContractInvoiceRef[]): ContractInvoiceRef[] {
   return invoices
     .filter((i) => i.service_contract_id === contractId && !i.deleted_at && !isCancelled(i))
-    .sort((a, b) => String(b.service_period || b.date || '').localeCompare(String(a.service_period || a.date || '')))
+    .sort((a, b) => String(b.service_period_start || b.date || '').localeCompare(String(a.service_period_start || a.date || '')))
 }
 
 /** Invoices of this contract for that billing month. */
 export function invoicesForMonth(contractId: string, month: string, invoices: ContractInvoiceRef[]): ContractInvoiceRef[] {
-  return invoicesOf(contractId, invoices).filter((i) => monthOf(i.service_period || i.date || '') === month)
+  return invoicesOf(contractId, invoices).filter((i) => monthOf(i.service_period_start || i.date || '') === month)
 }
 
 export type DueRow = { contract: ServiceContract; month: string; label: string }
@@ -167,10 +231,27 @@ export function dueForMonth(contracts: ServiceContract[], invoices: ContractInvo
 export const raiseInvoiceHref = (contractId: string, month: string) =>
   `/invoices?contract=${encodeURIComponent(contractId)}&period=${encodeURIComponent(month)}`
 
+/**
+ * Words for a billing period: 'November 2026' for one whole month,
+ * 'November 2026 to January 2027' for whole months, else '1 Nov 2026 to 14 Nov 2026'.
+ */
+export function periodText(start: string, end: string): string {
+  const sm = monthOf(start)
+  const em = monthOf(end)
+  if (start === monthBounds(sm).start && end === monthBounds(em).end) {
+    return sm === em ? monthName(sm) : `${monthName(sm)} to ${monthName(em)}`
+  }
+  return periodRangeLabel(start, end)
+}
+
 /** The invoice line for one billing period. */
-export function invoiceLineFor(contract: Pick<ServiceContract, 'invoice_line' | 'title' | 'billing_cycle'>, month: string): string {
+export function invoiceLineFor(
+  contract: Pick<ServiceContract, 'invoice_line' | 'title'>,
+  start: string,
+  end: string,
+): string {
   const what = contract.invoice_line.trim() || contract.title.trim()
-  return `${what} for ${periodLabel(contract, month)}`
+  return `${what}, ${periodText(start, end)}`
 }
 
 /** Ends within `days` days of `today` (and has not ended yet). */
@@ -191,7 +272,14 @@ export type ContractForm = {
   client_id: string
   title: string
   contract_type: ContractType
-  reference: string
+  contract_number: string
+  client_licence_no: string
+  our_signatory: string
+  our_signed_on: string
+  client_signatory: string
+  client_signed_on: string
+  contract_date: string
+  currency: string
   division_code: string
   status: ContractStatus
   start_date: string
@@ -200,6 +288,7 @@ export type ContractForm = {
   fee_amount: string
   vat_mode: 'standard' | 'zero'
   payment_terms: string
+  payment_days: string
   invoice_line: string
   document_url: string
   notes: string
@@ -207,7 +296,7 @@ export type ContractForm = {
 
 export type ContractRow = Omit<
   ServiceContract,
-  'id' | 'tenant_id' | 'created_by' | 'created_at' | 'updated_at' | 'deleted_at' | 'currency' | 'merged_from_client_id'
+  'id' | 'tenant_id' | 'created_by' | 'created_at' | 'updated_at' | 'deleted_at' | 'merged_from_client_id'
 >
 
 export function emptyContractForm(today: string): ContractForm {
@@ -215,7 +304,14 @@ export function emptyContractForm(today: string): ContractForm {
     client_id: '',
     title: '',
     contract_type: 'consultancy',
-    reference: '',
+    contract_number: '',
+    client_licence_no: '',
+    our_signatory: '',
+    our_signed_on: '',
+    client_signatory: '',
+    client_signed_on: '',
+    contract_date: '',
+    currency: 'AED',
     division_code: '',
     status: 'active',
     start_date: today,
@@ -224,6 +320,7 @@ export function emptyContractForm(today: string): ContractForm {
     fee_amount: '',
     vat_mode: 'standard',
     payment_terms: '',
+    payment_days: '30',
     invoice_line: '',
     document_url: '',
     notes: '',
@@ -235,7 +332,14 @@ export function contractToForm(c: ServiceContract): ContractForm {
     client_id: c.client_id,
     title: c.title,
     contract_type: c.contract_type,
-    reference: c.reference || '',
+    contract_number: c.contract_number || '',
+    client_licence_no: c.client_licence_no || '',
+    our_signatory: c.our_signatory || '',
+    our_signed_on: c.our_signed_on || '',
+    client_signatory: c.client_signatory || '',
+    client_signed_on: c.client_signed_on || '',
+    contract_date: c.contract_date || '',
+    currency: c.currency || 'AED',
     division_code: c.division_code || '',
     status: c.status,
     start_date: c.start_date || '',
@@ -244,6 +348,7 @@ export function contractToForm(c: ServiceContract): ContractForm {
     fee_amount: String(c.fee_amount ?? ''),
     vat_mode: c.vat_mode,
     payment_terms: c.payment_terms || '',
+    payment_days: c.payment_days == null ? '' : String(c.payment_days),
     invoice_line: c.invoice_line || '',
     document_url: c.document_url || '',
     notes: c.notes || '',
@@ -257,6 +362,20 @@ export function parseContractForm(f: ContractForm): { ok: true; row: ContractRow
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.start_date)) return { ok: false, error: 'Enter the start date.' }
   if (f.end_date && !/^\d{4}-\d{2}-\d{2}$/.test(f.end_date)) return { ok: false, error: 'The end date is not a date.' }
   if (f.end_date && f.end_date < f.start_date) return { ok: false, error: 'The end date is before the start date.' }
+  for (const [d, what] of [
+    [f.our_signed_on, 'our signing date'],
+    [f.client_signed_on, 'the client signing date'],
+    [f.contract_date, 'the contract date'],
+  ] as const) {
+    if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: `Check ${what}.` }
+  }
+  const currency = f.currency.trim().toUpperCase()
+  if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, error: 'Currency is a 3 letter code, such as AED or USD.' }
+  const daysText = f.payment_days.trim()
+  const days = daysText === '' ? null : Number(daysText)
+  if (days != null && (!Number.isInteger(days) || days < 0 || days > 365)) {
+    return { ok: false, error: 'Payment days must be a whole number from 0 to 365.' }
+  }
   const fee = Number(String(f.fee_amount).replace(/,/g, '').trim() || '0')
   if (!Number.isFinite(fee) || fee < 0) return { ok: false, error: 'The fee must be a number, 0 or more.' }
   const url = f.document_url.trim()
@@ -267,7 +386,14 @@ export function parseContractForm(f: ContractForm): { ok: true; row: ContractRow
       client_id: f.client_id,
       title: f.title.trim(),
       contract_type: f.contract_type,
-      reference: f.reference.trim(),
+      contract_number: f.contract_number.trim(),
+      client_licence_no: f.client_licence_no.trim(),
+      our_signatory: f.our_signatory.trim(),
+      our_signed_on: f.our_signed_on || null,
+      client_signatory: f.client_signatory.trim(),
+      client_signed_on: f.client_signed_on || null,
+      contract_date: f.contract_date || null,
+      currency,
       division_code: f.division_code,
       status: f.status,
       start_date: f.start_date,
@@ -276,6 +402,7 @@ export function parseContractForm(f: ContractForm): { ok: true; row: ContractRow
       fee_amount: round2(fee),
       vat_mode: f.vat_mode,
       payment_terms: f.payment_terms.trim(),
+      payment_days: days,
       invoice_line: f.invoice_line.trim(),
       document_url: url,
       notes: f.notes.trim(),

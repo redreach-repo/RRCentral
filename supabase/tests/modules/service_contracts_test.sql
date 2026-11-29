@@ -24,14 +24,15 @@ set client_min_messages = notice;
 ------------------------------------------------------------
 select pg_temp.login('manager');
 insert into public.service_contracts (id, client_id, title, contract_type, start_date, fee_amount, tenant_id, created_by,
-                                      document_url, invoice_line)
+                                      document_url, invoice_line, contract_number, currency, contract_date, payment_days)
 values ('5d000000-0000-4000-8000-000000000001', '5c000000-0000-4000-8000-000000000001', '  Monthly consultancy  ',
         'consultancy', '2026-09-01', 12000, 'b0000000-0000-4000-8000-000000000001', 'forged@example.com',
-        'https://drive.google.com/file/d/abc', 'Business consultancy services');
+        'https://drive.google.com/file/d/abc', 'Business consultancy services', ' FZC-CA-2026-0001 ', 'usd',
+        '2026-09-01', 30);
 select pg_temp.expect(
   (select title = 'Monthly consultancy' and tenant_id = 'a0000000-0000-4000-8000-000000000001'
           and created_by = 'mt-manager@redreach.ae' and status = 'active' and billing_cycle = 'monthly'
-          and currency = 'AED' and vat_mode = 'standard'
+          and currency = 'USD' and vat_mode = 'standard' and contract_number = 'FZC-CA-2026-0001'
      from public.service_contracts where id = '5d000000-0000-4000-8000-000000000001'),
   'manager adds a contract; tenant from the client, who from the session');
 select pg_temp.expect(pg_temp.fails($q$
@@ -46,6 +47,14 @@ select pg_temp.expect(pg_temp.fails($q$
   insert into public.service_contracts (client_id, title, start_date, contract_type)
   values ('5c000000-0000-4000-8000-000000000001', 'Odd', '2026-10-01', 'trading')$q$),
   'only the known contract types');
+select pg_temp.expect(pg_temp.fails($q$
+  insert into public.service_contracts (client_id, title, start_date, contract_number)
+  values ('5c000000-0000-4000-8000-000000000001', 'Same number', '2026-10-01', 'fzc-ca-2026-0001')$q$),
+  'contract numbers are never reused');
+select pg_temp.expect(pg_temp.fails($q$
+  insert into public.service_contracts (client_id, title, start_date, currency)
+  values ('5c000000-0000-4000-8000-000000000001', 'Bad currency', '2026-10-01', 'dollars')$q$),
+  'currency is a 3 letter code');
 select pg_temp.expect(pg_temp.fails($q$
   insert into public.service_contracts (client_id, title, start_date, fee_amount)
   values ('5c000000-0000-4000-8000-000000000001', 'Negative', '2026-10-01', -1)$q$),
@@ -79,18 +88,27 @@ insert into public.invoices (id, client, reference_number, created_by, amount, d
 values ('5e000000-0000-4000-8000-000000000001', 'Gulf Advisory LLC', 'INV-DRAFT-5001', 'mt-manager@redreach.ae',
         13125, '2026-11-30', '5d000000-0000-4000-8000-000000000001');
 select pg_temp.expect(
-  (select service_period = '2026-11-01' and client_id = '5c000000-0000-4000-8000-000000000001'
+  (select service_period_start = '2026-11-01' and service_period_end = '2026-11-30'
+          and client_id = '5c000000-0000-4000-8000-000000000001'
      from public.invoices where id = '5e000000-0000-4000-8000-000000000001'),
-  'invoice month defaults to the invoice date''s month; client follows the contract');
-update public.invoices set service_period = '2026-10-15' where id = '5e000000-0000-4000-8000-000000000001';
+  'period defaults to the invoice date''s calendar month; client follows the contract');
+update public.invoices set service_period_start = '2026-10-15', service_period_end = '2026-11-14'
+where id = '5e000000-0000-4000-8000-000000000001';
 select pg_temp.expect(
-  (select service_period = '2026-10-01' from public.invoices where id = '5e000000-0000-4000-8000-000000000001'),
-  'a picked month is stored as its first day');
+  (select service_period_start = '2026-10-15' and service_period_end = '2026-11-14'
+     from public.invoices where id = '5e000000-0000-4000-8000-000000000001'),
+  'a picked period is kept as given');
+select pg_temp.expect(pg_temp.fails($q$
+  update public.invoices set service_period_start = '2026-11-30', service_period_end = '2026-11-01'
+  where id = '5e000000-0000-4000-8000-000000000001'$q$),
+  'a period cannot end before it starts');
 update public.invoices set service_contract_id = null where id = '5e000000-0000-4000-8000-000000000001';
 select pg_temp.expect(
-  (select service_period is null from public.invoices where id = '5e000000-0000-4000-8000-000000000001'),
-  'unlinking clears the month');
-update public.invoices set service_contract_id = '5d000000-0000-4000-8000-000000000001', service_period = '2026-11-01'
+  (select service_period_start is null and service_period_end is null
+     from public.invoices where id = '5e000000-0000-4000-8000-000000000001'),
+  'unlinking clears the period');
+update public.invoices set service_contract_id = '5d000000-0000-4000-8000-000000000001',
+       service_period_start = '2026-11-01', service_period_end = '2026-11-30'
 where id = '5e000000-0000-4000-8000-000000000001';
 select pg_temp.expect(pg_temp.fails($q$
   update public.invoices set service_contract_id = '5d000000-0000-4000-8000-0000000000ff'
@@ -100,7 +118,7 @@ select pg_temp.expect(pg_temp.fails($q$
 insert into public.invoices (id, client, reference_number, created_by, amount, date)
 values ('5e000000-0000-4000-8000-000000000002', 'Gulf Advisory LLC', 'INV-DRAFT-5002', 'mt-manager@redreach.ae', 100, '2026-11-30');
 select pg_temp.expect(
-  (select service_contract_id is null and service_period is null from public.invoices where id = '5e000000-0000-4000-8000-000000000002'),
+  (select service_contract_id is null and service_period_start is null from public.invoices where id = '5e000000-0000-4000-8000-000000000002'),
   'ordinary invoices have no contract');
 -- Managers can delete for good; the invoice keeps, unlinked.
 insert into public.service_contracts (id, client_id, title, start_date)
@@ -134,7 +152,7 @@ insert into public.invoices (id, client, reference_number, created_by, amount, d
 values ('5e000000-0000-4000-8000-000000000003', 'Sales Own Client LLC', 'INV-DRAFT-5003', 'mt-sales@redreach.ae',
         8400, '2026-11-30', '5d000000-0000-4000-8000-000000000002');
 select pg_temp.expect(
-  (select service_period = '2026-11-01' from public.invoices where id = '5e000000-0000-4000-8000-000000000003'),
+  (select service_period_start = '2026-11-01' from public.invoices where id = '5e000000-0000-4000-8000-000000000003'),
   'sales raises an invoice against their client''s contract');
 select pg_temp.expect(pg_temp.fails($q$
   insert into public.invoices (client, reference_number, created_by, amount, service_contract_id)

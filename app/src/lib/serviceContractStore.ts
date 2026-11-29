@@ -23,7 +23,7 @@ export async function loadServiceContracts(): Promise<ContractsLoad> {
     db.from('service_contracts').select('*').order('start_date', { ascending: false }),
     db
       .from('invoices')
-      .select('id, reference_number, date, amount, status, payment_status, service_contract_id, service_period, deleted_at')
+      .select('id, reference_number, date, amount, status, payment_status, service_contract_id, service_period_start, service_period_end, deleted_at')
       .not('service_contract_id', 'is', null),
   ])
   const err = c.error || i.error
@@ -48,13 +48,13 @@ export async function listContractsForInvoicing(): Promise<ServiceContract[]> {
   }
 }
 
-/** Invoices already linked to this contract for that month (to warn about a second one). */
-export async function invoicesForContractMonth(contractId: string, period: string): Promise<ContractInvoiceRef[]> {
+/** Invoices already linked to this contract for a period starting that day (to warn about a second one). */
+export async function invoicesForContractPeriod(contractId: string, periodStart: string): Promise<ContractInvoiceRef[]> {
   const { data, error } = await db
     .from('invoices')
-    .select('id, reference_number, date, amount, status, payment_status, service_contract_id, service_period, deleted_at')
+    .select('id, reference_number, date, amount, status, payment_status, service_contract_id, service_period_start, service_period_end, deleted_at')
     .eq('service_contract_id', contractId)
-    .eq('service_period', period)
+    .eq('service_period_start', periodStart)
   if (error) return []
   return ((data || []) as ContractInvoiceRef[]).filter((r) => !r.deleted_at && !/cancel/i.test(r.status || ''))
 }
