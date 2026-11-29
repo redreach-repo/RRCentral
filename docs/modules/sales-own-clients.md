@@ -86,6 +86,23 @@ Test: `supabase/tests/modules/sales_safeguards_test.sql`
   places, revokes their AI connector keys and ends their sign in sessions.
 - **Two step sign in** is now required for Sales too (`TWO_STEP_ROLES`).
 
+## Clients an admin opens to a Sales user
+
+Migration: `supabase/migrations/20261342090000_sales_client_access.sql`
+(project file `supabase-sql/sales-client-access.sql`).
+Test: `supabase/tests/modules/sales_client_access_test.sql`
+
+Settings, Users, edit a Sales user (admins): "Existing clients this Sales user
+may work on". Each row in `sales_client_access` (user, client record) makes that
+client count as theirs: the helpers `rr_sales_account_ids`,
+`rr_sales_client_keys`, `rr_sales_client_ids` and `rr_sales_crm_ids` include it,
+so its quotes, invoices, delivery notes, lines, Client POs, uniforms, payments,
+contracts, deals and tickets open up, and they can make new documents for it.
+The account record and its leads stay read only for them. A grant on a client
+that is later merged follows the survivor. Switching the person off removes
+their grants. Admins write; managers and the person read; audited; the AI
+connector never writes it.
+
 ## Not done yet
 
 - Supplier cost and margin on their own quotes and lines are still visible to
