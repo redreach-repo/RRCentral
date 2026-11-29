@@ -50,6 +50,7 @@ import { PRODUCT } from '../lib/product'
 import { buildWhatsAppUrl } from '../lib/whatsapp'
 import { resolveLogoUrl } from '../lib/brand'
 import Bi from '../components/documents/Bi'
+import { dueDate as contractDueDate, longDate as contractLongDate } from '../lib/serviceContracts'
 import { BilingualContext } from '../components/documents/bilingualContext'
 import { readBilingualPreference, saveBilingualPreference } from '../lib/bilingualDocs/arabicLabels'
 import {
@@ -280,6 +281,29 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
       return next
     })
   }, [])
+
+  // Contract invoices: due date = invoice date + the contract's payment days.
+  const [contractPaymentDays, setContractPaymentDays] = useState<number | null>(null)
+  const invoiceContractId = invoice?.service_contract_id || ''
+  useEffect(() => {
+    if (!invoiceContractId) {
+      setContractPaymentDays(null)
+      return
+    }
+    let live = true
+    void db
+      .from('service_contracts')
+      .select('payment_days')
+      .eq('id', invoiceContractId)
+      .maybeSingle()
+      .then(({ data }: { data: unknown }) => {
+        if (live) setContractPaymentDays((data as { payment_days?: number | null } | null)?.payment_days ?? null)
+      })
+    return () => {
+      live = false
+    }
+  }, [invoiceContractId])
+  const invoiceDueDate = invoice?.date ? contractDueDate(invoice.date, contractPaymentDays) : null
 
   const doc = quote || invoice || deliveryNote
   const billTo = useMemo(
@@ -1178,6 +1202,11 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
             ? doc.payment_terms || quoteFormat.defaultPaymentTerms || settings.paymentTerms || '—'
             : quoteFormat.defaultPaymentTerms || settings.paymentTerms || '—'}
         </div>
+        {invoiceDueDate ? (
+          <div>
+            <Bi en="Due date" />: {contractLongDate(invoiceDueDate)}
+          </div>
+        ) : null}
         {quoteFormat.showDelivery ? (
           <div><Bi en="Delivery" />: {doc.delivery_terms || settings.deliveryTerms || '—'}</div>
         ) : null}

@@ -29,9 +29,21 @@ invoices raised against them each month (Alfred, 29 Nov 2026).
    that bills that month and has no invoice for it yet. Press **Raise invoice**.
 3. The invoice form opens with the contract picked and the billing period
    (1 to 30 Nov 2026). Client, division, currency, payment terms and VAT are
-   filled in, the description reads "Services under Consultancy Agreement
-   FZC-CA-2026-0001 dated 2 November 2026", and one line ("<wording>, November
-   2026", fixed fee) is added.
+   filled in, and the description reads "Services under Consultancy Agreement
+   FZC-CA-2026-0001 dated 2 November 2026". The lines are filled in:
+   - one line per nominated person active in the period: "<full legal name>,
+     <role>: <wording or "<role> services">, November 2026", at their monthly
+     rate. A person who starts or leaves mid-period, or whose terms change
+     mid-period, is prorated by calendar days (monthly rate x days worked /
+     days in that month), and the line says so, e.g. "(29 of 30 days at AED
+     15,000.00 a month)". A rate change mid-month gives two lines.
+   - a line for the contract's fixed fee, when it has one (or when nobody is
+     nominated).
+   Every line stays editable. Changing the billing period refills the lines
+   only while they are untouched; once you edit a line, it is left alone.
+   The due date (invoice date + the contract's payment days) shows on the form
+   and prints under Payment terms on the invoice. Amounts on the form show in
+   the contract currency.
    Check it and save as usual (Save, or Save & assign ref for the RR number).
 4. Any invoice can also be linked by hand: on **Invoices > New invoice** type
    the client, then pick one of their active contracts and the billing period.
@@ -58,8 +70,7 @@ Press **People** on a contract to see who is nominated under it.
   department) but never passports, and never writes. Passport numbers are
   not copied into the audit log.
 
-Coming next: one invoice line per person active in the period,
-the due date on the PDF, signed PDF upload, locked finalised invoices with
+Coming next: signed PDF upload, locked finalised invoices with
 credit notes, and a service history PDF per person.
 
 Nothing is raised or sent automatically.

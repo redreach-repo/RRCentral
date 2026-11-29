@@ -7,6 +7,7 @@ import {
   latestTerms,
   parsePersonForm,
   parseTermsForm,
+  personLinesFor,
   personStatus,
   termsOf,
   termsOn,
@@ -118,5 +119,59 @@ describe('terms form', () => {
     expect(err({ role_title: '' }, null)).toMatch(/title/)
     expect(err({ monthly_rate: 'x' }, null)).toMatch(/rate/)
     expect(err({ currency: 'dirham' }, null)).toMatch(/3 letter/)
+  })
+})
+
+describe('invoice lines per person', () => {
+  const label = (s: string, e: string) => `${s}..${e}`
+  const person = (p: Partial<import('./contractPersonnel').ContractPerson>) => ({
+    id: 'p1',
+    contract_id: 'c1',
+    full_legal_name: 'Jane Q Doe',
+    nationality: '',
+    assignment_start: '2026-11-01',
+    assignment_end: null,
+    notes: '',
+    created_by: '',
+    created_at: '',
+    updated_at: '',
+    deleted_at: null,
+    ...p,
+  })
+
+  it('a whole month bills the monthly rate', () => {
+    const [l] = personLinesFor('Growth services to CTRM Next', [person({})], [terms({ effective_from: '2026-11-01' })], '2026-11-01', '2026-11-30', label)
+    expect(l).toMatchObject({ qty: 1, unit_price: 15000, days: 30 })
+    expect(l.description).toBe('Jane Q Doe, Growth Specialist: Growth services to CTRM Next, 2026-11-01..2026-11-30')
+  })
+
+  it('a part month is prorated by calendar days', () => {
+    const [l] = personLinesFor('', [person({ assignment_start: '2026-11-02' })], [terms({})], '2026-11-01', '2026-11-30', label)
+    expect(l.unit_price).toBe(14500)
+    expect(l.description).toBe('Jane Q Doe, Growth Specialist: Growth Specialist services, 2026-11-02..2026-11-30 (29 of 30 days at AED 15,000.00 a month)')
+  })
+
+  it('a change of terms mid-month gives two lines', () => {
+    const t = [
+      terms({ id: 'a', effective_from: '2026-11-01', effective_to: '2026-11-15' }),
+      terms({ id: 'b', effective_from: '2026-11-16', role_title: 'Senior', monthly_rate: 18000, engagement_basis: 'part_time', hours_per_week: 20 }),
+    ]
+    const lines = personLinesFor('', [person({})], t, '2026-11-01', '2026-11-30', label)
+    expect(lines.map((l) => l.unit_price)).toEqual([7500, 9000])
+    expect(lines[1].description).toContain('Senior, part-time, 20 h/week:')
+  })
+
+  it('quarters of whole months bill qty months; leavers, archived and other contracts drop out', () => {
+    const [q] = personLinesFor('', [person({})], [terms({ effective_from: '2026-11-01' })], '2026-11-01', '2027-01-31', label)
+    expect(q).toMatchObject({ qty: 3, unit_price: 15000 })
+    expect(personLinesFor('', [person({ assignment_end: '2026-10-31' })], [terms({ effective_from: '2026-10-01' })], '2026-11-01', '2026-11-30', label)).toEqual([])
+    expect(personLinesFor('', [person({ deleted_at: 'x' })], [terms({})], '2026-11-01', '2026-11-30', label)).toEqual([])
+    const [left] = personLinesFor('', [person({ assignment_end: '2026-11-10' })], [terms({ effective_from: '2026-11-01' })], '2026-11-01', '2026-11-30', label)
+    expect(left.unit_price).toBe(5000)
+  })
+
+  it('February has 28 days', () => {
+    const [l] = personLinesFor('', [person({ assignment_start: '2027-02-15' })], [terms({ effective_from: '2027-02-15' })], '2027-02-01', '2027-02-28', label)
+    expect(l.unit_price).toBe(7500)
   })
 })

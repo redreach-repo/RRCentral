@@ -25,6 +25,7 @@ export const ARABIC_DOC_LABELS: Record<string, string> = {
   // Meta
   'date': 'التاريخ',
   'valid until': 'صالح حتى',
+  'due date': 'تاريخ الاستحقاق',
   'delivery': 'التسليم',
   'payment': 'الدفع',
   'status': 'الحالة',
