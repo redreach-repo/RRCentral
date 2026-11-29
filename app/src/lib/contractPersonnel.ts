@@ -22,6 +22,8 @@ export interface ContractPerson {
   /** null while ongoing. */
   assignment_end: string | null
   notes: string
+  /** The HR employee this person is (managers and admins set it); null = not linked. */
+  employee_id?: string | null
   created_by: string
   created_at: string
   updated_at: string
@@ -97,6 +99,8 @@ export type PersonForm = {
   notes: string
   /** Managers and admins only; saved in a separate private table. */
   passport_no: string
+  /** Managers and admins only: the HR employee this person is ('' = not linked). */
+  employee_id: string
 }
 
 export type TermsForm = {
@@ -113,11 +117,11 @@ export type TermsForm = {
 export type PersonRow = Pick<
   ContractPerson,
   'contract_id' | 'full_legal_name' | 'nationality' | 'assignment_start' | 'assignment_end' | 'notes'
->
+> & { employee_id?: string | null }
 export type TermsRow = Omit<PersonTerms, 'id' | 'effective_to' | 'created_by' | 'created_at'>
 
 export function emptyPersonForm(start: string): PersonForm {
-  return { full_legal_name: '', nationality: '', assignment_start: start, assignment_end: '', notes: '', passport_no: '' }
+  return { full_legal_name: '', nationality: '', assignment_start: start, assignment_end: '', notes: '', passport_no: '', employee_id: '' }
 }
 
 export function personToForm(p: ContractPerson, passportNo = ''): PersonForm {
@@ -128,6 +132,7 @@ export function personToForm(p: ContractPerson, passportNo = ''): PersonForm {
     assignment_end: p.assignment_end || '',
     notes: p.notes || '',
     passport_no: passportNo,
+    employee_id: p.employee_id || '',
   }
 }
 
@@ -146,7 +151,11 @@ export function emptyTermsForm(from: string, currency = 'AED', prev?: PersonTerm
 
 type Parsed<T> = { ok: true; row: T } | { ok: false; error: string }
 
-export function parsePersonForm(contractId: string, f: PersonForm): Parsed<PersonRow & { passport_no: string }> {
+/** The form as a row. employee_id is null when not linked; only send it for managers and admins. */
+export function parsePersonForm(
+  contractId: string,
+  f: PersonForm,
+): Parsed<Omit<PersonRow, 'employee_id'> & { passport_no: string; employee_id: string | null }> {
   const name = f.full_legal_name.trim().replace(/\s+/g, ' ')
   if (!name) return { ok: false, error: 'Enter the full legal name exactly as on the passport.' }
   if (!ISO.test(f.assignment_start)) return { ok: false, error: 'Enter the assignment start date.' }
@@ -164,6 +173,7 @@ export function parsePersonForm(contractId: string, f: PersonForm): Parsed<Perso
       assignment_end: f.assignment_end || null,
       notes: f.notes.trim(),
       passport_no: f.passport_no.replace(/\s+/g, '').toUpperCase(),
+      employee_id: f.employee_id || null,
     },
   }
 }

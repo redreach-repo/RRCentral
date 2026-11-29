@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Users } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
@@ -20,6 +21,9 @@ import {
   yearsOfServiceFromStart,
 } from '../lib/wpsGratuity'
 import { HR_PEOPLE_CSV_COLUMNS } from '../lib/hrPeopleCsv'
+import { loadHrDeployments, type HrDeploymentsLoad } from '../lib/hrDeploymentsStore'
+import type { Deployment } from '../lib/hrDeployments'
+import { formatMoneyAmount } from '../lib/currency'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import {
   buttonPrimaryStyle,
@@ -33,6 +37,38 @@ import {
 import docsStyles from '../styles/docsList.module.css'
 
 const STATUSES = ['active', 'onboarding', 'leave', 'exited'] as const
+
+function shortDate(d: string | null): string {
+  if (!d) return ''
+  const [y, m, day] = d.split('-').map(Number)
+  return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** Client work: the service contracts this employee is nominated under. */
+function ClientWork({ list }: { list: Deployment[] }) {
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div style={{ fontSize: 12, fontWeight: 600 }}>Client work</div>
+      <ul style={{ listStyle: 'none', margin: '4px 0 0', padding: 0, display: 'grid', gap: 2 }}>
+        {list.map((d) => (
+          <li key={d.personnelId} style={{ fontSize: 12, color: d.status === 'Active' ? undefined : colors.muted }}>
+            <Link to={d.clientId ? `/clients/${d.clientId}` : '/service-contracts'}>{d.clientName}</Link>
+            {' · '}
+            {[
+              d.contractNumber || d.contractTitle,
+              d.role,
+              d.monthlyRate != null ? `${formatMoneyAmount(d.monthlyRate, d.currency || 'AED')} a month` : '',
+              `${shortDate(d.start)} to ${d.end ? shortDate(d.end) : 'ongoing'}`,
+              d.status,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 /** M6: employee directory with edit + gratuity draft preview. */
 export default function HrPeoplePage() {
@@ -58,6 +94,7 @@ export default function HrPeoplePage() {
   const [importing, setImporting] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
+  const [deployments, setDeployments] = useState<HrDeploymentsLoad | null>(null)
   const peopleViewFilters = useMemo(
     () => ({ status: filter, archived: showArchived ? '1' : '0' }),
     [filter, showArchived],
@@ -83,6 +120,12 @@ export default function HrPeoplePage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    loadHrDeployments()
+      .then(setDeployments)
+      .catch(() => setDeployments(null))
+  }, [])
 
   function resetForm() {
     setEditing(null)
@@ -323,6 +366,14 @@ export default function HrPeoplePage() {
         }
       />
 
+      {deployments?.ready && deployments.unlinked > 0 ? (
+        <p style={{ margin: '0 0 12px', fontSize: 13, color: colors.muted }}>
+          {deployments.unlinked === 1 ? 'One person' : `${deployments.unlinked} people`} on service contracts{' '}
+          {deployments.unlinked === 1 ? 'is' : 'are'} not linked to an employee here yet. Link them in{' '}
+          <Link to="/service-contracts">Service contracts</Link>, People, Edit.
+        </p>
+      ) : null}
+
       <div style={{ marginBottom: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <label style={labelStyle}>
           Filter
@@ -470,6 +521,9 @@ export default function HrPeoplePage() {
                     <div style={{ color: colors.muted2, fontSize: 12, marginTop: 4 }}>
                       Draft gratuity ({years}y): AED {gratuity.toFixed(2)}
                     </div>
+                    {deployments?.byEmployee.get(r.id)?.length ? (
+                      <ClientWork list={deployments.byEmployee.get(r.id) || []} />
+                    ) : null}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'start' }}>
                     <button type="button" style={buttonSecondaryStyle} onClick={() => startEdit(r)}>
