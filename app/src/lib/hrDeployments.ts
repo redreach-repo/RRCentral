@@ -5,6 +5,8 @@
  * client, dates and the terms in force. Passport numbers are never part of it.
  */
 import { personStatus, termsOf, termsOn, type ContractPerson, type PersonTerms } from './contractPersonnel'
+import { round2 } from './money'
+import type { HistoryRow } from './serviceHistory'
 
 export type DeploymentContract = {
   id: string
@@ -75,4 +77,66 @@ export function deploymentsByEmployee(
 /** Nominated people (not archived) not linked to any HR employee yet. */
 export function unlinkedCount(people: ContractPerson[]): number {
   return people.filter((p) => !p.employee_id && !p.deleted_at).length
+}
+
+/* ---------- what was invoiced for each employee ---------- */
+
+export type BilledRow = {
+  personnelId: string
+  clientName: string
+  contractNumber: string
+  /** Invoice or credit note number. */
+  ref: string
+  kind: 'invoice' | 'credit_note'
+  /** First day of the service month (period start, else document date), YYYY-MM-01. */
+  month: string
+  date: string
+  currency: string
+  /** Before VAT; negative on a credit note. */
+  net: number
+}
+
+/**
+ * Invoiced lines (and credit notes) per employee, newest month first. `history`
+ * is serviceHistoryRows for each nominated person, by person id; drafts and
+ * cancelled invoices are already left out there.
+ */
+export function billedByEmployee(
+  people: Pick<ContractPerson, 'id' | 'employee_id'>[],
+  deployments: Map<string, Deployment[]>,
+  history: Map<string, HistoryRow[]>,
+): Map<string, BilledRow[]> {
+  const deployment = new Map<string, Deployment>()
+  for (const list of deployments.values()) for (const d of list) deployment.set(d.personnelId, d)
+  const out = new Map<string, BilledRow[]>()
+  for (const p of people) {
+    if (!p.employee_id) continue
+    const d = deployment.get(p.id)
+    const rows = (history.get(p.id) || []).map(
+      (r): BilledRow => ({
+        personnelId: p.id,
+        clientName: d?.clientName || 'Client',
+        contractNumber: d?.contractNumber || '',
+        ref: r.ref,
+        kind: r.kind,
+        month: `${(r.periodStart || r.date).slice(0, 7)}-01`,
+        date: r.date,
+        currency: r.currency,
+        net: r.net,
+      }),
+    )
+    if (!rows.length) continue
+    out.set(p.employee_id, [...(out.get(p.employee_id) || []), ...rows])
+  }
+  for (const list of out.values()) {
+    list.sort((a, b) => b.month.localeCompare(a.month) || b.date.localeCompare(a.date) || b.ref.localeCompare(a.ref))
+  }
+  return out
+}
+
+/** Net billed per currency (credit notes taken off). */
+export function billedTotals(rows: BilledRow[]): { currency: string; net: number }[] {
+  const m = new Map<string, number>()
+  for (const r of rows) m.set(r.currency, round2((m.get(r.currency) || 0) + r.net))
+  return [...m.entries()].map(([currency, net]) => ({ currency, net }))
 }

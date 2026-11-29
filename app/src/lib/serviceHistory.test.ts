@@ -122,3 +122,20 @@ describe('serviceHistoryRows', () => {
     expect(historyTotals(rows)).toEqual([{ currency: 'AED', net: 30000, vat: 1500, total: 31500 }])
   })
 })
+
+describe('matching by person id', () => {
+  const JANE = { id: 'p1', full_legal_name: NAME }
+  const invoices = [inv({ id: 'a', reference_number: 'RR-03-26201' })]
+  it('counts a reworded line that carries the id, with no role read from it', () => {
+    const rows = serviceHistoryRows(JANE, invoices, [{ ...line('RR-03-26201', 'Consulting, November', 15000), personnel_id: 'p1' }], [])
+    expect(rows.map((r) => [r.ref, r.net, r.role])).toEqual([['RR-03-26201', 15000, '']])
+  })
+  it('leaves out a line with her name that carries someone else\'s id', () => {
+    const rows = serviceHistoryRows(JANE, invoices, [{ ...line('RR-03-26201', 'Jane Q Doe, Analyst: x', 9000), personnel_id: 'p2' }], [])
+    expect(rows).toEqual([])
+  })
+  it('still matches older lines without an id by name', () => {
+    const rows = serviceHistoryRows(JANE, invoices, [line('RR-03-26201', 'Jane Q Doe, Analyst: x', 9000)], [])
+    expect(rows.map((r) => [r.net, r.role])).toEqual([[9000, 'Analyst']])
+  })
+})
