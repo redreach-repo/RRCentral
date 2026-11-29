@@ -1851,8 +1851,8 @@ function addWorkingHours(from, hours, cal = DEFAULT_WORKING_CALENDAR) {
   for (let guard = 0; guard < 3700; guard++) {
     const dayStart = Math.floor(t / DAY_MINUTES) * DAY_MINUTES;
     const minuteOfDay = t - dayStart;
-    const isoDay = (Math.floor(t / DAY_MINUTES) + 3) % 7 + 1;
-    if (!cal.days.includes(isoDay) || minuteOfDay >= cal.endMinute) {
+    const isoDay2 = (Math.floor(t / DAY_MINUTES) + 3) % 7 + 1;
+    if (!cal.days.includes(isoDay2) || minuteOfDay >= cal.endMinute) {
       t = dayStart + DAY_MINUTES + cal.startMinute;
       continue;
     }
@@ -1955,6 +1955,109 @@ function renewalText(r) {
   if (!r.noticeBy || r.noticeDaysLeft === null) return `${when}.`;
   const notice = r.noticeDaysLeft < 0 ? `Notice deadline passed on ${day(r.noticeBy)}` : r.noticeDaysLeft === 0 ? "Last day to give notice is today" : `Notice by ${day(r.noticeBy)}`;
   return `${when}. ${notice}.`;
+}
+
+// src/lib/hrDocuments.ts
+var HR_DOC_TYPES = [
+  "emirates_id",
+  "passport",
+  "visa",
+  "labour_card",
+  "driving_licence",
+  "health_insurance",
+  "certificate",
+  "employment_contract",
+  "other"
+];
+var HR_DOC_LABELS = {
+  emirates_id: "Emirates ID",
+  passport: "Passport",
+  visa: "Residence visa",
+  labour_card: "Labour card / work permit",
+  driving_licence: "Driving licence",
+  health_insurance: "Health insurance",
+  certificate: "Certificate",
+  employment_contract: "Employment contract",
+  other: "Other"
+};
+var EXPIRY_SOON_DAYS = 60;
+var EXPIRY_URGENT_DAYS = 30;
+function isoDay(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function daysUntil(dateIso, today = /* @__PURE__ */ new Date()) {
+  const [y, m, d] = dateIso.slice(0, 10).split("-").map(Number);
+  const t = isoDay(today).split("-").map(Number);
+  return Math.trunc((Date.UTC(y, m - 1, d) - Date.UTC(t[0], t[1] - 1, t[2])) / 864e5);
+}
+function expiryState(expiresOn, today = /* @__PURE__ */ new Date()) {
+  if (!expiresOn) return "none";
+  const n = daysUntil(expiresOn, today);
+  if (n < 0) return "expired";
+  if (n <= EXPIRY_URGENT_DAYS) return "urgent";
+  if (n <= EXPIRY_SOON_DAYS) return "soon";
+  return "ok";
+}
+function expiryText(expiresOn, today = /* @__PURE__ */ new Date()) {
+  if (!expiresOn) return "No expiry";
+  const n = daysUntil(expiresOn, today);
+  if (n < 0) return n === -1 ? "Expired yesterday" : `Expired ${-n} days ago`;
+  if (n === 0) return "Expires today";
+  if (n === 1) return "Expires tomorrow";
+  return `Expires in ${n} days`;
+}
+function docLabel(d) {
+  const base = HR_DOC_LABELS[d.doc_type] ?? "Document";
+  const title = d.title.trim();
+  if (!title || title.toLowerCase() === base.toLowerCase()) return base;
+  return d.doc_type === "other" || d.doc_type === "certificate" ? title : `${base}: ${title}`;
+}
+var ORDER = new Map(HR_DOC_TYPES.map((t, i) => [t, i]));
+function currentDocs(docs) {
+  const best = /* @__PURE__ */ new Map();
+  for (const d of docs) {
+    const key = `${d.doc_type}|${d.doc_type === "certificate" || d.doc_type === "other" ? d.title.trim().toLowerCase() : ""}`;
+    const prev = best.get(key);
+    if (!prev || (d.expires_on || "9999") > (prev.expires_on || "9999")) best.set(key, d);
+  }
+  return docs.filter((d) => {
+    const key = `${d.doc_type}|${d.doc_type === "certificate" || d.doc_type === "other" ? d.title.trim().toLowerCase() : ""}`;
+    return best.get(key) === d;
+  });
+}
+function expiringDocs(docs, employees, today = /* @__PURE__ */ new Date()) {
+  const people = new Map(
+    employees.filter((e) => e.employment_status !== "exited" && !e.deleted_at).map((e) => [e.id, e.full_name])
+  );
+  const byEmployee = /* @__PURE__ */ new Map();
+  for (const d of docs) {
+    if (!people.has(d.employee_id)) continue;
+    const list = byEmployee.get(d.employee_id) || [];
+    list.push(d);
+    byEmployee.set(d.employee_id, list);
+  }
+  const out = [];
+  for (const [employeeId, list] of byEmployee) {
+    for (const d of currentDocs(list)) {
+      if (!d.expires_on) continue;
+      const days = daysUntil(d.expires_on, today);
+      if (days > EXPIRY_SOON_DAYS || days < -90) continue;
+      out.push({
+        employeeId,
+        employeeName: people.get(employeeId) || "Employee",
+        label: docLabel(d),
+        expiresOn: d.expires_on,
+        days,
+        state: expiryState(d.expires_on, today)
+      });
+    }
+  }
+  return out.sort((a, b) => a.days - b.days || a.employeeName.localeCompare(b.employeeName));
+}
+function digestDue(days) {
+  if (days === 60 || days === 30 || days === 14) return true;
+  if (days >= 0 && days <= 7) return true;
+  return days < 0 && days >= -90 && (days === -1 || -days % 7 === 0);
 }
 
 // src/lib/leadIntake.ts
@@ -2251,8 +2354,17 @@ function buildDigest(input) {
       path: `/accounts/${r.accountId}`,
       urgent: isUrgentRenewal(r)
     })),
-    outboxSignals: parseDigestAttentionSignal(input.outboxSignalJson, now)
+    outboxSignals: parseDigestAttentionSignal(input.outboxSignalJson, now),
+    hrDocuments: hrDocumentItems(input.hrDocs || [], input.hrEmployees || [], now)
   };
+}
+function hrDocumentItems(docs, employees, now) {
+  return expiringDocs(docs, employees, now).filter((x) => digestDue(x.days)).map((x) => ({
+    name: x.employeeName,
+    detail: `${x.label}, ${expiryText(x.expiresOn, now).toLowerCase()}`,
+    path: "/hr/people",
+    urgent: x.days <= 7
+  }));
 }
 function watchLines(watch, kind) {
   return watch.filter((w) => w.kind === kind).sort((a, b) => a.severity === b.severity ? a.title.localeCompare(b.title) : a.severity === "urgent" ? -1 : 1).map((w) => ({
@@ -2299,6 +2411,9 @@ function digestSections(d) {
   }
   if (d.ctrmIssues?.length) {
     sections.push({ key: "ctrmIssues", title: "Open CTRM Next issues, oldest first", empty: "", items: d.ctrmIssues });
+  }
+  if (d.hrDocuments?.length) {
+    sections.push({ key: "hrDocuments", title: "Employee documents to renew", empty: "", items: d.hrDocuments });
   }
   if (d.lateInvoices?.length) {
     sections.push({ key: "lateInvoices", title: "Invoices 3, 7 or 14 days late", empty: "", items: d.lateInvoices });
@@ -2386,5 +2501,6 @@ export {
   digestSections,
   digestTargets,
   digestWhatsAppValues,
+  hrDocumentItems,
   parseDigestAttentionSignal
 };

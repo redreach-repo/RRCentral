@@ -24,6 +24,9 @@ import { HR_PEOPLE_CSV_COLUMNS } from '../lib/hrPeopleCsv'
 import { loadHrDeployments, type HrDeploymentsLoad } from '../lib/hrDeploymentsStore'
 import { billedTotals, type BilledRow, type Deployment } from '../lib/hrDeployments'
 import { formatMoneyAmount } from '../lib/currency'
+import EmployeeDocumentsPanel, { ExpiryBadge } from '../components/hr/EmployeeDocumentsPanel'
+import { currentDocs, expiringDocs, type HrDocument } from '../lib/hrDocuments'
+import { loadHrDocuments, type HrDocumentsLoad } from '../lib/hrDocumentsStore'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import {
   buttonPrimaryStyle,
@@ -42,6 +45,13 @@ function shortDate(d: string | null): string {
   if (!d) return ''
   const [y, m, day] = d.split('-').map(Number)
   return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** Today plus n days, as YYYY-MM-DD (local). */
+function addDaysIso(n: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function monthLabel(month: string): string {
@@ -146,6 +156,8 @@ export default function HrPeoplePage() {
   const [showArchived, setShowArchived] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
   const [deployments, setDeployments] = useState<HrDeploymentsLoad | null>(null)
+  const [documents, setDocuments] = useState<HrDocumentsLoad | null>(null)
+  const [openFile, setOpenFile] = useState<Set<string>>(new Set())
   const peopleViewFilters = useMemo(
     () => ({ status: filter, archived: showArchived ? '1' : '0' }),
     [filter, showArchived],
@@ -171,6 +183,40 @@ export default function HrPeoplePage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const loadDocuments = useCallback(async () => {
+    try {
+      setDocuments(await loadHrDocuments())
+    } catch (e) {
+      setDocuments(null)
+      showToast(errorMessage(e, 'Could not load employee documents'), 'error')
+    }
+  }, [showToast])
+
+  useEffect(() => {
+    void loadDocuments()
+  }, [loadDocuments])
+
+  const docsByEmployee = useMemo(() => {
+    const m = new Map<string, HrDocument[]>()
+    for (const d of documents?.docs || []) {
+      const list = m.get(d.employee_id) || []
+      list.push(d)
+      m.set(d.employee_id, list)
+    }
+    return m
+  }, [documents])
+
+  const expiring = useMemo(() => expiringDocs(documents?.docs || [], directory), [documents, directory])
+
+  function toggleFile(id: string) {
+    setOpenFile((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  }
 
   useEffect(() => {
     loadHrDeployments()
@@ -425,6 +471,37 @@ export default function HrPeoplePage() {
         </p>
       ) : null}
 
+      {documents && !documents.ready ? (
+        <p style={{ margin: '0 0 12px', fontSize: 13, color: colors.muted }}>
+          Employee files (ID, passport, visa, labour card) are switched off until the SQL{' '}
+          <code>hr-employee-documents.sql</code> is run in Supabase.
+        </p>
+      ) : null}
+
+      {expiring.length ? (
+        <section style={{ ...cardStyle, marginBottom: 12 }} aria-label="Documents expiring">
+          <strong style={{ fontSize: 14 }}>Documents expiring in the next 60 days or already expired</strong>
+          <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'grid', gap: 4 }}>
+            {expiring.map((x) => (
+              <li key={`${x.employeeId}-${x.label}-${x.expiresOn}`} style={{ fontSize: 13, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenFile((s) => new Set(s).add(x.employeeId))
+                    document.getElementById(`hr-person-${x.employeeId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
+                  style={{ background: 'none', border: 0, padding: 0, color: colors.accentText, cursor: 'pointer', fontSize: 13 }}
+                >
+                  {x.employeeName}
+                </button>
+                <span>{x.label}</span>
+                <ExpiryBadge expiresOn={x.expiresOn} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div style={{ marginBottom: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <label style={labelStyle}>
           Filter
@@ -545,8 +622,10 @@ export default function HrPeoplePage() {
               dailyWageAed: dailyWageFromBasicMonthly(r.basic_salary_aed),
             })
             const archived = Boolean(r.deleted_at)
+            const myDocs = docsByEmployee.get(r.id) || []
+            const flagged = currentDocs(myDocs).filter((d) => d.expires_on && d.expires_on <= addDaysIso(60)).length
             return (
-              <article key={r.id} style={cardStyle}>
+              <article key={r.id} id={`hr-person-${r.id}`} style={cardStyle}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                   <div>
                     <strong>
@@ -576,11 +655,32 @@ export default function HrPeoplePage() {
                       <ClientWork list={deployments.byEmployee.get(r.id) || []} />
                     ) : null}
                     {deployments?.billed.get(r.id)?.length ? <Invoiced rows={deployments.billed.get(r.id) || []} /> : null}
+                    {documents?.ready && openFile.has(r.id) ? (
+                      <EmployeeDocumentsPanel
+                        employeeId={r.id}
+                        docs={myDocs}
+                        driveFolderUrl={r.drive_folder_url}
+                        onChanged={async () => {
+                          await Promise.all([loadDocuments(), load()])
+                        }}
+                      />
+                    ) : null}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'start' }}>
                     <button type="button" style={buttonSecondaryStyle} onClick={() => startEdit(r)}>
                       Edit
                     </button>
+                    {documents?.ready ? (
+                      <button
+                        type="button"
+                        style={buttonSecondaryStyle}
+                        aria-expanded={openFile.has(r.id)}
+                        onClick={() => toggleFile(r.id)}
+                      >
+                        {openFile.has(r.id) ? 'Hide file' : `File (${myDocs.length})`}
+                        {flagged ? <span style={{ color: colors.danger }}>{` · ${flagged} expiring`}</span> : null}
+                      </button>
+                    ) : null}
                     <select
                       style={selectStyle}
                       value={r.employment_status}

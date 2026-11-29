@@ -1786,3 +1786,49 @@ select pg_temp.expect(pg_temp.fails('select 1 from hubspot_links'), 'anon cannot
 select pg_temp.expect(pg_temp.fails('select 1 from hubspot_sync_runs'), 'anon cannot read HubSpot sync runs');
 reset role;
 select pg_temp.expect((select hubspot_id from hubspot_links where rr_table = 'accounts' limit 1) = '555', 'the HubSpot link is untouched');
+
+------------------------------------------------------------ Employee file (hr_employee_documents): managers and admins only
+insert into hr_employees (id, full_name, employee_code)
+  values ('00000000-0000-0000-0000-0000000e0001', 'File Test Employee', 'FT-001')
+  on conflict (id) do nothing;
+insert into hr_employee_documents (id, employee_id, doc_type, doc_number, expires_on)
+  values ('00000000-0000-0000-0000-0000000e0101', '00000000-0000-0000-0000-0000000e0001', 'passport', ' n12 34567 ', '2030-01-01')
+  on conflict (id) do nothing;
+select pg_temp.expect((select doc_number from hr_employee_documents where id = '00000000-0000-0000-0000-0000000e0101') = 'N1234567', 'document numbers are stored without spaces, upper case');
+select pg_temp.expect(pg_temp.fails($q$insert into hr_employee_documents (employee_id, doc_type) values ('00000000-0000-0000-0000-0000000e0001', 'bank_card')$q$), 'only known document types');
+select pg_temp.expect(pg_temp.fails($q$insert into hr_employee_documents (employee_id, issued_on, expires_on) values ('00000000-0000-0000-0000-0000000e0001', '2026-01-02', '2026-01-01')$q$), 'expiry cannot be before issue');
+
+do $$
+declare
+  who text[];
+begin
+  foreach who slice 1 in array array[
+    ['00000000-0000-0000-0000-00000000000a', 'admin', 'manages'],
+    ['00000000-0000-0000-0000-000000000013', 'manager', 'manages'],
+    ['00000000-0000-0000-0000-00000000000b', 'sales', 'none'],
+    ['00000000-0000-0000-0000-000000000011', 'staff (VA)', 'none'],
+    ['00000000-0000-0000-0000-000000000012', 'viewer', 'none'],
+    ['00000000-0000-0000-0000-00000000000c', 'someone not on the team', 'none']
+  ] loop
+    perform set_config('request.jwt.claim.sub', who[1], true);
+    execute 'set local role authenticated';
+    if who[3] = 'manages' then
+      perform pg_temp.expect((select count(*) from hr_employee_documents where id = '00000000-0000-0000-0000-0000000e0101') = 1, format('%s sees employee documents', who[2]));
+      perform pg_temp.expect(not pg_temp.fails($q$update hr_employee_documents set notes = 'checked' where id = '00000000-0000-0000-0000-0000000e0101'$q$), format('%s updates an employee document', who[2]));
+    else
+      perform pg_temp.expect((select count(*) from hr_employee_documents) = 0, format('%s sees no employee documents', who[2]));
+      perform pg_temp.expect(pg_temp.fails($q$insert into hr_employee_documents (employee_id, doc_type) values ('00000000-0000-0000-0000-0000000e0001', 'passport')$q$), format('%s cannot add an employee document', who[2]));
+      update hr_employee_documents set doc_number = 'X' where id = '00000000-0000-0000-0000-0000000e0101';
+      delete from hr_employee_documents where id = '00000000-0000-0000-0000-0000000e0101';
+    end if;
+    execute 'reset role';
+  end loop;
+end $$;
+
+select pg_temp.expect((select doc_number from hr_employee_documents where id = '00000000-0000-0000-0000-0000000e0101') = 'N1234567', 'only managers and admins could change the document');
+set role anon;
+select pg_temp.expect(pg_temp.fails('select 1 from hr_employee_documents'), 'anon cannot read employee documents');
+reset role;
+select pg_temp.expect(not exists (select 1 from information_schema.triggers where event_object_table = 'hr_employee_documents' and trigger_name = 'rr_audit'), 'employee document numbers stay out of the audit log');
+-- Leave no test employee behind (the payroll module test counts employees).
+delete from hr_employees where id = '00000000-0000-0000-0000-0000000e0001';

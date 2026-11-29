@@ -1,7 +1,7 @@
 // Daily digest: each morning, what needs attention in RR Central (tickets
 // near or past their reply time, renewals in the next 60 days, overdue CTRM
 // next actions, clients over hours, contract invoices drafted today, and from
-// the watchdog stale deals and late invoices), sent to the people on the digest list
+// the watchdog stale deals and late invoices, employee documents to renew), sent to the people on the digest list
 // by email (Zoho Mail) and WhatsApp (a Meta template). Rules live in
 // app/src/lib/dailyDigest.ts (bundled).
 //
@@ -196,6 +196,14 @@ Deno.serve(withErrorLog("daily-digest", async (req) => {
     // CTRM Next renewal dates (Wave 5, PR Y).
     const ctrmTerms = await selectAll(sb, "ctrm_client_terms", "account_id, renewal_date, notice_days", (q) =>
       q.not("renewal_date", "is", null)).catch(() => [])
+    // Employee documents expiring (employee file): skip quietly if its SQL has not been run yet.
+    const hrDocs = await selectAll(sb, "hr_employee_documents", "employee_id, doc_type, title, expires_on", (q) =>
+      q.not("expires_on", "is", null)).catch(() => [])
+    const hrEmployees = hrDocs.length
+      ? await selectAll(sb, "hr_employees", "id, full_name, employment_status, deleted_at")
+        .catch(() => selectAll(sb, "hr_employees", "id, full_name, employment_status"))
+        .catch(() => [])
+      : []
     // Activity signal from the event-outbox worker (HubSpot/digest handlers).
     const { data: outboxSetting } = await sb
       .from("app_settings")
@@ -220,6 +228,8 @@ Deno.serve(withErrorLog("daily-digest", async (req) => {
       ctrmIssues,
       ctrmTerms,
       outboxSignalJson,
+      hrDocs,
+      hrEmployees,
     }) as Digest
   } catch (e) {
     return json({ error: `Could not build the digest: ${(e as Error).message}`.slice(0, 300) }, 500)
