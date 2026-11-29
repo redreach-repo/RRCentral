@@ -39,7 +39,6 @@ import { ensureCompanyFromDocument } from '../lib/ensureCompanyFromDocument'
 import StatusPill from '../components/StatusPill'
 import EmptyState from '../components/EmptyState'
 import { logActivity } from '../lib/activity'
-import { formatAED } from '../lib/money'
 import { formatMoneyAmount } from '../lib/currency'
 import { invoiceKindLabel } from '../lib/documentRefs'
 import { allocateReference } from '../lib/numbering'
@@ -58,7 +57,7 @@ import {
   type DraftLineItem,
 } from '../lib/lineItems'
 import {
-  effectiveInvoicePaymentStatus,
+  invoicePaymentLabel,
   isCancelledInvoice,
   sortByDateDesc,
 } from '../lib/finance'
@@ -80,7 +79,7 @@ import {
   tdStyle,
   thStyle,
 } from '../lib/uiStyles'
-import { errorMessage } from '../lib/errors'
+import { errorMessage, isUndefinedColumnError } from '../lib/errors'
 import InvoicePoPanel, { type InvoicePoTake } from '../components/invoices/InvoicePoPanel'
 import { drawdownRows, withLineIds } from '../lib/clientPoBalance'
 import { loadInvoiceDrawdowns, refreshPoStatusFromLines, replaceInvoiceDrawdowns } from '../lib/clientPoDrawdownStore'
@@ -99,6 +98,7 @@ import {
 } from '../lib/serviceContracts'
 import { invoicesForContractPeriod, loadServiceContracts } from '../lib/serviceContractStore'
 import { personLinesFor } from '../lib/contractPersonnel'
+import { invoiceDueDate } from '../lib/contractBilling'
 import { loadContractPeople } from '../lib/contractPersonnelStore'
 
 interface InvoiceForm {
@@ -218,6 +218,7 @@ export default function InvoicesPage() {
   const [payAmount, setPayAmount] = useState('')
   const [payMethod, setPayMethod] = useState<string>(PAYMENT_METHODS[0])
   const [payNotes, setPayNotes] = useState('')
+  const [payBankRef, setPayBankRef] = useState('')
   const [payDate, setPayDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const [payHistory, setPayHistory] = useState<PaymentLogEntry[]>([])
   const [divisionCode, setDivisionCode] = useState('01')
@@ -228,7 +229,7 @@ export default function InvoicesPage() {
         ? { vat_mode: 'standard', vat_percent: vatRateToPercent(standard) }
         : { vat_mode: 'custom', vat_percent: vatRateToPercent(rate) }
   const [statusTab, setStatusTab] = useState<'All' | 'Draft' | 'Sent' | 'Cancelled'>('All')
-  const [payTab, setPayTab] = useState<'All' | 'Pending' | 'Partial' | 'Paid'>('All')
+  const [payTab, setPayTab] = useState<'All' | 'Pending' | 'Partly paid' | 'Overdue' | 'Paid'>('All')
   const [showArchived, setShowArchived] = useState(false)
   const [actionsOpenId, setActionsOpenId] = useState<string | null>(null)
   const compact = useCompactCrm()
@@ -244,6 +245,15 @@ export default function InvoicesPage() {
   const [contracts, setContracts] = useState<ServiceContract[]>([])
   const contractById = useMemo(() => new Map(contracts.map((c) => [c.id, c])), [contracts])
   const [contractClash, setContractClash] = useState<ContractInvoiceRef[]>([])
+  /** Paid / Partly paid / Overdue / Pending; due from the contract's payment days, else the payment terms. */
+  const paymentLabel = useCallback(
+    (inv: Invoice) => {
+      const days = inv.service_contract_id ? contractById.get(inv.service_contract_id)?.payment_days : null
+      const due = days != null && inv.date ? dueDate(inv.date, days) : invoiceDueDate({ date: inv.date, payment_terms: inv.payment_terms || '' })
+      return invoicePaymentLabel(inv, due, format(new Date(), 'yyyy-MM-dd'))
+    },
+    [contractById],
+  )
   const formDueDate = useMemo(
     () => dueDate(form.date, contractById.get(form.service_contract_id)?.payment_days),
     [form.date, form.service_contract_id, contractById],
@@ -326,10 +336,7 @@ export default function InvoicesPage() {
         if (statusTab === 'Draft' && !draft) return false
         if (statusTab === 'Sent' && (cancelled || draft)) return false
       }
-      if (payTab !== 'All') {
-        const pay = effectiveInvoicePaymentStatus(i)
-        if (pay !== payTab) return false
-      }
+      if (payTab !== 'All' && paymentLabel(i) !== payTab) return false
       if (!q) return true
       return (
         i.client.toLowerCase().includes(q) ||
@@ -337,7 +344,7 @@ export default function InvoicesPage() {
         i.description.toLowerCase().includes(q)
       )
     })
-  }, [invoices, search, statusTab, payTab, accountFilter])
+  }, [invoices, search, statusTab, payTab, accountFilter, paymentLabel])
 
   const formVatRate =
     form.vat_mode === 'zero' ? 0 : form.vat_mode === 'custom' ? vatPercentToRate(form.vat_percent, vatRate) : vatRate
@@ -760,6 +767,7 @@ export default function InvoicesPage() {
     setPayAmount('')
     setPayMethod(settings.paymentMethod || PAYMENT_METHODS[0])
     setPayNotes('')
+    setPayBankRef('')
     setPayDate(format(new Date(), 'yyyy-MM-dd'))
     const { data } = await db
       .from('payment_log')
@@ -791,7 +799,8 @@ export default function InvoicesPage() {
       const balanceAfter = Math.max(0, Math.round((Number(payTarget.amount) - newPaid) * 100) / 100)
       const payment_status = balanceAfter <= 0.009 ? 'Paid' : 'Partial'
 
-      const { error: pErr } = await db.from('payment_log').insert({
+      const bankRef = payBankRef.trim().slice(0, 120)
+      const paymentRow = {
         invoice_ref: payTarget.reference_number,
         client: payTarget.client,
         amount,
@@ -803,7 +812,16 @@ export default function InvoicesPage() {
         balance_after: balanceAfter,
         // The day the money was received (noon UAE time so the date never shifts).
         ...(payDate ? { created_at: `${payDate}T12:00:00+04:00` } : {}),
-      })
+      }
+      let { error: pErr } = await db
+        .from('payment_log')
+        .insert(bankRef ? { ...paymentRow, bank_reference: bankRef } : paymentRow)
+      if (pErr && bankRef && isUndefinedColumnError(pErr)) {
+        // Until payment-bank-reference.sql is run: keep the reference in the notes.
+        ;({ error: pErr } = await db
+          .from('payment_log')
+          .insert({ ...paymentRow, notes: [paymentRow.notes, `Bank ref: ${bankRef}`].filter(Boolean).join(' · ') }))
+      }
       if (pErr) throw pErr
 
       const { error } = await db
@@ -1170,7 +1188,7 @@ export default function InvoicesPage() {
           ))}
         </div>
         <div className={docsStyles.tabs} role="tablist" aria-label="Payment status">
-          {(['All', 'Pending', 'Partial', 'Paid'] as const).map((t) => (
+          {(['All', 'Pending', 'Partly paid', 'Overdue', 'Paid'] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -1243,7 +1261,7 @@ export default function InvoicesPage() {
                       <StatusPill status={inv.status} />
                     </td>
                     <td className={docsStyles.colStatus}>
-                      <StatusPill status={effectiveInvoicePaymentStatus(inv)} />
+                      <StatusPill status={paymentLabel(inv)} />
                     </td>
                     <td className={`${docsStyles.colActions} ${docsStyles.actionsCell}`}>
                       {renderInvoiceActions(inv)}
@@ -1668,6 +1686,16 @@ export default function InvoicesPage() {
           </select>
         </div>
         <div style={fieldStyle}>
+          <label style={labelStyle} htmlFor="pay-bank-ref">Bank reference</label>
+          <input
+            id="pay-bank-ref"
+            style={inputStyle}
+            value={payBankRef}
+            placeholder="From the bank statement, e.g. FT26333ABC12"
+            onChange={(e) => setPayBankRef(e.target.value)}
+          />
+        </div>
+        <div style={fieldStyle}>
           <label style={labelStyle}>Notes</label>
           <textarea
             style={{ ...inputStyle, minHeight: 70, resize: 'vertical' }}
@@ -1680,7 +1708,9 @@ export default function InvoicesPage() {
             <div style={{ fontSize: 12, color: colors.muted, marginBottom: 6 }}>Payment history</div>
             {payHistory.map((p) => (
               <div key={p.id} style={{ fontSize: 13, color: colors.muted, marginBottom: 4 }}>
-                {formatAED(p.amount)} · {p.method} · {format(new Date(p.created_at), 'dd MMM yyyy')}
+                {formatMoneyAmount(p.amount, p.currency || payTarget?.currency || 'AED')} · {p.method} ·{' '}
+                {format(new Date(p.created_at), 'dd MMM yyyy')}
+                {p.bank_reference ? ` · ref ${p.bank_reference}` : ''}
               </div>
             ))}
           </div>

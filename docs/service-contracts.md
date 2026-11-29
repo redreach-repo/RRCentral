@@ -81,6 +81,18 @@ Settings and the `client-po-file` Edge Function deployed (Actions > Deploy
 Edge Functions > client-po-file). PDF only, up to 15 MB. A link can still be
 pasted by hand in the contract form.
 
+## Payments and payment status
+
+- **Record payment** on an invoice asks for the date the money arrived, the
+  amount, the method and the **bank reference** (from the bank statement).
+  The payment history shows it. Run `supabase-sql/payment-bank-reference.sql`
+  once; until then the reference is kept in the payment notes.
+- The invoice list shows **Paid**, **Partly paid**, **Overdue** (sent, not
+  fully paid and past its due date) or **Pending**, with a tab for each. The
+  due date is the contract's payment days for contract invoices, otherwise
+  the payment terms ("Net 30", "30 days"; anything else is due on the invoice
+  date, as for overdue chasing).
+
 Coming next: locked finalised invoices with
 credit notes, and a service history PDF per person.
 

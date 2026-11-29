@@ -540,6 +540,8 @@ export interface PaymentLogEntry {
   currency?: string
   /** Stripe checkout id for card payments. */
   external_ref?: string
+  /** Bank transfer / cheque reference (20261346090000_payment_bank_reference.sql). */
+  bank_reference?: string
 }
 
 export interface Attachment {

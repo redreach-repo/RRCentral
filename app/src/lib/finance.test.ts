@@ -11,6 +11,7 @@ import {
   quarterMonths,
   sumExpenses,
   sumIncomeReceivedInMonth,
+  invoicePaymentLabel,
 } from './finance'
 import type { Expense, IncomeEntry, Invoice } from './types'
 
@@ -155,5 +156,21 @@ describe('sumIncomeReceivedInMonth', () => {
       sumIncomeReceivedInMonth(rows, [{ reference_number: 'RR-4', status: 'Cancelled', payment_status: 'Paid' } as Invoice], pays, nov),
     ).toBe(0)
     expect(sumIncomeReceivedInMonth(rows, [inv('RR-4', 'Pending')], pays, nov)).toBe(0)
+  })
+})
+
+describe('invoicePaymentLabel', () => {
+  const today = '2026-12-10'
+  it('shows paid, partly paid, overdue and pending', () => {
+    expect(invoicePaymentLabel({ status: 'Sent', payment_status: 'Paid' }, '2026-12-01', today)).toBe('Paid')
+    expect(invoicePaymentLabel({ status: 'Sent', payment_status: 'Partial' }, '2026-12-30', today)).toBe('Partly paid')
+    expect(invoicePaymentLabel({ status: 'Sent', payment_status: 'Partial' }, '2026-12-01', today)).toBe('Overdue')
+    expect(invoicePaymentLabel({ status: 'Sent', payment_status: 'Pending' }, '2026-12-09', today)).toBe('Overdue')
+    expect(invoicePaymentLabel({ status: 'Sent', payment_status: 'Pending' }, '2026-12-10', today)).toBe('Pending')
+    expect(invoicePaymentLabel({ status: 'Sent', payment_status: 'Pending' }, null, today)).toBe('Pending')
+  })
+  it('drafts and cancelled invoices are never overdue', () => {
+    expect(invoicePaymentLabel({ status: 'Draft', payment_status: 'Pending' }, '2026-11-01', today)).toBe('Pending')
+    expect(invoicePaymentLabel({ status: 'Cancelled', payment_status: 'Paid' }, '2026-11-01', today)).toBe('Pending')
   })
 })

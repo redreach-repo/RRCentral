@@ -232,3 +232,22 @@ export function parseDateSafe(value: string | null | undefined): Date | null {
     return null
   }
 }
+
+/**
+ * The payment status shown on the invoice list: Paid, Partly paid, Overdue
+ * (sent, not fully paid, past its due date) or Pending. Drafts and cancelled
+ * invoices are never overdue. `dueDate` is YYYY-MM-DD or null when unknown.
+ */
+export function invoicePaymentLabel(
+  inv: { status?: string; payment_status?: string },
+  dueDate: string | null,
+  today: string,
+): 'Paid' | 'Partly paid' | 'Overdue' | 'Pending' {
+  const pay = effectiveInvoicePaymentStatus(inv).toLowerCase()
+  if (pay === 'paid') return 'Paid'
+  const status = String(inv.status || '').toLowerCase()
+  const live = !isCancelledInvoice(inv) && status !== 'draft'
+  if (live && (pay === 'overdue' || (dueDate && dueDate < today))) return 'Overdue'
+  if (pay === 'partial' || pay === 'partly paid') return 'Partly paid'
+  return 'Pending'
+}
