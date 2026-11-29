@@ -8,8 +8,10 @@ invoices raised against them each month (Alfred, 29 Nov 2026).
 1. Run `supabase/migrations/20261343090000_service_contracts.sql` and then
    `20261344090000_service_contract_details.sql` in the
    Supabase SQL editor (project file `supabase-sql/service-contracts.sql`).
-   Safe to run again. No Edge Function deploy is needed; the site redeploys
-   from main.
+   Safe to run again. For nominated personnel, also run
+   `20261345090000_contract_personnel.sql` (project file
+   `supabase-sql/contract-personnel.sql`). No Edge Function deploy is needed;
+   the site redeploys from main.
 2. **Finance > Service contracts** shows the page. Until the SQL is run it says
    "not set up yet", and invoices save exactly as before.
 
@@ -36,7 +38,27 @@ invoices raised against them each month (Alfred, 29 Nov 2026).
    If a period starting that day already has an invoice, the form warns;
    saving a second one (extra work) is allowed.
 
-Coming next: nominated personnel per contract (one invoice line per person),
+## Nominated personnel
+
+Press **People** on a contract to see who is nominated under it.
+
+- **Nominate a person**: full legal name exactly as on the passport,
+  nationality, passport number (managers and admins only, kept private, never
+  printed), assignment start and end (blank while ongoing), and the first
+  terms: job title, full-time or part-time with hours per week, monthly rate,
+  currency, date of the written nomination and an optional letter reference.
+- **New terms**: a change of title, basis or rate is added as new terms from a
+  date. The earlier terms stay on record and end the day before. Saved terms
+  are never changed, by anyone. **History** shows every set of terms.
+- A manager or admin can remove the latest terms if they were a mistake; the
+  ones before become current again. Older terms cannot be removed.
+- **Edit** changes the name spelling, nationality, assignment end and notes.
+- Access follows the contract: whoever can see the contract sees its people.
+  Staff see nothing. The AI connector can read people and terms (invoices
+  department) but never passports, and never writes. Passport numbers are
+  not copied into the audit log.
+
+Coming next: one invoice line per person active in the period,
 the due date on the PDF, signed PDF upload, locked finalised invoices with
 credit notes, and a service history PDF per person.
 

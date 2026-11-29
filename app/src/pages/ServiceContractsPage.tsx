@@ -4,6 +4,7 @@ import { format } from 'date-fns'
 import { FileSignature, Plus } from 'lucide-react'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
+import ContractPeoplePanel from '../components/ContractPeoplePanel'
 import StatusPill from '../components/StatusPill'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
@@ -79,6 +80,7 @@ export default function ServiceContractsPage() {
   const [params, setParams] = useSearchParams()
   const clientFilter = params.get('client') || ''
   const canWrite = roleAtLeast(userRole, 'sales')
+  const isManager = roleAtLeast(userRole, 'manager')
 
   const [contracts, setContracts] = useState<ServiceContract[]>([])
   const [invoices, setInvoices] = useState<ContractInvoiceRef[]>([])
@@ -93,6 +95,7 @@ export default function ServiceContractsPage() {
   const [editing, setEditing] = useState<ServiceContract | null>(null)
   const [form, setForm] = useState<ContractForm>(emptyContractForm(today()))
   const [saving, setSaving] = useState(false)
+  const [peopleOf, setPeopleOf] = useState<ServiceContract | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -453,6 +456,9 @@ export default function ServiceContractsPage() {
                                   Raise invoice
                                 </button>
                               ) : null}
+                              <button type="button" style={smallBtn} onClick={() => setPeopleOf(c)}>
+                                People
+                              </button>
                               {canWrite ? (
                                 <button type="button" style={smallBtn} onClick={() => openEdit(c)}>
                                   Edit
@@ -475,6 +481,15 @@ export default function ServiceContractsPage() {
           )}
         </>
       )}
+
+      <ContractPeoplePanel
+        contract={peopleOf}
+        contractLabel={peopleOf ? peopleOf.contract_number || peopleOf.title : ''}
+        open={!!peopleOf}
+        onClose={() => setPeopleOf(null)}
+        canWrite={canWrite}
+        isManager={isManager}
+      />
 
       <Modal open={editorOpen} title={editing ? 'Edit service contract' : 'New service contract'} onClose={() => setEditorOpen(false)} width={680}>
         <div style={formGridStyle}>

@@ -179,4 +179,6 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261340090000_client_short_name', label: 'Client page: short name next to the legal name', table: 'clients', column: 'short_name' },
   { migration: '20261341090000_client_merge', label: 'Merge duplicate client records with preview and undo (Duplicates, Merge clients)', table: 'client_merges', column: 'survivor_id' },
   { migration: '20261343090000_service_contracts', label: 'Service contracts (invoices linked to a contract and month)', table: 'invoices', column: 'service_period' },
+  { migration: '20261344090000_service_contract_details', label: 'Service contracts: contract number, signatories, billing period on invoices', table: 'invoices', column: 'service_period_start' },
+  { migration: '20261345090000_contract_personnel', label: 'Service contracts: nominated personnel with dated terms', table: 'contract_personnel_terms', column: 'effective_from' },
 ]
