@@ -70,6 +70,24 @@ Press **People** on a contract to see who is nominated under it.
   department) but never passports, and never writes. Passport numbers are
   not copied into the audit log.
 
+### Linked to HR employees
+
+Run `20261348090000_contract_personnel_hr_link.sql` once (project file
+`supabase-sql/contract-personnel-hr-link.sql`).
+
+- In **People > Nominate a person** or **Edit**, managers and admins pick the
+  **HR employee** this person is. Picking one fills the name (and the job title
+  on a new nomination) when those are still blank; the name stays editable,
+  because it must match the passport.
+- **HR > People** then shows **Client work** on each employee: client, contract
+  number, role, monthly rate, dates and Active / Ended. A note at the top
+  counts nominated people not linked yet.
+- Only managers and admins can set, change or remove the link (HR is closed to
+  everyone else). Sales can still nominate and edit people; the database
+  refuses a link from them. The employee must be in the same company, and an
+  employee is nominated once per contract. Removing an HR employee clears the
+  link and keeps the nomination.
+
 ## Signed contract PDF
 
 Press **Upload signed PDF** on a contract (admin, manager, Sales). The PDF is

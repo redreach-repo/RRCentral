@@ -42,6 +42,7 @@ import {
   updateContractPerson,
 } from '../lib/contractPersonnelStore'
 import type { ServiceContract } from '../lib/serviceContracts'
+import { listHrEmployees, type HrEmployee } from '../lib/featureSliceStores'
 import {
   buttonPrimaryStyle,
   buttonSecondaryStyle,
@@ -108,6 +109,9 @@ export default function ContractPeoplePanel({
   const [historyBusy, setHistoryBusy] = useState('')
   const [annexProblem, setAnnexProblem] = useState<{ person: ContractPerson; reason: string } | null>(null)
   const annexInput = useRef<HTMLInputElement>(null)
+  /** HR employees to link people to (managers and admins only; HR is closed to everyone else). */
+  const [hrPeople, setHrPeople] = useState<HrEmployee[]>([])
+  const hrById = useMemo(() => new Map(hrPeople.map((e) => [e.id, e])), [hrPeople])
 
   const contractId = contract?.id || ''
   const load = useCallback(async () => {
@@ -131,6 +135,13 @@ export default function ContractPeoplePanel({
       void load()
     }
   }, [open, load])
+
+  useEffect(() => {
+    if (!open || !isManager) return
+    listHrEmployees('all')
+      .then(setHrPeople)
+      .catch(() => setHrPeople([]))
+  }, [open, isManager])
 
   const shown = useMemo(() => people.filter((p) => showArchived || !p.deleted_at), [people, showArchived])
   const archivedCount = people.filter((p) => p.deleted_at).length
@@ -209,10 +220,10 @@ export default function ContractPeoplePanel({
     if (!t.ok) return showToast(t.error, 'error')
     setSaving(true)
     try {
-      const { passport_no, ...row } = p.row
+      const { passport_no, employee_id, ...row } = p.row
       const { personnel_id: _ignored, ...first } = t.row
       void _ignored
-      const person = await addContractPerson(row, first)
+      const person = await addContractPerson(isManager ? { ...row, employee_id } : row, first)
       if (isManager && passport_no) await savePassportNo(person.id, passport_no)
       showToast('Person added', 'success')
       setMode({ kind: 'list' })
@@ -229,9 +240,10 @@ export default function ContractPeoplePanel({
     if (!p.ok) return showToast(p.error, 'error')
     setSaving(true)
     try {
-      const { passport_no, contract_id: _c, ...row } = p.row
+      const { passport_no, employee_id, contract_id: _c, ...row } = p.row
       void _c
-      await updateContractPerson(person.id, row)
+      // Only managers and admins set the HR link; the database refuses it from anyone else.
+      await updateContractPerson(person.id, isManager ? { ...row, employee_id } : row)
       if (isManager) await savePassportNo(person.id, passport_no)
       showToast('Person saved', 'success')
       setMode({ kind: 'list' })
@@ -295,6 +307,38 @@ export default function ContractPeoplePanel({
         <label style={labelStyle} htmlFor="cp-nat">Nationality</label>
         <input id="cp-nat" style={inputStyle} value={personForm.nationality} onChange={(e) => setP('nationality', e.target.value)} />
       </div>
+      {isManager ? (
+        <div style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
+          <label style={labelStyle} htmlFor="cp-employee">HR employee (shows this client work on HR, People)</label>
+          <select
+            id="cp-employee"
+            style={inputStyle}
+            value={personForm.employee_id}
+            onChange={(e) => {
+              const emp = hrById.get(e.target.value)
+              setPersonForm((f) => ({
+                ...f,
+                employee_id: e.target.value,
+                full_legal_name: f.full_legal_name.trim() || !emp ? f.full_legal_name : emp.full_name,
+              }))
+              if (emp && mode.kind === 'add' && emp.job_title) {
+                setTermsForm((t) => (t.role_title.trim() ? t : { ...t, role_title: emp.job_title }))
+              }
+            }}
+          >
+            <option value="">Not linked (outside person)</option>
+            {hrPeople
+              .filter((e) => !e.deleted_at || e.id === personForm.employee_id)
+              .map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.full_name}
+                  {e.employee_code ? ` (${e.employee_code})` : ''}
+                  {e.employment_status !== 'active' ? ` · ${e.employment_status}` : ''}
+                </option>
+              ))}
+          </select>
+        </div>
+      ) : null}
       {isManager ? (
         <div style={fieldStyle}>
           <label style={labelStyle} htmlFor="cp-passport">Passport number (private, optional)</label>
@@ -480,6 +524,13 @@ export default function ContractPeoplePanel({
                             p.nationality,
                             `${shortDate(p.assignment_start)} to ${p.assignment_end ? shortDate(p.assignment_end) : 'ongoing'}`,
                             latest?.nomination_date ? `nominated ${shortDate(latest.nomination_date)}` : '',
+                            p.employee_id
+                              ? isManager && hrById.get(p.employee_id)
+                                ? `HR: ${hrById.get(p.employee_id)?.full_name}`
+                                : 'linked to HR'
+                              : isManager
+                                ? 'not linked to HR'
+                                : '',
                           ]
                             .filter(Boolean)
                             .join(' · ')}
