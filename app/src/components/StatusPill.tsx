@@ -21,6 +21,10 @@ const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   // Supplier advances (Open shares the Client PO colour)
   'Part applied': { bg: 'rgba(249,115,22,0.2)', color: '#fb923c' },
   Applied: { bg: 'rgba(34,197,94,0.2)', color: '#4ade80' },
+  // Service contracts (Draft shares the colour above)
+  Active: { bg: 'rgba(34,197,94,0.2)', color: '#4ade80' },
+  'On hold': { bg: 'rgba(249,115,22,0.2)', color: '#fb923c' },
+  Ended: { bg: 'rgba(156,163,175,0.2)', color: '#9ca3af' },
 }
 
 const pillStyle: CSSProperties = {

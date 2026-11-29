@@ -148,6 +148,7 @@ const CORE_MODULES: ModuleManifest[] = [
     icon: Banknote,
     items: [
       { to: '/invoices', label: 'Invoices', icon: Receipt, section: 'Money in', flag: 'documents' },
+      { to: '/service-contracts', label: 'Service contracts', icon: FileSignature, section: 'Money in', flag: 'documents', money: true },
       { to: '/receivables', label: 'Aging and chasing', icon: Hourglass, section: 'Money in', flag: 'documents', money: true },
       { to: '/payments', label: 'Payments', icon: Banknote, section: 'Money in', flag: 'finance', money: true },
       { to: '/expenses', label: 'Expenses', icon: Wallet, section: 'Money out', flag: 'finance', money: true },

@@ -64,7 +64,7 @@ describe('Settings > Modules switches still hide the same pages', () => {
   const cases: [string, string[]][] = [
     ['overview', ['/app', '/guide', '/dashboards']],
     ['sales', ['/quick-add', '/deals', '/crm', '/follow-ups', '/sales', '/ctrm', '/outreach']],
-    ['documents', ['/clients', '/quotations', '/quote-followup', '/invoices', '/receivables', '/client-pos', '/delivery-notes', '/customer-files']],
+    ['documents', ['/clients', '/quotations', '/quote-followup', '/invoices', '/service-contracts', '/receivables', '/client-pos', '/delivery-notes', '/customer-files']],
     ['clients', ['/accounts', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
     ['delivery', ['/products', '/delivery-settings', '/build-templates', '/agreement-template', '/nda-template', '/clause-library', '/obligations']],
     ['ops', ['/app/wanders', '/catalog', '/inventory', '/purchase-orders', '/projects', '/construction-sites', '/eng-register', '/templates', '/domains']],
@@ -138,6 +138,15 @@ describe('visibleAppModules by role', () => {
     expect(visiblePaths('manager')).toContain('/client-pos')
     expect(visiblePaths('sales')).toContain('/client-pos')
     expect(visiblePaths('staff')).not.toContain('/client-pos')
+  })
+
+  it('shows Service contracts under Finance > Money in, after Invoices, not to staff', () => {
+    const finance = visibleAppModules('admin', {}).find((m) => m.id === 'finance')?.items || []
+    const moneyIn = finance.filter((i) => i.section === 'Money in').map((i) => i.to)
+    expect(moneyIn.slice(0, 2)).toEqual(['/invoices', '/service-contracts'])
+    expect(visiblePaths('manager')).toContain('/service-contracts')
+    expect(visiblePaths('sales')).toContain('/service-contracts')
+    expect(visiblePaths('staff')).not.toContain('/service-contracts')
   })
 
   it('shows Supplier advances under Finance > Money out, next to Vendors, not to staff', () => {

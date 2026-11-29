@@ -178,4 +178,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261339090000_client_links', label: 'Quotes, invoices and deals linked to a real client record (Duplicates, Documents to link)', table: 'client_link_log', column: 'match' },
   { migration: '20261340090000_client_short_name', label: 'Client page: short name next to the legal name', table: 'clients', column: 'short_name' },
   { migration: '20261341090000_client_merge', label: 'Merge duplicate client records with preview and undo (Duplicates, Merge clients)', table: 'client_merges', column: 'survivor_id' },
+  { migration: '20261343090000_service_contracts', label: 'Service contracts (invoices linked to a contract and month)', table: 'invoices', column: 'service_period' },
 ]
