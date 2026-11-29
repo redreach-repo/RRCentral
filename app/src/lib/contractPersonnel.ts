@@ -216,3 +216,100 @@ export function parseTermsForm(
     },
   }
 }
+
+/* ---------- invoice lines ---------- */
+
+const DAY_MS = 86_400_000
+const toUtc = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)))
+const fromUtc = (t: number) => new Date(t).toISOString().slice(0, 10)
+const addDays = (d: string, n: number) => fromUtc(toUtc(d) + n * DAY_MS)
+const daysBetween = (a: string, b: string) => Math.floor((toUtc(b) - toUtc(a)) / DAY_MS) + 1
+const monthEnd = (d: string) => fromUtc(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)), 0))
+const maxDate = (a: string, b: string) => (a > b ? a : b)
+const minDate = (a: string, b: string) => (a < b ? a : b)
+
+export type PersonLine = {
+  personnel_id: string
+  terms_id: string
+  description: string
+  qty: number
+  unit_price: number
+  /** Days of the person's terms inside the period, and the calendar days in it. */
+  days: number
+  period_days: number
+  start: string
+  end: string
+  currency: string
+}
+
+/** Splits start..end into calendar-month pieces: days covered and days in that month. */
+function monthPieces(start: string, end: string): { days: number; inMonth: number; full: boolean }[] {
+  const out: { days: number; inMonth: number; full: boolean }[] = []
+  let s = start
+  while (s <= end) {
+    const me = monthEnd(s)
+    const e = minDate(me, end)
+    const inMonth = Number(me.slice(8, 10))
+    const days = daysBetween(s, e)
+    out.push({ days, inMonth, full: days === inMonth })
+    s = addDays(e, 1)
+  }
+  return out
+}
+
+/**
+ * One invoice line per person (and per set of terms, when their terms change
+ * inside the period) for everyone on the contract active in start..end.
+ * Whole calendar months bill the monthly rate; part months are prorated by
+ * calendar days (days worked / days in that month). Lines are a starting
+ * point: every field stays editable on the invoice.
+ */
+export function personLinesFor(
+  wording: string,
+  people: ContractPerson[],
+  terms: PersonTerms[],
+  start: string,
+  end: string,
+  label: (s: string, e: string) => string,
+): PersonLine[] {
+  const lines: PersonLine[] = []
+  for (const p of people) {
+    if (!activeInPeriod(p, start, end)) continue
+    const from = maxDate(start, p.assignment_start)
+    const to = p.assignment_end ? minDate(end, p.assignment_end) : end
+    for (const t of termsOf(p.id, terms)) {
+      const s = maxDate(from, t.effective_from)
+      const e = t.effective_to ? minDate(to, t.effective_to) : to
+      if (s > e) continue
+      const pieces = monthPieces(s, e)
+      const allFull = pieces.every((x) => x.full)
+      const rate = Number(t.monthly_rate) || 0
+      const amount = round2(pieces.reduce((sum, x) => sum + (x.full ? rate : (rate * x.days) / x.inMonth), 0))
+      const days = daysBetween(s, e)
+      const periodDays = daysBetween(start, end)
+      const what = wording.trim() || `${t.role_title} services`
+      const basis = t.engagement_basis === 'part_time' ? `, ${engagementText(t).toLowerCase()}` : ''
+      const rateText = `${t.currency} ${rate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} a month`
+      let note = ''
+      if (!allFull) {
+        note =
+          pieces.length === 1
+            ? ` (${pieces[0].days} of ${pieces[0].inMonth} days at ${rateText})`
+            : ` (${days} days, part months prorated by calendar days, at ${rateText})`
+      }
+      lines.push({
+        personnel_id: p.id,
+        terms_id: t.id,
+        description: `${p.full_legal_name}, ${t.role_title}${basis}: ${what}, ${label(s, e)}${note}`,
+        qty: allFull ? pieces.length : 1,
+        unit_price: allFull ? rate : amount,
+        days,
+        period_days: periodDays,
+        start: s,
+        end: e,
+        currency: t.currency,
+      })
+    }
+  }
+  return lines
+}

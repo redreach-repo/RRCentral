@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
 import type { ChainStart } from '../lib/documentChain'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -40,6 +40,7 @@ import StatusPill from '../components/StatusPill'
 import EmptyState from '../components/EmptyState'
 import { logActivity } from '../lib/activity'
 import { formatAED } from '../lib/money'
+import { formatMoneyAmount } from '../lib/currency'
 import { invoiceKindLabel } from '../lib/documentRefs'
 import { allocateReference } from '../lib/numbering'
 import { getDivisionQuoteFormat } from '../lib/divisionQuoteFormats'
@@ -87,6 +88,8 @@ import { parseInvoicePaymentForm } from '../lib/schemas/invoicePayment'
 import {
   contractCaption,
   cyclePeriod,
+  dueDate,
+  longDate,
   invoiceLineFor,
   isBillable,
   monthOf,
@@ -95,6 +98,8 @@ import {
   type ServiceContract,
 } from '../lib/serviceContracts'
 import { invoicesForContractPeriod, loadServiceContracts } from '../lib/serviceContractStore'
+import { personLinesFor } from '../lib/contractPersonnel'
+import { loadContractPeople } from '../lib/contractPersonnelStore'
 
 interface InvoiceForm {
   client: string
@@ -178,6 +183,11 @@ async function syncIncome(inv: {
   }
 }
 
+/** Description, qty and price of each line, to tell whether lines were edited. */
+function lineSignature(items: { description: string; qty: number; unit_price: number }[]): string {
+  return JSON.stringify(items.map((it) => [it.description, Number(it.qty), Number(it.unit_price)]))
+}
+
 export default function InvoicesPage() {
   const { t } = useI18n()
   const { user, userRole } = useAuth()
@@ -234,6 +244,12 @@ export default function InvoicesPage() {
   const [contracts, setContracts] = useState<ServiceContract[]>([])
   const contractById = useMemo(() => new Map(contracts.map((c) => [c.id, c])), [contracts])
   const [contractClash, setContractClash] = useState<ContractInvoiceRef[]>([])
+  const formDueDate = useMemo(
+    () => dueDate(form.date, contractById.get(form.service_contract_id)?.payment_days),
+    [form.date, form.service_contract_id, contractById],
+  )
+  /** The lines the contract last filled in, so a period change can refill them unless they were edited. */
+  const autoLinesRef = useRef('')
   const pickableContracts = useMemo(
     () => contracts.filter((c) => isBillable(c) && c.status !== 'ended'),
     [contracts],
@@ -443,7 +459,6 @@ export default function InvoicesPage() {
     }
     billTo.prefillFor(clientName)
     setForm((f) => {
-      const blank = f.items.every((it) => !it.description.trim() && !(Number(it.unit_price) > 0))
       const brand = c.division_code ? DIVISIONS.find((d) => d.code === c.division_code)?.brand : undefined
       return {
         ...f,
@@ -456,17 +471,60 @@ export default function InvoicesPage() {
         payment_terms: c.payment_terms || f.payment_terms,
         description: contractCaption(c),
         vat_mode: c.vat_mode === 'zero' ? 'zero' : f.vat_mode === 'zero' ? 'standard' : f.vat_mode,
-        items: blank
-          ? [newDraftLine({ description: invoiceLineFor(c, period.start, period.end), qty: 1, unit_price: Number(c.fee_amount) || 0 })]
-          : f.items,
       }
     })
+    void fillContractLines(c, period.start, period.end)
     void checkContractClash(c.id, period.start)
+  }
+
+  /**
+   * One line per nominated person active in the period (prorated by calendar
+   * days), plus the contract's fixed fee when it has one. Only fills lines that
+   * are empty or still exactly as last filled in, so edits are never lost.
+   */
+  async function fillContractLines(c: ServiceContract, start: string, end: string) {
+    let people: ReturnType<typeof personLinesFor> = []
+    try {
+      const r = await loadContractPeople([c.id])
+      people = personLinesFor(c.invoice_line, r.people, r.terms, start, end, periodText)
+    } catch {
+      people = []
+    }
+    const fee = Number(c.fee_amount) || 0
+    const lines = [
+      ...people.map((l) => newDraftLine({ description: l.description, qty: l.qty, unit_price: l.unit_price })),
+      ...(fee > 0 || !people.length
+        ? [newDraftLine({ description: invoiceLineFor(c, start, end), qty: 1, unit_price: fee })]
+        : []),
+    ]
+    setForm((f) => {
+      if (f.service_contract_id !== c.id) return f
+      const blank = f.items.every((it) => !it.description.trim() && !(Number(it.unit_price) > 0))
+      if (!blank && lineSignature(f.items) !== autoLinesRef.current) return f
+      autoLinesRef.current = lineSignature(lines)
+      return { ...f, items: lines }
+    })
+    const other = people.filter((l) => l.currency !== (c.currency || 'AED'))
+    if (other.length) {
+      showToast(
+        `${other.length === 1 ? 'One person is' : `${other.length} people are`} paid in another currency than the contract (${c.currency}). Check the amounts.`,
+        'error',
+      )
+    }
   }
 
   /** Changing the period also renames the contract line it filled in. */
   function pickServicePeriod(which: 'start' | 'end', value: string) {
     const c = contractById.get(form.service_contract_id)
+    const start = which === 'start' ? value : form.service_start
+    const end = which === 'end' ? value : form.service_end
+    if (c && start && end && start <= end && lineSignature(form.items) === autoLinesRef.current) {
+      // Lines are still as the contract filled them: refill for the new period.
+      setForm((f) => ({ ...f, service_start: start, service_end: end }))
+      void fillContractLines(c, start, end)
+      if (which === 'start') void checkContractClash(c.id, start)
+      return
+    }
     setForm((f) => {
       const start = which === 'start' ? value : f.service_start
       const end = which === 'end' ? value : f.service_end
@@ -1179,7 +1237,7 @@ export default function InvoicesPage() {
                       {inv.date ? format(new Date(inv.date), 'dd MMM yyyy') : '—'}
                     </td>
                     <td className={`${docsStyles.colAmount} ${docsStyles.amount}`}>
-                      {formatAED(inv.amount)}
+                      {formatMoneyAmount(inv.amount, inv.currency || 'AED')}
                     </td>
                     <td className={docsStyles.colStatus}>
                       <StatusPill status={inv.status} />
@@ -1257,6 +1315,12 @@ export default function InvoicesPage() {
                   />
                 </div>
               </>
+            ) : null}
+            {form.service_contract_id && formDueDate ? (
+              <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: 13 }}>
+                Due {longDate(formDueDate)} ({contractById.get(form.service_contract_id)?.payment_days} days from the invoice date).
+                Printed on the invoice.
+              </p>
             ) : null}
             {contractClash.length ? (
               <p role="status" style={{ gridColumn: '1 / -1', margin: 0, fontSize: 13, color: colors.warn }}>
@@ -1420,7 +1484,7 @@ export default function InvoicesPage() {
                       />
                     </div>
                     <div className={resp.lineCardActions}>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{formatAED(line)}</div>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{formatMoneyAmount(line, form.currency || 'AED')}</div>
                       <button
                         type="button"
                         style={buttonDangerStyle}
@@ -1475,7 +1539,7 @@ export default function InvoicesPage() {
                         onChange={(e) => updateItem(it.key, { unit_price: Number(e.target.value) })}
                       />
                     </td>
-                    <td style={tdStyle}>{formatAED(line)}</td>
+                    <td style={tdStyle}>{formatMoneyAmount(line, form.currency || 'AED')}</td>
                     <td style={tdStyle}>
                       <button
                         type="button"
@@ -1559,9 +1623,9 @@ export default function InvoicesPage() {
         </div>
 
         <div className={resp.totalsRow}>
-          <span>Subtotal: <strong>{formatAED(totals.subtotal)}</strong></span>
-          <span>VAT ({vatRateToPercent(formVatRate)}%): <strong>{formatAED(totals.vat)}</strong></span>
-          <span>Total: <strong style={{ color: colors.accentText }}>{formatAED(totals.total)}</strong></span>
+          <span>Subtotal: <strong>{formatMoneyAmount(totals.subtotal, form.currency || 'AED')}</strong></span>
+          <span>VAT ({vatRateToPercent(formVatRate)}%): <strong>{formatMoneyAmount(totals.vat, form.currency || 'AED')}</strong></span>
+          <span>Total: <strong style={{ color: colors.accentText }}>{formatMoneyAmount(totals.total, form.currency || 'AED')}</strong></span>
         </div>
 
         <div style={editorPanelStyle(editorSection === 'notes')}>
