@@ -50,3 +50,48 @@ so it needs Google Drive connected in Settings and that function deployed.
 2. Actions > Deploy Edge Functions: `client-po-file` and `daily-digest`.
 3. Google Drive must be connected in Settings (it already is if client PO
    upload works).
+
+# Days worked and end of service
+
+Each card on **HR > People** shows days worked and the end of service
+gratuity "if leaving today" (or at the recorded last working day).
+**End of service** opens the working: pick a last working day, the reason for
+leaving and the contract type to see a what-if, then **Record leaving date**
+saves the date and reason and marks the person exited.
+
+## Country
+
+Settings > Company > **Registered country**. Blank or `AE` uses the UAE rules
+below (Alfred confirmed 2026-11-29: UAE mainland or an ordinary free zone).
+Any other country shows no figure until its rules are added. DIFC and ADGM
+have their own employment laws and are not covered.
+
+## UAE rule (Federal Decree-Law 33 of 2021, Article 51)
+
+* No gratuity with less than one year of service.
+* 21 days' basic wage for each of the first five years, 30 days for each year
+  after; part years pro rata (service days / 365).
+* Days of unpaid absence do not count: approved unpaid leave (HR > Leave) and
+  days marked absent (HR > Attendance), each date once.
+* Capped at two years' basic wage (24 x monthly basic).
+* Last basic wage only; allowances are not included.
+* Resignation and termination pay the same under the 2021 law; the reason and
+  contract type are recorded and drive the notes below.
+
+## Assumptions shown for HR or legal to confirm
+
+* Daily wage = basic / 30 (MOHRE calculator). Basic x 12 / 365 gives about
+  1.4% less.
+* Dismissal without notice (Article 44) does not remove gratuity under the
+  2021 law; confirm before paying or withholding.
+* Unlimited contracts had to be converted to fixed term; check service runs
+  from the original start date.
+* Not included: unused leave, notice pay, last salary, ticket, deductions.
+
+Rules and tests: `app/src/lib/endOfService.ts`, `endOfService.test.ts`.
+
+## Setup (after merge)
+
+Run `supabase-sql/hr-end-of-service.sql` (migration
+`20261351090000_hr_end_of_service.sql`). No deploy needed. Until it is run the
+figures still show, but the reason and contract type are not saved.

@@ -107,6 +107,7 @@ const COMPANY_KEYS = [
   { key: 'phone', label: 'Phone' },
   { key: 'website', label: 'Website' },
   { key: 'trn', label: 'TRN' },
+  { key: 'registeredCountry', label: 'Registered country (e.g. AE; sets the labour law for end of service)' },
 ] as const
 
 const BANK_KEYS = [
