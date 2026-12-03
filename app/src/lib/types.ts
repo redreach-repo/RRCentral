@@ -259,6 +259,12 @@ export interface Quotation {
   updated_by: string
   created_at: string
   updated_at: string
+  /** Soft-delete timestamp; null = active. */
+  deleted_at?: string | null
+  /** Why the quotation was archived. Cleared on restore. */
+  deletion_reason?: string
+  /** Email of who archived it. */
+  deleted_by?: string
 }
 
 /** Customer payment against a booking/quote/invoice — original FC amount is immutable. */
@@ -387,6 +393,12 @@ export interface Invoice {
   updated_by: string
   created_at: string
   updated_at: string
+  /** Soft-delete timestamp; null = active. */
+  deleted_at?: string | null
+  /** Why the invoice was archived. Cleared on restore. */
+  deletion_reason?: string
+  /** Email of who archived it. */
+  deleted_by?: string
 }
 
 /** Goods receipt / packing slip generated from a quotation. Quantities only — no prices. */

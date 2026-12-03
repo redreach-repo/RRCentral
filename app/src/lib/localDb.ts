@@ -36,6 +36,7 @@ export const LOCAL_STORES = [
   'legal_sign_pdfs',
   'legal_signatures',
   'activity_log',
+  'deletion_log',
   'inventory_movements',
   'customer_payments',
   'customer_refunds',
@@ -625,6 +626,7 @@ function withDefaults(table: string, row: Row): Row {
         'expenses',
         'payment_log',
         'activity_log',
+        'deletion_log',
         'inventory_movements',
         'customer_payments',
         'customer_refunds',
@@ -1112,6 +1114,7 @@ export type MigrationDump = {
   legal_sign_pdfs?: Row[]
   legal_signatures?: Row[]
   activity_log?: Row[]
+  deletion_log?: Row[]
   inventory_movements?: Row[]
   customer_payments?: Row[]
   customer_refunds?: Row[]

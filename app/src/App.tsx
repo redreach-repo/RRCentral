@@ -84,6 +84,7 @@ import DomainsPage from './pages/DomainsPage'
 import CustomerFilesPage from './pages/CustomerFilesPage'
 import SettingsPage from './pages/SettingsPage'
 import AuditLogPage from './pages/AuditLogPage'
+import DeletionLogPage from './pages/DeletionLogPage'
 import DocumentPage from './pages/DocumentPage'
 import ClientPortalPage from './pages/ClientPortalPage'
 import QuoteAcceptPage from './pages/QuoteAcceptPage'
@@ -242,6 +243,7 @@ export default function App() {
               <Route path="domains" element={<DomainsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="audit-log" element={<AuditLogPage />} />
+              <Route path="deletion-log" element={<DeletionLogPage />} />
               <Route path="dsr" element={<DsrPage />} />
               <Route path="app-errors" element={<AppErrorsPage />} />
               <Route path="system-check" element={<SystemCheckPage />} />

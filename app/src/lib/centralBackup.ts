@@ -22,6 +22,7 @@ const CLOUD_TABLES = [
   'customer_documents',
   'company_documents',
   'activity_log',
+  'deletion_log',
   'delivery_notes',
   'inventory_movements',
   'customer_payments',
