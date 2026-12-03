@@ -7,6 +7,7 @@ export const EXPENSE_CATEGORIES = [
   'Travel',
   'Marketing',
   'Salary',
+  'Staff disbursement',
   'Rent',
   'Utilities',
   'Supplies',
@@ -14,6 +15,13 @@ export const EXPENSE_CATEGORIES = [
   'Professional fees',
   'Other',
 ] as const
+
+/** Ad-hoc money paid to an HR employee (not a supplier invoice). */
+export const STAFF_DISBURSEMENT_CATEGORY = 'Staff disbursement' as const
+
+export function isStaffDisbursementCategory(category: string | null | undefined): boolean {
+  return String(category || '').trim() === STAFF_DISBURSEMENT_CATEGORY
+}
 
 export type ExpenseFormInput = {
   date: string
@@ -28,6 +36,8 @@ export type ExpenseFormInput = {
   notes: string
   quote_ref: string
   supplier_invoice_no: string
+  /** Set when category is Staff disbursement — links to hr_employees. */
+  hr_employee_id: string
 }
 
 export const expenseFormSchema = z
@@ -48,6 +58,7 @@ export const expenseFormSchema = z
     notes: z.string(),
     quote_ref: z.string().trim(),
     supplier_invoice_no: z.string().trim(),
+    hr_employee_id: z.string().trim(),
   })
   .superRefine((val, ctx) => {
     const total = val.amount > 0 ? val.amount : val.amount_ex_vat + val.vat_amount
@@ -56,6 +67,13 @@ export const expenseFormSchema = z
         code: z.ZodIssueCode.custom,
         path: ['amount'],
         message: 'Enter an amount greater than zero',
+      })
+    }
+    if (isStaffDisbursementCategory(val.category) && !val.hr_employee_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['hr_employee_id'],
+        message: 'Pick the staff member from HR People',
       })
     }
   })

@@ -14,6 +14,7 @@ const base = {
   notes: '',
   quote_ref: '',
   supplier_invoice_no: '',
+  hr_employee_id: '',
 }
 
 describe('parseExpenseForm', () => {
@@ -38,5 +39,28 @@ describe('parseExpenseForm', () => {
     const r = parseExpenseForm(base)
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.data.vendor).toBe('Acme Supplies')
+  })
+
+  it('requires an HR employee for staff disbursements', () => {
+    const r = parseExpenseForm({
+      ...base,
+      category: 'Staff disbursement',
+      vendor: 'Jacob',
+      charges_vat: false,
+      hr_employee_id: '',
+    })
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error).toMatch(/staff|HR/i)
+  })
+
+  it('accepts a staff disbursement with an employee id', () => {
+    const r = parseExpenseForm({
+      ...base,
+      category: 'Staff disbursement',
+      vendor: 'Jacob',
+      charges_vat: false,
+      hr_employee_id: 'emp-1',
+    })
+    expect(r.ok).toBe(true)
   })
 })

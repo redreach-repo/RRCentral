@@ -4,7 +4,12 @@ import { FileUp, Paperclip, Plus, Wallet } from 'lucide-react'
 import ExpenseRowActions from '../components/expenses/ExpenseRowActions'
 import { db } from '../lib/db'
 import { PAYMENT_METHODS, VAT_RATE } from '../lib/config'
-import { EXPENSE_CATEGORIES, parseExpenseForm } from '../lib/schemas/expense'
+import {
+  EXPENSE_CATEGORIES,
+  isStaffDisbursementCategory,
+  parseExpenseForm,
+  STAFF_DISBURSEMENT_CATEGORY,
+} from '../lib/schemas/expense'
 import { parseExpensePdfPick } from '../lib/schemas/expensePdf'
 import type { Attachment, Expense, Quotation, Vendor } from '../lib/types'
 import { useAuth } from '../contexts/AuthContext'
@@ -45,7 +50,7 @@ import { ensureVendor, listVendors } from '../lib/vendors'
 import { EXPENSES_CSV_COLUMNS } from '../lib/expensesCsv'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import { isUndefinedColumnError, errorMessage } from '../lib/errors'
-import { ensureMoneyApproval } from '../lib/featureSliceStores'
+import { ensureMoneyApproval, listHrEmployees, type HrEmployee } from '../lib/featureSliceStores'
 import { DEFAULT_APPROVAL_THRESHOLD_AED, moneyActionRowStatus } from '../lib/makerChecker'
 import { Link } from 'react-router-dom'
 import {
@@ -78,6 +83,8 @@ type ExpenseForm = {
   notes: string
   quote_ref: string
   supplier_invoice_no: string
+  /** HR employee id when category is Staff disbursement. */
+  hr_employee_id: string
 }
 
 const emptyForm = (): ExpenseForm => ({
@@ -93,6 +100,7 @@ const emptyForm = (): ExpenseForm => ({
   notes: '',
   quote_ref: '',
   supplier_invoice_no: '',
+  hr_employee_id: '',
 })
 
 function applyNoVat(total: number): Pick<ExpenseForm, 'amount' | 'amount_ex_vat' | 'vat_amount'> {
@@ -125,6 +133,7 @@ export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [quotes, setQuotes] = useState<Quotation[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
+  const [staff, setStaff] = useState<HrEmployee[]>([])
   const [vendorSuggest, setVendorSuggest] = useState(false)
   const [loading, setLoading] = useState(true)
   const [showArchived, setShowArchived] = useState(false)
@@ -166,16 +175,18 @@ export default function ExpensesPage() {
     setLoading(true)
     try {
       await syncRecurring(true)
-      const [expRes, quoteRes, vendorRows] = await Promise.all([
+      const [expRes, quoteRes, vendorRows, staffRows] = await Promise.all([
         db.from('expenses').select('*').order('date', { ascending: false }),
         db.from('quotations').select('*').order('date', { ascending: false }),
         listVendors().catch(() => [] as Vendor[]),
+        listHrEmployees('active').catch(() => [] as HrEmployee[]),
       ])
       if (expRes.error) throw expRes.error
       const raw = (expRes.data || []) as (Expense & { deleted_at?: string | null })[]
       setExpenses(showArchived ? raw : raw.filter((e) => !e.deleted_at))
       if (!quoteRes.error) setQuotes((quoteRes.data || []) as Quotation[])
       setVendors(vendorRows)
+      setStaff(staffRows)
     } catch (e) {
       showToast(errorMessage(e, 'Failed to load expenses'), 'error')
     } finally {
@@ -331,6 +342,32 @@ export default function ExpensesPage() {
     setForm((f) => ({ ...f, category: 'Uniforms / Cost of goods' }))
   }
 
+  function openCreateStaffDisbursement() {
+    openCreate()
+    setForm((f) => ({
+      ...f,
+      category: STAFF_DISBURSEMENT_CATEGORY,
+      charges_vat: false,
+      amount: 0,
+      amount_ex_vat: 0,
+      vat_amount: 0,
+      hr_employee_id: '',
+      vendor: '',
+    }))
+  }
+
+  function selectStaffPayee(employeeId: string) {
+    const person = staff.find((p) => p.id === employeeId)
+    setForm((f) => ({
+      ...f,
+      hr_employee_id: employeeId,
+      vendor: person?.full_name || f.vendor,
+      category: STAFF_DISBURSEMENT_CATEGORY,
+      charges_vat: false,
+      ...applyNoVat(f.amount > 0 ? f.amount : f.amount_ex_vat),
+    }))
+  }
+
   function openEdit(e: Expense) {
     const chargesVat = expenseChargesVat(e)
     const parts = expenseVatParts(e, vatRate)
@@ -361,6 +398,7 @@ export default function ExpensesPage() {
       notes: e.notes || '',
       quote_ref: e.quote_ref || '',
       supplier_invoice_no: e.supplier_invoice_no || '',
+      hr_employee_id: e.hr_employee_id || '',
     })
     setDriveLinkUrl('')
     setDriveLinkTitle('')
@@ -487,7 +525,8 @@ export default function ExpensesPage() {
           : autoDescription
         : f.notes.trim()
 
-      const payload = {
+      const staffPay = isStaffDisbursementCategory(f.category)
+      const payload: Record<string, unknown> = {
         date: f.date || null,
         vendor: f.vendor,
         category: f.category,
@@ -498,7 +537,8 @@ export default function ExpensesPage() {
         references_text: quoteRef || f.references_text,
         notes,
         quote_ref: quoteRef,
-        supplier_invoice_no: f.supplier_invoice_no,
+        supplier_invoice_no: staffPay ? '' : f.supplier_invoice_no,
+        hr_employee_id: staffPay ? f.hr_employee_id || null : null,
       }
 
       let expenseId = editing?.id || ''
@@ -510,14 +550,22 @@ export default function ExpensesPage() {
             vat_amount: _v,
             quote_ref: _q,
             supplier_invoice_no: _s,
+            hr_employee_id: _h,
             ...legacy
           } = payload
           const retry = await db.from('expenses').update(legacy).eq('id', editing.id)
           if (retry.error) throw retry.error
-          showToast(
-            'Saved without supplier-invoice columns. Run supabase/migrations/20260924195629_supplier_invoice_expense.sql in Supabase.',
-            'error',
-          )
+          if (staffPay) {
+            showToast(
+              'Saved without the HR link. Run supabase/migrations/20261353090000_expense_hr_disbursement.sql in Supabase.',
+              'error',
+            )
+          } else {
+            showToast(
+              'Saved without supplier-invoice columns. Run supabase/migrations/20260924195629_supplier_invoice_expense.sql in Supabase.',
+              'error',
+            )
+          }
         } else if (error) throw error
         expenseId = editing.id
       } else {
@@ -529,14 +577,22 @@ export default function ExpensesPage() {
             vat_amount: _v,
             quote_ref: _q,
             supplier_invoice_no: _s,
+            hr_employee_id: _h,
             ...legacy
           } = payload
           const retry = await db.from('expenses').insert({ ...legacy, id: newId })
           if (retry.error) throw retry.error
-          showToast(
-            'Saved without supplier-invoice columns. Run supabase/migrations/20260924195629_supplier_invoice_expense.sql in Supabase.',
-            'error',
-          )
+          if (staffPay) {
+            showToast(
+              'Saved without the HR link. Run supabase/migrations/20261353090000_expense_hr_disbursement.sql in Supabase.',
+              'error',
+            )
+          } else {
+            showToast(
+              'Saved without supplier-invoice columns. Run supabase/migrations/20260924195629_supplier_invoice_expense.sql in Supabase.',
+              'error',
+            )
+          }
         } else if (error) throw error
         expenseId = newId
       }
@@ -558,21 +614,23 @@ export default function ExpensesPage() {
         }
       }
 
-      try {
-        const trnMatch = form.notes.match(/Supplier TRN\s+(\d{9,15})/i)
-        await ensureVendor({
-          company_name: payload.vendor,
-          trn: trnMatch?.[1] || '',
-        })
-      } catch {
-        /* vendor registry is best-effort until SQL upgrade runs */
+      if (!staffPay) {
+        try {
+          const trnMatch = form.notes.match(/Supplier TRN\s+(\d{9,15})/i)
+          await ensureVendor({
+            company_name: String(payload.vendor || ''),
+            trn: trnMatch?.[1] || '',
+          })
+        } catch {
+          /* vendor registry is best-effort until SQL upgrade runs */
+        }
       }
 
       await logActivity(
         editing ? 'update_expense' : 'save_expense',
         'expense',
-        payload.vendor,
-        `${payload.category} · ${formatAED(payload.amount)}${payload.quote_ref ? ` · ${payload.quote_ref}` : ''}`,
+        String(payload.vendor || ''),
+        `${payload.category} · ${formatAED(Number(payload.amount) || 0)}${payload.quote_ref ? ` · ${payload.quote_ref}` : ''}${staffPay ? ' · staff' : ''}`,
         user?.email || '',
       )
 
@@ -620,8 +678,8 @@ export default function ExpensesPage() {
           const { createExpenseAutoPostDraft } = await import('../lib/ledger/ledgerStore')
           await createExpenseAutoPostDraft({
             expenseId,
-            label: payload.vendor || payload.category || expenseId,
-            entryDate: (payload.date as string) || new Date().toISOString().slice(0, 10),
+            label: String(payload.vendor || payload.category || expenseId),
+            entryDate: (typeof payload.date === 'string' && payload.date) || new Date().toISOString().slice(0, 10),
             exclusiveAed: parts.amount_ex_vat,
             vatAed: parts.vat_amount,
             inclusiveAed: parts.amount,
@@ -764,6 +822,14 @@ export default function ExpensesPage() {
           >
             <FileUp size={16} /> Supplier invoice
           </button>
+          <button
+            type="button"
+            className={docsStyles.newBtn}
+            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            onClick={openCreateStaffDisbursement}
+          >
+            <Wallet size={16} /> Staff disbursement
+          </button>
           <button type="button" className={docsStyles.newBtn} onClick={openCreate}>
             <Plus size={16} /> {t('page.expenses.new')}
           </button>
@@ -842,6 +908,14 @@ export default function ExpensesPage() {
                       </td>
                       <td className={docsStyles.clientCell}>
                         <div className={docsStyles.ref}>{e.vendor}</div>
+                        {isStaffDisbursementCategory(e.category) ? (
+                          <div className={docsStyles.meta}>
+                            Staff
+                            {e.hr_employee_id
+                              ? ` · ${staff.find((p) => p.id === e.hr_employee_id)?.employee_code || 'HR'}`
+                              : ''}
+                          </div>
+                        ) : null}
                         {e.supplier_invoice_no ? (
                           <div className={docsStyles.meta}>{e.supplier_invoice_no}</div>
                         ) : null}
@@ -876,7 +950,15 @@ export default function ExpensesPage() {
 
       <Modal
         open={open}
-        title={editing ? 'Edit expense' : 'Add expense / supplier invoice'}
+        title={
+          editing
+            ? isStaffDisbursementCategory(form.category)
+              ? 'Edit staff disbursement'
+              : 'Edit expense'
+            : isStaffDisbursementCategory(form.category)
+              ? 'Staff disbursement'
+              : 'Add expense / supplier invoice'
+        }
         onClose={() => setOpen(false)}
         width={640}
       >
@@ -942,88 +1024,122 @@ export default function ExpensesPage() {
               onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
             />
           </div>
-          <div style={fieldStyle}>
-            <label style={labelStyle}>Invoice number (from their PDF)</label>
-            <input
-              style={inputStyle}
-              value={form.supplier_invoice_no}
-              onChange={(e) => setForm((f) => ({ ...f, supplier_invoice_no: e.target.value }))}
-              placeholder="e.g. INV-8821 — not a vendor ID"
-            />
-            <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
-              The number printed on the supplier’s tax invoice. You do not need a CRM vendor number.
-            </p>
-          </div>
-          <div style={{ ...fieldStyle, position: 'relative' }}>
-            <label style={labelStyle}>Vendor company *</label>
-            <input
-              style={inputStyle}
-              value={form.vendor}
-              list="expense-vendor-suggestions"
-              onChange={(e) => {
-                setForm((f) => ({ ...f, vendor: e.target.value }))
-                setVendorSuggest(true)
-              }}
-              onFocus={() => setVendorSuggest(true)}
-              onBlur={() => window.setTimeout(() => setVendorSuggest(false), 150)}
-              placeholder="Company name — pick a registered vendor or type a new one"
-            />
-            <datalist id="expense-vendor-suggestions">
-              {vendors.map((v) => (
-                <option key={v.id} value={v.company_name} />
-              ))}
-            </datalist>
-            {vendorSuggest && vendorMatches.length > 0 ? (
-              <div
-                style={{
-                  position: 'absolute',
-                  zIndex: 5,
-                  left: 0,
-                  right: 0,
-                  top: '100%',
-                  background: '#1a1d22',
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: 8,
-                  maxHeight: 180,
-                  overflow: 'auto',
-                }}
+          {!isStaffDisbursementCategory(form.category) ? (
+            <div style={fieldStyle}>
+              <label style={labelStyle}>Invoice number (from their PDF)</label>
+              <input
+                style={inputStyle}
+                value={form.supplier_invoice_no}
+                onChange={(e) => setForm((f) => ({ ...f, supplier_invoice_no: e.target.value }))}
+                placeholder="e.g. INV-8821 — not a vendor ID"
+              />
+              <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
+                The number printed on the supplier’s tax invoice. You do not need a CRM vendor number.
+              </p>
+            </div>
+          ) : null}
+          {isStaffDisbursementCategory(form.category) ? (
+            <div style={fieldStyle}>
+              <label style={labelStyle}>Paid to (staff) *</label>
+              <select
+                style={selectStyle}
+                value={form.hr_employee_id}
+                onChange={(e) => selectStaffPayee(e.target.value)}
               >
-                {vendorMatches.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      background: 'transparent',
-                      border: 'none',
-                      color: colors.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                    }}
-                    onMouseDown={() => {
-                      setForm((f) => ({ ...f, vendor: v.company_name }))
-                      setVendorSuggest(false)
-                    }}
-                  >
-                    {v.company_name}
-                    {showVendorTrn && v.trn ? (
-                      <span style={{ color: colors.muted2, marginLeft: 8 }}>TRN {v.trn}</span>
-                    ) : null}
-                  </button>
+                <option value="">Pick from HR People…</option>
+                {staff.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name}
+                    {p.employee_code ? ` (${p.employee_code})` : ''}
+                    {p.job_title ? ` · ${p.job_title}` : ''}
+                  </option>
                 ))}
-              </div>
-            ) : null}
-            <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
-              Register suppliers under{' '}
-              <Link to="/vendors" style={{ color: colors.accentText }}>
-                Vendors
-              </Link>
-              . Saving also registers a new company name automatically.
-            </p>
-          </div>
+              </select>
+              <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
+                Staff come from{' '}
+                <Link to="/hr/people" style={{ color: colors.accentText }}>
+                  HR → People
+                </Link>
+                . Add Jacob, Alfred, Saji (and others) there first.
+              </p>
+              {!staff.length ? (
+                <p style={{ margin: '6px 0 0', fontSize: 12, color: colors.danger }}>
+                  No active HR people yet. Open HR → People and add them, then come back.
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div style={{ ...fieldStyle, position: 'relative' }}>
+              <label style={labelStyle}>Vendor company *</label>
+              <input
+                style={inputStyle}
+                value={form.vendor}
+                list="expense-vendor-suggestions"
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, vendor: e.target.value, hr_employee_id: '' }))
+                  setVendorSuggest(true)
+                }}
+                onFocus={() => setVendorSuggest(true)}
+                onBlur={() => window.setTimeout(() => setVendorSuggest(false), 150)}
+                placeholder="Company name — pick a registered vendor or type a new one"
+              />
+              <datalist id="expense-vendor-suggestions">
+                {vendors.map((v) => (
+                  <option key={v.id} value={v.company_name} />
+                ))}
+              </datalist>
+              {vendorSuggest && vendorMatches.length > 0 ? (
+                <div
+                  style={{
+                    position: 'absolute',
+                    zIndex: 5,
+                    left: 0,
+                    right: 0,
+                    top: '100%',
+                    background: '#1a1d22',
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: 8,
+                    maxHeight: 180,
+                    overflow: 'auto',
+                  }}
+                >
+                  {vendorMatches.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '8px 12px',
+                        background: 'transparent',
+                        border: 'none',
+                        color: colors.text,
+                        cursor: 'pointer',
+                        fontSize: 13,
+                      }}
+                      onMouseDown={() => {
+                        setForm((f) => ({ ...f, vendor: v.company_name, hr_employee_id: '' }))
+                        setVendorSuggest(false)
+                      }}
+                    >
+                      {v.company_name}
+                      {showVendorTrn && v.trn ? (
+                        <span style={{ color: colors.muted2, marginLeft: 8 }}>TRN {v.trn}</span>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
+                Register suppliers under{' '}
+                <Link to="/vendors" style={{ color: colors.accentText }}>
+                  Vendors
+                </Link>
+                . Saving also registers a new company name automatically.
+              </p>
+            </div>
+          )}
         </div>
         </div>
 
@@ -1034,7 +1150,26 @@ export default function ExpensesPage() {
             <select
               style={selectStyle}
               value={form.category}
-              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+              onChange={(e) => {
+                const category = e.target.value
+                setForm((f) => {
+                  if (isStaffDisbursementCategory(category)) {
+                    return {
+                      ...f,
+                      category,
+                      charges_vat: false,
+                      supplier_invoice_no: '',
+                      quote_ref: '',
+                      ...applyNoVat(f.amount > 0 ? f.amount : f.amount_ex_vat),
+                    }
+                  }
+                  return {
+                    ...f,
+                    category,
+                    hr_employee_id: '',
+                  }
+                })
+              }}
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>

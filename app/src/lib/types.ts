@@ -543,6 +543,8 @@ export interface Expense {
   amount_ex_vat?: number | null
   /** Input VAT paid on the supplier invoice. */
   vat_amount?: number | null
+  /** HR employee for Staff disbursement expenses. Null for ordinary vendor spend. */
+  hr_employee_id?: string | null
   created_at: string
 }
 
