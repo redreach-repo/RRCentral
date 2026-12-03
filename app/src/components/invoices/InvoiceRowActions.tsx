@@ -113,7 +113,7 @@ export default function InvoiceRowActions({
       {showDelete ? (
         <button type="button" className={styles.danger} onClick={() => onDelete(inv)}>
           <Trash2 size={13} />{' '}
-          {(inv as Invoice & { deleted_at?: string | null }).deleted_at ? 'Restore' : 'Archive'}
+          {(inv as Invoice & { deleted_at?: string | null }).deleted_at ? 'Restore' : 'Delete'}
         </button>
       ) : null}
     </div>

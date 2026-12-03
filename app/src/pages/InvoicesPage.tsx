@@ -41,6 +41,13 @@ import { ensureCompanyFromDocument } from '../lib/ensureCompanyFromDocument'
 import StatusPill from '../components/StatusPill'
 import EmptyState from '../components/EmptyState'
 import { logActivity } from '../lib/activity'
+import DeleteReasonField from '../components/DeleteReasonField'
+import {
+  deletionReasonProblem,
+  recordDeletionLog,
+  restoreSoftDeletedDocument,
+  softDeleteDocument,
+} from '../lib/deletionLog'
 import { formatMoneyAmount } from '../lib/currency'
 import { invoiceKindLabel } from '../lib/documentRefs'
 import { allocateReference } from '../lib/numbering'
@@ -216,6 +223,7 @@ export default function InvoicesPage() {
   const billTo = useClientBillTo(clients)
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null)
+  const [deleteReason, setDeleteReason] = useState('')
   const [payTarget, setPayTarget] = useState<Invoice | null>(null)
   const [payAmount, setPayAmount] = useState('')
   const [payMethod, setPayMethod] = useState<string>(PAYMENT_METHODS[0])
@@ -978,34 +986,62 @@ export default function InvoicesPage() {
       showToast('Only admins can archive invoices', 'error')
       return
     }
-    const archived = Boolean((deleteTarget as Invoice & { deleted_at?: string | null }).deleted_at)
+    const archived = Boolean(deleteTarget.deleted_at)
+    if (!archived) {
+      const problem = deletionReasonProblem(deleteReason)
+      if (problem) {
+        showToast(problem, 'error')
+        return
+      }
+    }
     setSaving(true)
     try {
       const ref = deleteTarget.reference_number
       if (archived) {
-        const { error } = await db
-          .from('invoices')
-          .update({ deleted_at: null, updated_at: new Date().toISOString() })
-          .eq('id', deleteTarget.id)
-        if (error) throw error
+        await restoreSoftDeletedDocument({ entity: 'invoice', id: deleteTarget.id, restoredBy: who })
         await logActivity('restore_invoice', 'invoice', ref, deleteTarget.client, who)
         showToast('Invoice restored', 'success')
       } else {
         // Soft-archive keeps lines/finance so restore is lossless.
-        let { error } = await db
-          .from('invoices')
-          .update({ deleted_at: new Date().toISOString() })
-          .eq('id', deleteTarget.id)
-        if (error) {
+        try {
+          const { reason } = await softDeleteDocument({
+            entity: 'invoice',
+            id: deleteTarget.id,
+            reference: ref,
+            clientName: deleteTarget.client,
+            reason: deleteReason,
+            deletedBy: who,
+            snapshot: {
+              amount: deleteTarget.amount,
+              status: deleteTarget.status,
+              payment_status: deleteTarget.payment_status,
+              date: deleteTarget.date,
+              currency: deleteTarget.currency || 'AED',
+            },
+          })
+          await logActivity('archive_invoice', 'invoice', ref, `${deleteTarget.client} · ${reason}`, who)
+        } catch (e) {
+          if (!isUndefinedColumnError(e)) throw e
           await deleteLineItems('Invoice', [ref])
           await deleteFinanceForInvoiceRef(ref)
           const hard = await db.from('invoices').delete().eq('id', deleteTarget.id)
           if (hard.error) throw hard.error
+          const reason = deleteReason.trim()
+          await recordDeletionLog({
+            entity: 'invoice',
+            id: deleteTarget.id,
+            reference: ref,
+            clientName: deleteTarget.client,
+            reason,
+            deletedBy: who,
+            snapshot: { hard_delete: true, amount: deleteTarget.amount, status: deleteTarget.status },
+          })
+          await logActivity('delete_invoice', 'invoice', ref, `${deleteTarget.client} · ${reason}`, who)
         }
-        await logActivity('archive_invoice', 'invoice', ref, deleteTarget.client, who)
         showToast('Invoice archived', 'success')
       }
       setDeleteTarget(null)
+      setDeleteReason('')
       await load()
     } catch (e) {
       showToast(errorMessage(e, archived ? 'Restore failed' : 'Archive failed'), 'error')
@@ -1045,7 +1081,10 @@ export default function InvoicesPage() {
         onCopyPayLink={(row) => void copyPayLink(row)}
         onMarkPaid={(row) => void markPaid(row)}
         onDuplicate={(row) => void duplicate(row)}
-        onDelete={(row) => setDeleteTarget(row)}
+        onDelete={(row) => {
+          setDeleteReason('')
+          setDeleteTarget(row)
+        }}
         onChase={(row) => setChaseFor(row)}
         onChain={(row) => {
           setChainTitle(`Document chain · ${row.reference_number}`)
@@ -1749,40 +1788,47 @@ export default function InvoicesPage() {
 
       <Modal
         open={!!deleteTarget}
-        title={
-          (deleteTarget as (Invoice & { deleted_at?: string | null }) | null)?.deleted_at
-            ? 'Restore invoice?'
-            : 'Archive invoice?'
-        }
-        onClose={() => setDeleteTarget(null)}
-        width={420}
+        title={deleteTarget?.deleted_at ? 'Restore invoice?' : 'Delete invoice?'}
+        onClose={() => {
+          setDeleteTarget(null)
+          setDeleteReason('')
+        }}
+        width={440}
       >
         <p style={{ color: colors.muted, fontSize: 14 }}>
-          {(deleteTarget as (Invoice & { deleted_at?: string | null }) | null)?.deleted_at ? (
+          {deleteTarget?.deleted_at ? (
             <>
               Restore <strong style={{ color: colors.text }}>{deleteTarget?.reference_number}</strong> to the active
               list. Line items and linked finance stay attached.
             </>
           ) : (
             <>
-              Archive <strong style={{ color: colors.text }}>{deleteTarget?.reference_number}</strong> (soft-delete).
-              Use Show archived to restore later. Line items and linked finance stay attached.
+              Delete <strong style={{ color: colors.text }}>{deleteTarget?.reference_number}</strong> from the active
+              list. It is kept in the deletion log with your reason, and you can restore it later with Show archived.
             </>
           )}
         </p>
+        {!deleteTarget?.deleted_at ? (
+          <DeleteReasonField value={deleteReason} onChange={setDeleteReason} disabled={saving} />
+        ) : null}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-          <button type="button" style={buttonSecondaryStyle} onClick={() => setDeleteTarget(null)}>Cancel</button>
           <button
             type="button"
-            style={
-              (deleteTarget as (Invoice & { deleted_at?: string | null }) | null)?.deleted_at
-                ? buttonSecondaryStyle
-                : buttonDangerStyle
-            }
-            disabled={saving}
+            style={buttonSecondaryStyle}
+            onClick={() => {
+              setDeleteTarget(null)
+              setDeleteReason('')
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            style={deleteTarget?.deleted_at ? buttonSecondaryStyle : buttonDangerStyle}
+            disabled={saving || (!deleteTarget?.deleted_at && deleteReason.trim().length < 3)}
             onClick={() => void confirmDelete()}
           >
-            {(deleteTarget as (Invoice & { deleted_at?: string | null }) | null)?.deleted_at ? 'Restore' : 'Archive'}
+            {deleteTarget?.deleted_at ? 'Restore' : 'Delete'}
           </button>
         </div>
       </Modal>

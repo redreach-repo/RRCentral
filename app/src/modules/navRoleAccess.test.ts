@@ -5,7 +5,7 @@ import { visibleAppModules } from './nav'
 /** Role access for the sidebar: sensitive pages only show to the right roles. */
 const ROLES: UserRole[] = ['admin', 'manager', 'sales', 'staff', 'viewer']
 
-const MANAGER_UP = ['/hr/people', '/hr/leave', '/hr/attendance', '/payroll', '/ledger', '/approvals', '/mrr']
+const MANAGER_UP = ['/hr/people', '/hr/leave', '/hr/attendance', '/payroll', '/ledger', '/approvals', '/mrr', '/deletion-log']
 const ADMIN_ONLY = ['/settings', '/audit-log', '/public-api', '/ai-connector', '/app-errors', '/system-check', '/dsr', '/theme-studio', '/saas-billing']
 
 function visiblePaths(role: UserRole): Set<string> {

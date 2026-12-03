@@ -195,7 +195,7 @@ export default function QuoteRowActions({
       {canDelete ? (
         <button type="button" className={styles.danger} onClick={() => onDelete(q)}>
           <Trash2 size={13} />{' '}
-          {(q as Quotation & { deleted_at?: string | null }).deleted_at ? 'Restore' : 'Archive'}
+          {(q as Quotation & { deleted_at?: string | null }).deleted_at ? 'Restore' : 'Delete'}
         </button>
       ) : null}
     </div>

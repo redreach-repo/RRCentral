@@ -188,6 +188,7 @@ const CORE_MODULES: ModuleManifest[] = [
       { to: '/country-packs', label: 'Country packs', icon: Globe, minRole: 'admin', section: 'Company', flag: 'industryPacks' },
       { to: '/public-api', label: 'API and webhooks', icon: KeyRound, minRole: 'admin', section: 'System' },
       { to: '/audit-log', label: 'Audit log', icon: ShieldCheck, minRole: 'admin', section: 'System' },
+      { to: '/deletion-log', label: 'Deletion log', icon: ShieldCheck, minRole: 'manager', section: 'System' },
       { to: '/dsr', label: 'Data requests', icon: ShieldCheck, minRole: 'admin', section: 'System' },
       { to: '/duplicates', label: 'Duplicates', icon: CopyCheck, minRole: 'manager', section: 'System', flag: 'finance' },
       { to: '/app-errors', label: 'App errors', icon: Bug, minRole: 'admin', section: 'System' },

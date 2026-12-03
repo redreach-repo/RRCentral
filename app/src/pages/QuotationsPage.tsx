@@ -47,6 +47,13 @@ import StatusPill from '../components/StatusPill'
 import EmptyState from '../components/EmptyState'
 import qStyles from '../styles/docsList.module.css'
 import { logActivity } from '../lib/activity'
+import DeleteReasonField from '../components/DeleteReasonField'
+import {
+  deletionReasonProblem,
+  recordDeletionLog,
+  restoreSoftDeletedDocument,
+  softDeleteDocument,
+} from '../lib/deletionLog'
 import {
   calcTotals,
   deleteLineItems,
@@ -247,6 +254,7 @@ export default function QuotationsPage() {
   const billTo = useClientBillTo(clients)
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Quotation | null>(null)
+  const [deleteReason, setDeleteReason] = useState('')
   const [outcomeTarget, setOutcomeTarget] = useState<Quotation | null>(null)
   const [outcomeStatus, setOutcomeStatus] = useState('Awarded')
   const [outcomeReason, setOutcomeReason] = useState('')
@@ -1163,39 +1171,83 @@ export default function QuotationsPage() {
   async function confirmDelete() {
     if (!deleteTarget) return
     if (!canDeleteQuote) {
-      showToast('Only managers and admins can archive quotations', 'error')
+      showToast('Only managers and admins can delete quotations', 'error')
       setDeleteTarget(null)
       return
     }
-    const archived = Boolean((deleteTarget as Quotation & { deleted_at?: string | null }).deleted_at)
+    const archived = Boolean(deleteTarget.deleted_at)
+    if (!archived) {
+      const problem = deletionReasonProblem(deleteReason)
+      if (problem) {
+        showToast(problem, 'error')
+        return
+      }
+    }
     setSaving(true)
     try {
       if (archived) {
-        const { error } = await db
-          .from('quotations')
-          .update({ deleted_at: null, updated_at: new Date().toISOString(), updated_by: who })
-          .eq('id', deleteTarget.id)
-        if (error) throw error
+        await restoreSoftDeletedDocument({
+          entity: 'quotation',
+          id: deleteTarget.id,
+          restoredBy: who,
+        })
         await logActivity('restore_quote', 'quotation', deleteTarget.quote_id, deleteTarget.client, who)
         showToast('Quotation restored', 'success')
       } else {
         // Soft-archive keeps line items so restore is lossless.
-        let { error } = await db
-          .from('quotations')
-          .update({ deleted_at: new Date().toISOString() })
-          .eq('id', deleteTarget.id)
-        if (error) {
+        try {
+          const { reason } = await softDeleteDocument({
+            entity: 'quotation',
+            id: deleteTarget.id,
+            reference: deleteTarget.reference_number || deleteTarget.quote_id,
+            clientName: deleteTarget.client,
+            reason: deleteReason,
+            deletedBy: who,
+            snapshot: {
+              quote_id: deleteTarget.quote_id,
+              amount: deleteTarget.amount,
+              status: deleteTarget.status,
+              date: deleteTarget.date,
+              currency: deleteTarget.quotation_currency || deleteTarget.currency || 'AED',
+            },
+          })
+          await logActivity(
+            'archive_quote',
+            'quotation',
+            deleteTarget.quote_id,
+            `${deleteTarget.client} · ${reason}`,
+            who,
+          )
+        } catch (e) {
+          if (!isUndefinedColumnError(e)) throw e
           await deleteLineItems('Quote', [deleteTarget.quote_id])
           const hard = await db.from('quotations').delete().eq('id', deleteTarget.id)
           if (hard.error) throw hard.error
+          const reason = deleteReason.trim()
+          await recordDeletionLog({
+            entity: 'quotation',
+            id: deleteTarget.id,
+            reference: deleteTarget.reference_number || deleteTarget.quote_id,
+            clientName: deleteTarget.client,
+            reason,
+            deletedBy: who,
+            snapshot: { hard_delete: true, quote_id: deleteTarget.quote_id, amount: deleteTarget.amount },
+          })
+          await logActivity(
+            'delete_quote',
+            'quotation',
+            deleteTarget.quote_id,
+            `${deleteTarget.client} · ${reason}`,
+            who,
+          )
         }
-        await logActivity('archive_quote', 'quotation', deleteTarget.quote_id, deleteTarget.client, who)
-        showToast('Quotation archived', 'success')
+        showToast('Quotation deleted', 'success')
       }
       setDeleteTarget(null)
+      setDeleteReason('')
       await load()
     } catch (e) {
-      showToast(errorMessage(e, archived ? 'Restore failed' : 'Archive failed'), 'error')
+      showToast(errorMessage(e, archived ? 'Restore failed' : 'Delete failed'), 'error')
     } finally {
       setSaving(false)
     }
@@ -1490,7 +1542,10 @@ export default function QuotationsPage() {
         onSupplierInvoice={(row) => void openSupplierInvoice(row)}
         onBranch={(row) => void branchQuote(row)}
         onDuplicate={(row) => void duplicate(row)}
-        onDelete={(row) => setDeleteTarget(row)}
+        onDelete={(row) => {
+          setDeleteReason('')
+          setDeleteTarget(row)
+        }}
       />
     )
   }
@@ -2689,40 +2744,54 @@ export default function QuotationsPage() {
 
       <Modal
         open={!!deleteTarget}
-        title={
-          (deleteTarget as (Quotation & { deleted_at?: string | null }) | null)?.deleted_at
-            ? 'Restore quotation?'
-            : 'Archive quotation?'
-        }
-        onClose={() => setDeleteTarget(null)}
-        width={420}
+        title={deleteTarget?.deleted_at ? 'Restore quotation?' : 'Delete quotation?'}
+        onClose={() => {
+          setDeleteTarget(null)
+          setDeleteReason('')
+        }}
+        width={440}
       >
         <p style={{ color: colors.muted, fontSize: 14 }}>
-          {(deleteTarget as (Quotation & { deleted_at?: string | null }) | null)?.deleted_at ? (
+          {deleteTarget?.deleted_at ? (
             <>
-              Restore <strong style={{ color: colors.text }}>{deleteTarget?.reference_number || deleteTarget?.quote_id}</strong>{' '}
+              Restore{' '}
+              <strong style={{ color: colors.text }}>
+                {deleteTarget?.reference_number || deleteTarget?.quote_id}
+              </strong>{' '}
               to the active list. Line items are kept.
             </>
           ) : (
             <>
-              Archive <strong style={{ color: colors.text }}>{deleteTarget?.reference_number || deleteTarget?.quote_id}</strong>{' '}
-              (soft-delete). Use Show archived to restore later. Line items stay attached.
+              Delete{' '}
+              <strong style={{ color: colors.text }}>
+                {deleteTarget?.reference_number || deleteTarget?.quote_id}
+              </strong>{' '}
+              from the active list. It is kept in the deletion log with your reason, and you can restore it later with
+              Show archived.
             </>
           )}
         </p>
+        {!deleteTarget?.deleted_at ? (
+          <DeleteReasonField value={deleteReason} onChange={setDeleteReason} disabled={saving} />
+        ) : null}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-          <button type="button" style={buttonSecondaryStyle} onClick={() => setDeleteTarget(null)}>Cancel</button>
           <button
             type="button"
-            style={
-              (deleteTarget as (Quotation & { deleted_at?: string | null }) | null)?.deleted_at
-                ? buttonSecondaryStyle
-                : buttonDangerStyle
-            }
-            disabled={saving}
+            style={buttonSecondaryStyle}
+            onClick={() => {
+              setDeleteTarget(null)
+              setDeleteReason('')
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            style={deleteTarget?.deleted_at ? buttonSecondaryStyle : buttonDangerStyle}
+            disabled={saving || (!deleteTarget?.deleted_at && deleteReason.trim().length < 3)}
             onClick={() => void confirmDelete()}
           >
-            {(deleteTarget as (Quotation & { deleted_at?: string | null }) | null)?.deleted_at ? 'Restore' : 'Archive'}
+            {deleteTarget?.deleted_at ? 'Restore' : 'Delete'}
           </button>
         </div>
       </Modal>

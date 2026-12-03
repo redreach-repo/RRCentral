@@ -239,6 +239,7 @@ export default function Layout() {
       '/client-updates',
       '/duplicates',
       '/audit-log',
+      '/deletion-log',
       '/app-errors',
       '/system-check',
     ].includes(location.pathname) || location.pathname.startsWith('/accounts')
