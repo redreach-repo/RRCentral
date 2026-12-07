@@ -45,9 +45,11 @@ describe('receipt helpers', () => {
   it('titles and names the file from the invoice ref', () => {
     expect(receiptDocumentTitle()).toBe('PAYMENT RECEIPT')
     expect(receiptFilenameHint({ reference_number: 'RR-01-26003', client: 'Acme' })).toBe(
-      'Receipt RR-01-26003',
+      'Receipt - RR-01-26003 | Acme',
     )
-    expect(receiptFilenameHint({ reference_number: '', client: 'Acme' })).toBe('Receipt Acme')
+    expect(receiptFilenameHint({ reference_number: '', client: 'Acme' })).toBe(
+      'Receipt - DRAFT | Acme',
+    )
   })
 
   it('sums payments and picks the latest payment day', () => {

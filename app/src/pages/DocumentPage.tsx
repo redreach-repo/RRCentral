@@ -77,6 +77,7 @@ import {
   type PrintableDocType,
 } from '../lib/deliveryNotes'
 import { canGenerateInvoiceReceipt } from '../lib/invoiceReceipt'
+import { documentPdfFilename, type DocumentPdfKind } from '../lib/documentPdfFilename'
 import { effectiveMoq, shouldPrintMoq } from '../lib/moqDisplay'
 import { hydrateContacts, primaryContact } from '../lib/contacts'
 import { billToLines, findClientByCompany, missingBillToFields, resolveBillToParty } from '../lib/clientLookup'
@@ -573,10 +574,25 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     return null
   }
 
+  function pdfFilenameKind(): DocumentPdfKind {
+    if (docType === 'quote') return 'quotation'
+    if (docType === 'delivery-note') return 'delivery-note'
+    if (invoice?.document_kind === 'credit_note') return 'credit-note'
+    return 'invoice'
+  }
+
+  function pdfFilenameHint() {
+    return documentPdfFilename({
+      kind: pdfFilenameKind(),
+      reference: displayRef,
+      company: doc?.client || '',
+    })
+  }
+
   /** The Download PDF file. The AI connector's renderer uses this same function (renderMode). */
   function makeDownloadPdf(sheet: HTMLElement) {
     return elementToPdfBlob(sheet, {
-      filenameHint: `${title.toLowerCase()}-${displayRef}`,
+      filenameHint: pdfFilenameHint(),
       fitToPage,
     })
   }
@@ -650,7 +666,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     setPdfBusy(true)
     try {
       const { blob, filename } = await elementToPdfBlob(sheetRef.current, {
-        filenameHint: `${title.toLowerCase()}-${displayRef}`,
+        filenameHint: pdfFilenameHint(),
         fitToPage,
       })
       const bytes = new Uint8Array(await blob.arrayBuffer())
@@ -660,7 +676,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         company: doc.client,
         crmId,
         category,
-        title: `${title} ${displayRef}`,
+        title: pdfFilenameHint(),
         filename,
         bytes,
         relatedRef: displayRef,
@@ -721,7 +737,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   async function makeEmailPdf(): Promise<{ blob: Blob; filename: string }> {
     if (!sheetRef.current) throw new Error('The document is still loading')
     const { blob, filename } = await elementToPdfBlob(sheetRef.current, {
-      filenameHint: `${title.toLowerCase()}-${displayRef}`,
+      filenameHint: pdfFilenameHint(),
       fitToPage,
     })
     return { blob, filename }
@@ -1835,7 +1851,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         onClose={() => setEmailOpen(false)}
         onSent={() => void onEmailSent()}
         attachPdf={makeEmailPdf}
-        attachLabel={`${title} ${displayRef}.pdf`}
+        attachLabel={`${pdfFilenameHint()}.pdf`}
         linkTo={
           docType === 'quote' && quote?.id
             ? { targetType: 'quotation', targetId: quote.id }
