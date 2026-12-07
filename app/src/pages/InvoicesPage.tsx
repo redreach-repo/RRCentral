@@ -71,6 +71,7 @@ import {
   sortByDateDesc,
 } from '../lib/finance'
 import { deleteFinanceForInvoiceRef, reconcileInvoiceFinance } from '../lib/invoiceFinance'
+import { canUnmarkInvoicePaid } from '../lib/invoiceUnmarkPaid'
 import { parseInvoiceForm } from '../lib/schemas/invoice'
 import { useCompactCrm } from '../hooks/useMediaQuery'
 import resp from '../styles/crmResponsive.module.css'
@@ -947,6 +948,67 @@ export default function InvoicesPage() {
     }
   }
 
+  async function unmarkPaid(inv: Invoice) {
+    if (!can(userRole, 'invoice.markPaid')) {
+      showToast('Only admins can unmark invoice payments', 'error')
+      return
+    }
+    if (!canUnmarkInvoicePaid(inv)) {
+      showToast('This invoice has no payment to clear', 'error')
+      return
+    }
+    const ok = window.confirm(
+      `Clear all payment records for ${inv.reference_number || 'this invoice'} and set it back to unpaid? This does not refund card charges — it only corrects the CRM records.`,
+    )
+    if (!ok) return
+    setSaving(true)
+    try {
+      const { data: payRows, error: payErr } = await db
+        .from('payment_log')
+        .select('id')
+        .eq('invoice_ref', inv.reference_number)
+      if (payErr) throw payErr
+      for (const row of (payRows || []) as { id: string }[]) {
+        const { error } = await db.from('payment_log').delete().eq('id', row.id)
+        if (error) throw error
+      }
+
+      const { error } = await db
+        .from('invoices')
+        .update({
+          payment_status: 'Pending',
+          updated_by: who,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', inv.id)
+      if (error) throw error
+
+      const items = await loadLineItems('Invoice', inv.reference_number)
+      const invRate = savedVatRate(items, vatRate)
+      const t = calcTotals(toDraftItems(items), invRate)
+      await syncIncome(
+        {
+          client: inv.client,
+          vertical: inv.vertical,
+          reference_number: inv.reference_number,
+          date: inv.date,
+          description: inv.description,
+          payment_status: 'Pending',
+          payment_method: '',
+          invoice_status: inv.status,
+        },
+        { subtotal: t.subtotal || inv.amount / (1 + invRate), vat: t.vat, total: t.total || inv.amount },
+      )
+      await logActivity('unmark_paid', 'invoice', inv.reference_number, inv.client, who)
+      showToast('Payment cleared — invoice set to unpaid', 'success')
+      await load()
+    } catch (e) {
+      showToast(errorMessage(e, 'Failed to unmark paid'), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   async function duplicate(inv: Invoice) {
     setSaving(true)
     try {
@@ -1080,6 +1142,7 @@ export default function InvoicesPage() {
         onPay={(row) => void openPayment(row)}
         onCopyPayLink={(row) => void copyPayLink(row)}
         onMarkPaid={(row) => void markPaid(row)}
+        onUnmarkPaid={(row) => void unmarkPaid(row)}
         onDuplicate={(row) => void duplicate(row)}
         onDelete={(row) => {
           setDeleteReason('')
