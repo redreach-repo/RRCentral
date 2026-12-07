@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
-import { ChevronDown, ChevronUp, Copy, CreditCard, ExternalLink, History, Pencil, Receipt, Trash2, Workflow } from 'lucide-react'
+import { ChevronDown, ChevronUp, Copy, CreditCard, ExternalLink, History, Pencil, Receipt, RotateCcw, Trash2, Workflow } from 'lucide-react'
 import type { Invoice, UserRole } from '../../lib/types'
 import { can } from '../../lib/permissions'
 import { canMakePayLink } from '../../lib/invoicePayLink'
 import { effectiveInvoicePaymentStatus, isCancelledInvoice } from '../../lib/finance'
 import { canGenerateInvoiceReceipt } from '../../lib/invoiceReceipt'
+import { canUnmarkInvoicePaid } from '../../lib/invoiceUnmarkPaid'
 import styles from '../../styles/rowActions.module.css'
 
 export type InvoiceRowActionsProps = {
@@ -17,6 +18,7 @@ export type InvoiceRowActionsProps = {
   onPay: (inv: Invoice) => void
   onCopyPayLink: (inv: Invoice) => void
   onMarkPaid: (inv: Invoice) => void
+  onUnmarkPaid: (inv: Invoice) => void
   onDuplicate: (inv: Invoice) => void
   onDelete: (inv: Invoice) => void
   /** Opens the chase log (calls, emails, promised payment dates). */
@@ -35,6 +37,7 @@ export default function InvoiceRowActions({
   onPay,
   onCopyPayLink,
   onMarkPaid,
+  onUnmarkPaid,
   onDuplicate,
   onDelete,
   onChase,
@@ -50,6 +53,7 @@ export default function InvoiceRowActions({
     String(inv.status).toLowerCase() !== 'draft' &&
     unpaid
   const showMarkPaid = can(userRole, 'invoice.markPaid') && unpaid
+  const showUnmarkPaid = can(userRole, 'invoice.markPaid') && canUnmarkInvoicePaid(inv)
   const showReceipt = canGenerateInvoiceReceipt(inv)
   const showDelete = can(userRole, 'invoice.delete')
 
@@ -112,6 +116,16 @@ export default function InvoiceRowActions({
           onClick={() => onMarkPaid(inv)}
         >
           Mark paid
+        </button>
+      ) : null}
+      {showUnmarkPaid ? (
+        <button
+          type="button"
+          className={styles.btn}
+          disabled={saving}
+          onClick={() => onUnmarkPaid(inv)}
+        >
+          <RotateCcw size={13} /> Unmark paid
         </button>
       ) : null}
       <button type="button" className={styles.btn} onClick={() => onDuplicate(inv)}>
