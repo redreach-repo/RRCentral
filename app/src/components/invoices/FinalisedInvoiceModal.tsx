@@ -15,6 +15,7 @@ import { logActivity } from '../../lib/activity'
 import { calcTotals, loadLineItems, newDraftLine, saveLineItems, savedVatRate } from '../../lib/lineItems'
 import { VAT_RATE } from '../../lib/config'
 import { creditNoteProblem, creditTotal, creditedOn, isCreditNote, type CreditLine } from '../../lib/invoiceLock'
+import { canGenerateInvoiceReceipt } from '../../lib/invoiceReceipt'
 import type { Invoice } from '../../lib/types'
 import { buttonPrimaryStyle, buttonSecondaryStyle, colors, fieldStyle, inputStyle, labelStyle } from '../../lib/uiStyles'
 
@@ -204,6 +205,11 @@ export default function FinalisedInvoiceModal({
             <Link to={`/document/invoice/${invoice.id}`} style={{ ...buttonSecondaryStyle, textDecoration: 'none' }}>
               PDF / Email
             </Link>
+            {canGenerateInvoiceReceipt(invoice) ? (
+              <Link to={`/document/receipt/${invoice.id}`} style={{ ...buttonSecondaryStyle, textDecoration: 'none' }}>
+                Receipt
+              </Link>
+            ) : null}
             {!creditNote && canWrite && left > 0.009 ? (
               <button type="button" style={buttonSecondaryStyle} onClick={() => void startCredit()}>
                 Issue credit note

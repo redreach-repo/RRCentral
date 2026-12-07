@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ChevronDown, ChevronUp, Copy, CreditCard, ExternalLink, History, Pencil, Trash2, Workflow } from 'lucide-react'
+import { ChevronDown, ChevronUp, Copy, CreditCard, ExternalLink, History, Pencil, Receipt, Trash2, Workflow } from 'lucide-react'
 import type { Invoice, UserRole } from '../../lib/types'
 import { can } from '../../lib/permissions'
 import { canMakePayLink } from '../../lib/invoicePayLink'
 import { effectiveInvoicePaymentStatus, isCancelledInvoice } from '../../lib/finance'
+import { canGenerateInvoiceReceipt } from '../../lib/invoiceReceipt'
 import styles from '../../styles/rowActions.module.css'
 
 export type InvoiceRowActionsProps = {
@@ -49,6 +50,7 @@ export default function InvoiceRowActions({
     String(inv.status).toLowerCase() !== 'draft' &&
     unpaid
   const showMarkPaid = can(userRole, 'invoice.markPaid') && unpaid
+  const showReceipt = canGenerateInvoiceReceipt(inv)
   const showDelete = can(userRole, 'invoice.delete')
 
   if (!expanded) {
@@ -72,6 +74,11 @@ export default function InvoiceRowActions({
       <Link to={`/document/invoice/${inv.id}`} className={styles.btnLink}>
         <ExternalLink size={13} /> PDF / Email
       </Link>
+      {showReceipt ? (
+        <Link to={`/document/receipt/${inv.id}`} className={styles.btnLink}>
+          <Receipt size={13} /> Receipt
+        </Link>
+      ) : null}
       {showPay ? (
         <button type="button" className={styles.primary} onClick={() => onPay(inv)}>
           Pay

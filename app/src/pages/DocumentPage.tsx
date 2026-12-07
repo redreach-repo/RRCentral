@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { ArrowLeft, CloudUpload, Download, ExternalLink, FileUp, Link2, Mail, MessageCircle, Moon, Paperclip, Printer, Sun, Truck } from 'lucide-react'
+import { ArrowLeft, CloudUpload, Download, ExternalLink, FileUp, Link2, Mail, MessageCircle, Moon, Paperclip, Printer, Receipt, Sun, Truck } from 'lucide-react'
 import { db } from '../lib/db'
 import { DIVISIONS, VAT_RATE } from '../lib/config'
 import type { Attachment, Client, CrmContact, CrmEntry, CustomerDocument, DeliveryNote, Invoice, LineItem, Quotation } from '../lib/types'
@@ -76,6 +76,7 @@ import {
   parseDocumentType,
   type PrintableDocType,
 } from '../lib/deliveryNotes'
+import { canGenerateInvoiceReceipt } from '../lib/invoiceReceipt'
 import { hydrateContacts, primaryContact } from '../lib/contacts'
 import { billToLines, findClientByCompany, missingBillToFields, resolveBillToParty } from '../lib/clientLookup'
 import { isZohoMailEnabled } from '../lib/zoho'
@@ -1530,6 +1531,28 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           <Download size={14} />{' '}
           {pdfBusy ? t('page.document.preparing') : t('page.document.download')}
         </ToolbarBtn>
+        {docType === 'invoice' && invoice && canGenerateInvoiceReceipt(invoice) ? (
+          <Link
+            to={`/document/receipt/${invoice.id}`}
+            style={{
+              appearance: 'none',
+              border: 0,
+              borderRadius: 8,
+              padding: '8px 12px',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              background: '#333',
+              color: '#fff',
+              textDecoration: 'none',
+            }}
+          >
+            <Receipt size={14} /> {t('page.document.receipt')}
+          </Link>
+        ) : null}
         <ToolbarBtn onClick={() => void savePdfToDrive()} disabled={pdfBusy}>
           <CloudUpload size={14} />{' '}
           {pdfBusy ? t('page.document.saving') : t('page.document.saveToDrive')}
