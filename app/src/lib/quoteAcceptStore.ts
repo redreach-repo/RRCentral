@@ -1,5 +1,6 @@
 import { appBaseUrl } from './clientPortalStore'
 import { db } from './db'
+import { documentPdfFilename, sanitizePdfFilename } from './documentPdfFilename'
 import { isMissingRelationError } from './errors'
 import {
   ACCEPT_PDF_MAX_CHARS,
@@ -58,7 +59,7 @@ export function pdfBase64FromDataUrl(dataUrl: string): string {
 
 /** Makes a link for a quote, carrying the PDF as it is now. Returns the link to send. */
 export async function createAcceptLink(
-  quote: Pick<Quotation, 'id' | 'valid_until' | 'reference_number'>,
+  quote: Pick<Quotation, 'id' | 'valid_until' | 'reference_number' | 'client'>,
   pdfBase64: string,
   label: string,
   by: string,
@@ -72,7 +73,13 @@ export async function createAcceptLink(
     quotation_id: quote.id,
     label: label.trim().slice(0, 200),
     token_hash: await hashAcceptToken(token),
-    pdf_name: `${quote.reference_number || 'quote'}.pdf`,
+    pdf_name: sanitizePdfFilename(
+      documentPdfFilename({
+        kind: 'quotation',
+        reference: quote.reference_number,
+        company: quote.client,
+      }),
+    ),
     created_by: by,
     created_at: new Date().toISOString(),
     expires_at: acceptLinkExpiry(quote.valid_until),

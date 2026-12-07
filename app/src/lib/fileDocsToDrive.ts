@@ -8,6 +8,7 @@ import { logActivity } from './activity'
 import { companiesMatch, deleteCustomerDocument, loadCustomerDocuments, saveCustomerDriveLink } from './customerFiles'
 import { formatMoneyAmount } from './currency'
 import { db } from './db'
+import { documentPdfFilename, sanitizePdfFilename } from './documentPdfFilename'
 import { displayDocumentReference } from './documents'
 import { errorMessage, isMissingRelationError } from './errors'
 import { ensureClientDriveFolder, uploadToClientDrive } from './googleDrive'
@@ -65,16 +66,6 @@ type DocPdfInput = {
 const INK: [number, number, number] = [20, 20, 20]
 const MUTED: [number, number, number] = [100, 100, 100]
 const BULK_NOTE = `Bulk filed PDF from ${PRODUCT.name}`
-
-function sanitizeFilename(name: string): string {
-  return (
-    name
-      .replace(/[\\/:*?"<>|]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 120) || 'document'
-  )
-}
 
 function money(amount: number, currency = 'AED'): string {
   try {
@@ -395,7 +386,19 @@ async function fileOne(opts: {
       ...totals,
     })
 
-    const filename = `${kind === 'quotation' ? 'Quote' : 'Invoice'}-${sanitizeFilename(ref === 'DRAFT' ? doc.id.slice(0, 8) : ref)}.pdf`
+    const pdfKind =
+      kind === 'quotation'
+        ? 'quotation'
+        : inv?.document_kind === 'credit_note'
+          ? 'credit-note'
+          : 'invoice'
+    const filename = sanitizePdfFilename(
+      documentPdfFilename({
+        kind: pdfKind,
+        reference: ref === 'DRAFT' ? doc.id.slice(0, 8) : ref,
+        company: entry.company_name,
+      }),
+    )
     const uploaded = await uploadToClientDrive({
       crmId: entry.id,
       filename,

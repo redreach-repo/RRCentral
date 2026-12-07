@@ -24,6 +24,7 @@ import {
 } from '../lib/clientPortalCsv'
 import { parseQuoteAcceptForm } from '../lib/schemas/quoteAccept'
 import { fileToBase64, loadPortal, portalAction } from '../lib/clientPortalStore'
+import { downloadBlob } from '../lib/documents'
 import { formatAED } from '../lib/money'
 import { invoiceKindLabel } from '../lib/documentRefs'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../lib/listIo'
@@ -594,9 +595,10 @@ function QuoteRow({ token, quote, onDone }: { token: string; quote: PortalQuote;
       const bin = atob(String(r.data.pdf_base64 || ''))
       const bytes = new Uint8Array(bin.length)
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-      window.open(url, '_blank', 'noopener')
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      downloadBlob(
+        new Blob([bytes], { type: 'application/pdf' }),
+        String(r.data.filename || 'Quotation.pdf'),
+      )
       return null
     })
 
@@ -639,7 +641,7 @@ function QuoteRow({ token, quote, onDone }: { token: string; quote: PortalQuote;
       <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {quote.hasPdf ? (
           <button type="button" style={smallButton} disabled={busy} onClick={() => void openPdf()}>
-            View PDF
+            Download PDF
           </button>
         ) : null}
         {quote.state === 'waiting' && !accepting ? (

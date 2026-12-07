@@ -15,7 +15,6 @@ import { errorMessage } from '../lib/errors'
 import {
   canGenerateInvoiceReceipt,
   receiptDocumentTitle,
-  receiptFilenameHint,
   receiptPaymentDate,
   sumPaymentLogAmounts,
 } from '../lib/invoiceReceipt'
@@ -100,7 +99,11 @@ export default function InvoiceReceiptPage() {
     setBusy(true)
     try {
       const { blob, filename } = await elementToPdfBlob(sheetRef.current, {
-        filenameHint: receiptFilenameHint(invoice),
+        document: {
+          kind: 'receipt',
+          reference: invoice.reference_number,
+          company: invoice.client,
+        },
       })
       downloadBlob(blob, filename)
     } catch (e) {

@@ -1,6 +1,11 @@
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import { addDays, format, parseISO, startOfDay } from 'date-fns'
+import {
+  documentPdfFilename,
+  sanitizePdfFilename,
+  type DocumentPdfKind,
+} from './documentPdfFilename'
 
 /** ISO A4 — always use these for customer PDFs (never US Letter). */
 export const A4_WIDTH_MM = 210
@@ -435,9 +440,22 @@ async function pagesToPdf(pages: HTMLElement[]): Promise<jsPDF> {
 
 export async function elementToPdfBlob(
   element: HTMLElement,
-  opts?: { filenameHint?: string; fitToPage?: boolean },
+  opts?: {
+    filenameHint?: string
+    fitToPage?: boolean
+    /** Preferred: builds `Type - ref | company` as the download name. */
+    document?: {
+      kind: DocumentPdfKind
+      reference?: string | null
+      company?: string | null
+    }
+  },
 ): Promise<{ blob: Blob; filename: string; dataUrl: string }> {
-  const filename = `${opts?.filenameHint || 'document'}.pdf`.replace(/\s+/g, '-')
+  const filename = sanitizePdfFilename(
+    opts?.document
+      ? documentPdfFilename(opts.document)
+      : opts?.filenameHint || 'document',
+  )
 
   const presetPages = Array.from(element.querySelectorAll<HTMLElement>('[data-pdf-page]'))
   if (presetPages.length > 0) {

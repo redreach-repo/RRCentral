@@ -1,3 +1,4 @@
+import { documentPdfFilename } from './documentPdfFilename'
 import { effectiveInvoicePaymentStatus } from './finance'
 import type { Invoice, PaymentLogEntry } from './types'
 
@@ -24,10 +25,11 @@ export function receiptDocumentTitle(): string {
 export function receiptFilenameHint(
   inv: Pick<Invoice, 'reference_number' | 'client'>,
 ): string {
-  const ref = String(inv.reference_number || '').trim()
-  if (ref) return `Receipt ${ref}`
-  const client = String(inv.client || '').trim()
-  return client ? `Receipt ${client}` : 'Payment receipt'
+  return documentPdfFilename({
+    kind: 'receipt',
+    reference: inv.reference_number,
+    company: inv.client,
+  })
 }
 
 export function sumPaymentLogAmounts(
