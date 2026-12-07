@@ -5,6 +5,7 @@ import BrandLogo from '../components/BrandLogo'
 import { useI18n } from '../contexts/I18nContext'
 import { type AcceptView } from '../lib/quoteAccept'
 import { parseQuoteAcceptForm } from '../lib/schemas/quoteAccept'
+import { downloadBlob } from '../lib/documents'
 import { callQuoteAccept } from '../lib/quoteAcceptStore'
 import { buttonPrimaryStyle, buttonSecondaryStyle, cardStyle, colors, inputStyle, labelStyle } from '../lib/uiStyles'
 
@@ -67,9 +68,7 @@ export default function QuoteAcceptPage() {
       return
     }
     const bytes = Uint8Array.from(atob(r.data.pdf_base64), (c) => c.charCodeAt(0))
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-    window.open(url, '_blank', 'noopener')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    downloadBlob(new Blob([bytes], { type: 'application/pdf' }), r.data.filename || 'Quotation.pdf')
   }
 
   async function accept() {

@@ -22,6 +22,7 @@ import {
   hashAcceptToken,
   isAcceptToken,
 } from "./quoteAccept.bundle.js"
+import { documentPdfFilename, sanitizePdfFilename } from "../_shared/documentPdfFilename.ts"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { acceptQuote } from "../_shared/quoteAcceptance.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
@@ -115,7 +116,16 @@ Deno.serve(withErrorLog("quote-accept", async (req) => {
   if (action === "pdf") {
     const { data: pdf } = await sb.from("quote_accept_pdfs").select("pdf_base64").eq("link_id", link.id).maybeSingle()
     if (!pdf) return json({ error: "There is no PDF on this link." }, 404)
-    return json({ pdf_base64: (pdf as { pdf_base64: string }).pdf_base64, filename: `${quote.reference_number || "quote"}.pdf` })
+    return json({
+      pdf_base64: (pdf as { pdf_base64: string }).pdf_base64,
+      filename: sanitizePdfFilename(
+        documentPdfFilename({
+          kind: "quotation",
+          reference: quote.reference_number,
+          company: quote.client,
+        }),
+      ),
+    })
   }
 
   if (action === "accept") {

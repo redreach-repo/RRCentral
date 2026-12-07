@@ -36,6 +36,7 @@ import {
   safeUploadName,
   uploadContentType,
 } from "./clientPortal.bundle.js"
+import { documentPdfFilename, sanitizePdfFilename } from "../_shared/documentPdfFilename.ts"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { acceptQuote } from "../_shared/quoteAcceptance.ts"
 import { driveUploader } from "../_shared/googleDrive.ts"
@@ -135,7 +136,16 @@ Deno.serve(withErrorLog("client-portal", async (req) => {
     if (!found || !link) return json({ error: "That quote is not available here." }, 404)
     const { data: pdf } = await sb.from("quote_accept_pdfs").select("pdf_base64").eq("link_id", link.id).maybeSingle()
     if (!pdf) return json({ error: "There is no PDF for this quote yet. Ask Red Reach to send it." }, 404)
-    return json({ pdf_base64: (pdf as { pdf_base64: string }).pdf_base64, filename: `${found.quote.reference_number || "quote"}.pdf` })
+    return json({
+      pdf_base64: (pdf as { pdf_base64: string }).pdf_base64,
+      filename: sanitizePdfFilename(
+        documentPdfFilename({
+          kind: "quotation",
+          reference: found.quote.reference_number,
+          company: found.quote.client,
+        }),
+      ),
+    })
   }
 
   if (action === "accept_quote") {

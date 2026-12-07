@@ -581,18 +581,22 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     return 'invoice'
   }
 
-  function pdfFilenameHint() {
-    return documentPdfFilename({
+  function pdfDocumentMeta() {
+    return {
       kind: pdfFilenameKind(),
       reference: displayRef,
       company: doc?.client || '',
-    })
+    }
+  }
+
+  function pdfFilenameHint() {
+    return documentPdfFilename(pdfDocumentMeta())
   }
 
   /** The Download PDF file. The AI connector's renderer uses this same function (renderMode). */
   function makeDownloadPdf(sheet: HTMLElement) {
     return elementToPdfBlob(sheet, {
-      filenameHint: pdfFilenameHint(),
+      document: pdfDocumentMeta(),
       fitToPage,
     })
   }
@@ -666,7 +670,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     setPdfBusy(true)
     try {
       const { blob, filename } = await elementToPdfBlob(sheetRef.current, {
-        filenameHint: pdfFilenameHint(),
+        document: pdfDocumentMeta(),
         fitToPage,
       })
       const bytes = new Uint8Array(await blob.arrayBuffer())
@@ -737,7 +741,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   async function makeEmailPdf(): Promise<{ blob: Blob; filename: string }> {
     if (!sheetRef.current) throw new Error('The document is still loading')
     const { blob, filename } = await elementToPdfBlob(sheetRef.current, {
-      filenameHint: pdfFilenameHint(),
+      document: pdfDocumentMeta(),
       fitToPage,
     })
     return { blob, filename }
@@ -1809,7 +1813,10 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           quote={quote}
           makePdfBase64={async () => {
             if (!sheetRef.current) return ''
-            const { dataUrl } = await elementToPdfBlob(sheetRef.current, { filenameHint: `quote-${displayRef}`, fitToPage })
+            const { dataUrl } = await elementToPdfBlob(sheetRef.current, {
+              document: pdfDocumentMeta(),
+              fitToPage,
+            })
             return pdfBase64FromDataUrl(dataUrl)
           }}
         />

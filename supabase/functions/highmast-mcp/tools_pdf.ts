@@ -18,6 +18,11 @@ import { z } from "npm:zod@3.25.76"
 import { sessionClaims, signJwt, type McpKey } from "./auth.ts"
 import { check, runTool, toolOffered, ToolError, type Row, type ToolContext, type ToolDef } from "./tools.ts"
 import {
+  documentPdfFilename,
+  sanitizePdfFilename,
+  type DocumentPdfKind,
+} from "../_shared/documentPdfFilename.ts"
+import {
   GENERATED_PDF_BUCKET,
   GENERATED_PDF_LINK_SECONDS,
   generatedPdfPath,
@@ -84,11 +89,33 @@ async function storedInfo(ctx: ToolContext, path: string): Promise<StoredInfo | 
   return { size_bytes: Number(hit.metadata?.size || 0), generated_at: hit.updated_at || hit.created_at || null }
 }
 
-async function signedUrl(ctx: ToolContext, path: string): Promise<string> {
+async function signedUrl(ctx: ToolContext, path: string, downloadName: string): Promise<string> {
   // deno-lint-ignore no-explicit-any
-  const { data, error } = await (ctx.db as any).storage.from(GENERATED_PDF_BUCKET).createSignedUrl(path, GENERATED_PDF_LINK_SECONDS)
+  const { data, error } = await (ctx.db as any).storage.from(GENERATED_PDF_BUCKET).createSignedUrl(
+    path,
+    GENERATED_PDF_LINK_SECONDS,
+    { download: downloadName },
+  )
   if (error || !data?.signedUrl) throw new ToolError(`Could not make a link to the PDF${error?.message ? `: ${error.message}` : ""}.`)
   return String(data.signedUrl)
+}
+
+function customerPdfName(kind: Kind, row: Row, number: string): string {
+  const pdfKind: DocumentPdfKind =
+    kind === "quote"
+      ? "quotation"
+      : kind === "delivery-note"
+        ? "delivery-note"
+        : String(row.document_kind || "").toLowerCase() === "credit_note"
+          ? "credit-note"
+          : "invoice"
+  return sanitizePdfFilename(
+    documentPdfFilename({
+      kind: pdfKind,
+      reference: number,
+      company: String(row.client || row.company_name || ""),
+    }),
+  )
 }
 
 let renderer: PdfRenderer | null = null
@@ -164,12 +191,13 @@ async function getPdf(ctx: ToolContext, kind: Kind, args: Row) {
     )
   }
   const changedAfter = !rendered && info.generated_at && row.updated_at && String(row.updated_at) > info.generated_at
+  const fileName = customerPdfName(kind, row, number)
   return {
     [k.idArg]: row.id,
     [k.numberArg]: number,
     status: row.status ?? null,
-    file_name: path.slice(path.indexOf("/") + 1),
-    signed_url: await signedUrl(ctx, path),
+    file_name: fileName,
+    signed_url: await signedUrl(ctx, path, fileName),
     expires_in_seconds: GENERATED_PDF_LINK_SECONDS,
     size_bytes: info.size_bytes,
     generated_at: info.generated_at,
