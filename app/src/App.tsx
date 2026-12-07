@@ -43,6 +43,7 @@ import ClientsPage from './pages/ClientsPage'
 import CtrmIssuesPage from './pages/CtrmIssuesPage'
 import ClientUpdatesPage from './pages/ClientUpdatesPage'
 import FitSheetPage from './pages/FitSheetPage'
+import InvoiceReceiptPage from './pages/InvoiceReceiptPage'
 import QuickAddPage from './pages/QuickAddPage'
 import DeliverySettingsPage from './pages/DeliverySettingsPage'
 import BuildTemplatesPage from './pages/BuildTemplatesPage'
@@ -159,6 +160,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <FitSheetPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/document/receipt/:id"
+              element={
+                <ProtectedRoute>
+                  <InvoiceReceiptPage />
                 </ProtectedRoute>
               }
             />
