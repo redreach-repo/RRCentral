@@ -77,7 +77,7 @@ import {
   type PrintableDocType,
 } from '../lib/deliveryNotes'
 import { canGenerateInvoiceReceipt } from '../lib/invoiceReceipt'
-import { shouldPrintMoq } from '../lib/moqDisplay'
+import { effectiveMoq, shouldPrintMoq } from '../lib/moqDisplay'
 import { hydrateContacts, primaryContact } from '../lib/contacts'
 import { billToLines, findClientByCompany, missingBillToFields, resolveBillToParty } from '../lib/clientLookup'
 import { isZohoMailEnabled } from '../lib/zoho'
@@ -1214,8 +1214,12 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         {quoteFormat.showDelivery ? (
           <div><Bi en="Delivery" />: {doc.delivery_terms || settings.deliveryTerms || '—'}</div>
         ) : null}
-        {quoteFormat.showMoq && 'moq' in doc && shouldPrintMoq(doc.moq) ? (
-          <div><Bi en="MOQ" />: {doc.moq || settings.moqDefault || '—'}</div>
+        {quoteFormat.showMoq &&
+        'moq' in doc &&
+        shouldPrintMoq(doc.moq, settings.moqDefault) ? (
+          <div>
+            <Bi en="MOQ" />: {effectiveMoq(doc.moq, settings.moqDefault)}
+          </div>
         ) : null}
         {docType === 'quote' && quoteFormat.showHoursBilling ? (
           <div style={{ marginTop: 8 }}>
