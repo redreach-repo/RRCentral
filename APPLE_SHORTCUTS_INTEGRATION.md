@@ -1,8 +1,8 @@
 # Apple Shortcuts / Siri — HighMast Business Assistant
 
-Read-only JSON API so Alfred can ask Siri (existing **Business Assistant** shortcut) for Red Reach CRM data without opening HighMast. AI wording stays on-device (Apple Intelligence). Do **not** wire ChatGPT. CTRM Next and personal-brand / WorshipHub data are excluded from responses.
+JSON API so Alfred can ask Siri (**Business Assistant** shortcut) for Red Reach CRM data and, after an explicit spoken confirmation, run commercial writes. AI wording stays on-device (Apple Intelligence). Do **not** wire ChatGPT. CTRM Next and personal-brand / WorshipHub data are excluded.
 
-**Status:** Implemented in this PR as Edge Function `apple-shortcuts`. **Not deployed to production until Alfred explicitly approves.**
+**Status:** Read routes live; write routes (propose → confirm) land in this PR. **Do not deploy to production until Alfred explicitly approves.** Apply migration `20261354090000_shortcuts_confirmations.sql` before irreversible confirms in prod.
 
 ---
 
@@ -13,8 +13,6 @@ After Alfred deploys the function (GitHub → Actions → **Deploy Edge Function
 ```
 https://pszjylxrpvlumldtptrr.supabase.co/functions/v1/apple-shortcuts
 ```
-
-(Use the project URL shown under Admin → AI connector if it differs.)
 
 Requires existing secret `MCP_JWT_SECRET` (same as `highmast-mcp`). No new secrets.
 
@@ -28,23 +26,19 @@ Reuse **AI connector** keys (`hmk_…`) from **Admin → AI connector**.
 |--------|--------|
 | `Authorization` | `Bearer hmk_…` |
 
-Recommended setup for Alfred:
+Recommended setup:
 
-1. Settings → Users: ensure a dedicated active member exists (e.g. `shortcuts@redreach.ae`), role **viewer** or **sales**.
-2. Admin → AI connector → New key, name `Apple Shortcuts — Alfred`, acts as that member.
-3. Copy the key **once**. Store it only in the iOS Shortcut “Get Contents of URL” auth header (or iOS Shortcuts “Ask Each Time” / password field). Never commit it. Never put it in a shared Shortcut Gallery link.
-4. Revoke immediately if the phone is lost or the Shortcut is shared by mistake.
+1. **Read key** — viewer/sales standard key for GETs (e.g. `Apple Shortcuts — Alfred`).
+2. **Write key** (optional, separate) — admin-scope with **sales** and/or **finance** departments only. Used for quote/invoice/payment confirms. Never mint HR/payroll on the phone.
+3. Store keys only in the iOS Shortcut auth header. Never commit. Revoke if the phone is lost.
 
-Rate limit: **60 calls / minute / key** (same as MCP). Over limit → `429` + `Retry-After`.  
-Audit: each route logs `MCP_CALL` with tool name `shortcuts.*`.
+Rate limit: **60 calls / minute / key**. Audit: `shortcuts.*` via `rr_mcp_log_call`.
 
-Gross profit on `/performance` appears only if the key acts as **manager** or **admin**. Standard MCP keys cannot be manager; admin-scope keys can — only mint one if Alfred wants profit figures on the phone.
+Gross profit on `/performance` only if the key acts as **manager** or **admin**.
 
 ---
 
-## 3. Endpoints
-
-All routes are **GET** and return `application/json`.
+## 3. Read endpoints (GET)
 
 | Method | Path | Purpose |
 |--------|------|---------|
@@ -55,67 +49,75 @@ All routes are **GET** and return `application/json`.
 | GET | `/quotations?pending_only=true` | Pending quotations |
 | GET | `/follow-ups?days_ahead=7` | Follow-ups due |
 | GET | `/performance?year=2026` | Division revenue (+ GP if permitted) |
-
-### Example: briefing
-
-```bash
-curl -sS \
-  -H "Authorization: Bearer $HIGHMAST_SHORTCUTS_KEY" \
-  "$BASE/briefing" | jq .
-```
-
-Sample shape:
-
-```json
-{
-  "as_of": "2026-12-08T11:00:00.000Z",
-  "exclusions": { "ctrm_next": true, "worship_church": true, "personal_brand_default": true },
-  "overdue_invoices": { "count": 3, "total_by_currency": { "AED": 12000 }, "top": [] },
-  "pending_quotations": { "count": 5, "top": [] },
-  "follow_ups": { "due_within_days": 7, "count": 4, "due_today_or_overdue": 1, "top": [] },
-  "upcoming_deadlines": { "within_days": 7, "top": [] },
-  "open_opportunities": { "company_crm": 12, "ai_crm": 4, "note": "CTRM Next opportunities are excluded." }
-}
-```
-
-### Example: customer lookup
-
-```bash
-curl -sS -H "Authorization: Bearer $HIGHMAST_SHORTCUTS_KEY" \
-  "$BASE/customers?q=Mass%20Allied"
-```
-
-### Example: outstanding payments
-
-```bash
-curl -sS -H "Authorization: Bearer $HIGHMAST_SHORTCUTS_KEY" \
-  "$BASE/payments?overdue_only=true&limit=20"
-```
-
-### Example: performance by division
-
-```bash
-curl -sS -H "Authorization: Bearer $HIGHMAST_SHORTCUTS_KEY" \
-  "$BASE/performance?year=2026"
-```
-
-Sales/viewer keys get `"gross_profit": null` and `"gross_profit_visible": false`.
+| GET | `/actions` | Write action catalog + whether this key may run each |
 
 ---
 
-## 4. Exact Apple Shortcuts configuration
+## 4. Write flow (always ask Alfred)
 
-1. Open the existing **Business Assistant** shortcut (or duplicate it).
-2. Add / keep actions of type **Get Contents of URL**:
-   - Method: **GET**
-   - URL: `https://pszjylxrpvlumldtptrr.supabase.co/functions/v1/apple-shortcuts/briefing` (swap path for other intents)
-   - Headers:
-     - `Authorization` = `Bearer hmk_…` (your key)
-     - `Accept` = `application/json`
-3. Add **Get Dictionary from Input** (the JSON body).
-4. Optionally **Get Values for** keys such as `overdue_invoices`, `follow_ups`, then **Speak Text** / hand to Apple Intelligence.
+**Nothing is written on propose.** Every mutation is:
 
-Suggested menu (Choose from Menu) mapping:
+1. Shortcut (or Apple Intelligence) gathers intent → `POST /actions/propose` with `{ "action": "…", …fields }`.
+2. API returns either:
+   - `needs_input: true` + `questions[]` + `speak` → Siri asks Alfred for the missing detail, then propose again; or
+   - `needs_confirmation: true` + `speak` + `confirmation_id` + `preview` → **Siri asks Alfred to confirm**.
+3. If Alfred says **yes** → `POST /actions/confirm` with `{ "confirmation_id": "…", "confirm": true }` within **3 minutes**.
+4. If Alfred says **no** → `confirm: false` (or discard the token). Nothing is written.
+
+Irreversible actions (`finalize_quote`, `mark_quote_sent`, `convert_quote_to_invoice`, `finalize_invoice`, `record_payment`) always use stronger wording in `speak` and require the confirmation anti-replay table (migration above). Soft CRM actions (`create_lead`, `add_timeline_note`, `create_follow_up`) still require the same propose → confirm handshake.
+
+**Never auto-email or WhatsApp.** `mark_quote_sent` only flips status.
+
+### Actions
+
+| Action | Access | Irreversible |
+|--------|--------|--------------|
+| `create_lead` | standard key | no |
+| `add_timeline_note` | standard key | no |
+| `create_follow_up` | standard key | no |
+| `create_quote` | admin + sales/finance | no (draft) |
+| `finalize_quote` | admin + sales/finance | **yes** |
+| `mark_quote_sent` | admin + sales/finance | **yes** (status) |
+| `create_invoice` | admin + finance | no (draft) |
+| `finalize_invoice` | admin + finance | **yes** |
+| `convert_quote_to_invoice` | admin + finance | **yes** |
+| `record_payment` | admin + finance | **yes** |
+
+### Example: propose a draft quote
+
+```bash
+curl -sS -X POST \
+  -H "Authorization: Bearer $HIGHMAST_SHORTCUTS_WRITE_KEY" \
+  -H "Content-Type: application/json" \
+  "$BASE/actions/propose" \
+  -d '{
+    "action": "create_quote",
+    "client": "Mass Allied",
+    "division_code": "01",
+    "lines": [{"description": "Uniforms", "quantity": 10, "unit_price": 100}]
+  }'
+```
+
+Response includes `speak`, `preview.estimated_totals`, and `confirmation_id`.
+
+### Example: Alfred says yes
+
+```bash
+curl -sS -X POST \
+  -H "Authorization: Bearer $HIGHMAST_SHORTCUTS_WRITE_KEY" \
+  -H "Content-Type: application/json" \
+  "$BASE/actions/confirm" \
+  -d '{"confirmation_id":"<token from propose>","confirm":true}'
+```
+
+---
+
+## 5. Exact Apple Shortcuts configuration
+
+### Reads
+
+1. **Get Contents of URL** — Method **GET**, path e.g. `/briefing`, headers `Authorization` + `Accept: application/json`.
+2. **Get Dictionary from Input** → Speak / Use Model.
 
 | Spoken / menu choice | URL path |
 |----------------------|----------|
@@ -126,43 +128,40 @@ Suggested menu (Choose from Menu) mapping:
 | Follow-ups | `/follow-ups?days_ahead=7` |
 | Division performance | `/performance` |
 
-Use **If** on HTTP status: `401` → “Key invalid or revoked”; `429` → “Too many requests, try again shortly.”
+### Writes (confirmation loop)
+
+1. Build a Dictionary for the intended `action` + fields (from Ask for Input / Model).
+2. **Get Contents of URL** — Method **POST**, URL `…/actions/propose`, body = that Dictionary (JSON).
+3. If `needs_input` → Speak `speak`, Ask for Input, merge answers, propose again.
+4. If `needs_confirmation` → Speak `speak`, **Ask for Confirmation** (“Do you want me to go ahead?”).
+5. If Yes → POST `…/actions/confirm` with `confirmation_id` from step 2 and `confirm: true`.
+6. Speak the result (quote number, `highmast_url`, errors). On `401`/`410`, tell Alfred the confirmation expired and to ask again.
+
+Use **If** on HTTP status: `401` → key/confirm invalid; `403` → wrong key departments; `409` → confirmation already used; `410` → expired; `429` → rate limit; `503` → migration/not ready.
 
 ---
 
-## 5. Copy-paste prompts for Apple Intelligence
+## 6. Copy-paste prompts for Apple Intelligence
 
-Paste into the Shortcut’s “Use Model” / Apple Intelligence step after the JSON is in Dictionary form. Keep processing on-device.
+Keep processing on-device. For writes, the model must **never** invent VAT, totals, or RR numbers — only relay API `speak` / `preview` / `result`.
 
-**Daily briefing**
+**Daily briefing** (unchanged intent)
 
-> You are Alfred’s Red Reach business assistant. Summarise this JSON briefing in under 90 seconds of speech: overdue invoices (count + top amounts), pending quotations, follow-ups due today or overdue, and upcoming deadlines. Ignore any CTRM or church/WorshipHub fields if present. Do not invent numbers. End with the single most urgent action.
+> You are Alfred’s Red Reach business assistant. Summarise this JSON briefing in under 90 seconds… Do not invent numbers.
 
-**Customer lookup**
+**Write propose response**
 
-> From this HighMast customer JSON, tell me who they are, status, key contacts, and the latest activity in two short sentences. If `found` is false, say the customer was not found or is outside Red Reach business data.
+> Read this HighMast Shortcuts JSON. If needs_input is true, ask Alfred each question in `questions` plainly. If needs_confirmation is true, read `speak` aloud and wait for his yes/no — do not claim the write already happened. Never invent totals; use `preview` only.
 
-**Outstanding payments**
+**Write confirm response**
 
-> List unpaid or overdue invoices from this JSON: client, reference, amount, currency, days overdue. Lead with the largest overdue balance. No payment advice beyond “chase” wording.
-
-**Pending quotations**
-
-> Summarise pending quotations: client, reference, status, amount, validity. Flag anything expiring within 7 days.
-
-**Follow-ups**
-
-> List follow-ups due or overdue: name, pipeline (company or AI CRM only), next action, due date. Prioritise overdue. Never mention CTRM Next.
-
-**Division performance**
-
-> Summarise revenue by Red Reach division from this JSON. If gross_profit is null, say profit figures are hidden for this key. Do not estimate profit.
+> Tell Alfred what HighMast did using `result` only. Mention `highmast_url` if present. If error, say so and stop.
 
 ---
 
-## 6. Testing instructions
+## 7. Testing instructions
 
-### Automated (this PR)
+### Automated
 
 ```bash
 cd /path/to/rrcentral
@@ -171,29 +170,27 @@ deno test --allow-env --allow-read --allow-net \
   supabase/tests/functions/public_functions_test.ts
 ```
 
-Covers: no service role, no mutations, CTRM/HR tables not queried, filter rules, auth refusals, GET-only, briefing exclusions, GP hidden for sales.
-
 ### After Alfred deploys (manual)
 
-1. Create the Shortcuts AI connector key.
-2. `curl` health (no auth) → `ok: true`.
-3. `curl` `/briefing` with key → JSON briefing; confirm no `ctrm_next` deal lists.
-4. `curl` `/customers?q=…` with a known RR client.
-5. Revoke the key → `/briefing` returns `401`.
-6. Wire one Get Contents of URL action in Shortcuts and run on device.
+1. Apply confirmation migration; deploy `apple-shortcuts`.
+2. Mint read (+ optional write) keys.
+3. `curl` health → `confirmation_required: true`.
+4. Smoke GET `/briefing`.
+5. Propose `create_lead` → confirm false → nothing created; confirm true → lead exists.
+6. Propose irreversible action without write-key departments → `403`.
+7. **No production deploy without Alfred’s OK.**
 
 ### What this environment could not test
 
-- Live Supabase production data / real Alfred key (no production deploy; no key minted).
-- Actual iOS Shortcuts / Siri utterance on a physical iPhone.
-- Apple Intelligence phrasing quality on device.
+- Live production data / real Alfred keys.
+- Physical iPhone Siri confirmation UX.
 
 ---
 
-## 7. Security notes (short)
+## 8. Security notes
 
-- Read-only: POST/PATCH/DELETE → `405`.
-- No service-role client; member JWT + RLS + MCP restrictive policies.
-- Excludes CTRM Next pipelines and WorshipHub / `ctrm_prospect` accounts by default.
-- Prefer a dedicated key, not the Grok Bot sales key (MCP write tools share the same key space on `highmast-mcp`).
-- Production deploy and key creation require Alfred’s explicit approval.
+- Writes never run on a single POST; confirmation JWT is keyed to the issuing `keyId`, TTL 3 minutes, one-shot via `shortcuts_confirmations`.
+- No service-role client; member JWT + RLS + MCP restrictive policies; commercial docs go through `rr_mcp_*` RPCs.
+- Excludes CTRM Next / WorshipHub; no auto email/WhatsApp.
+- Prefer separate read vs write keys.
+- Production deploy, migration apply, and key creation require Alfred’s explicit approval.
