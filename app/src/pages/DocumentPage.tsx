@@ -78,7 +78,7 @@ import {
 } from '../lib/deliveryNotes'
 import { canGenerateInvoiceReceipt } from '../lib/invoiceReceipt'
 import { documentPdfFilename, type DocumentPdfKind } from '../lib/documentPdfFilename'
-import { effectiveMoq, shouldPrintMoq } from '../lib/moqDisplay'
+import { effectiveMoq, resolveMoqAwareScopeNotes, shouldPrintMoq } from '../lib/moqDisplay'
 import { hydrateContacts, primaryContact } from '../lib/contacts'
 import { billToLines, findClientByCompany, missingBillToFields, resolveBillToParty } from '../lib/clientLookup'
 import { isZohoMailEnabled } from '../lib/zoho'
@@ -1316,46 +1316,53 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         </div>
       )}
 
-      {(doc.notes ||
-        (!isDeliveryNote && quoteFormat.defaultScopeNotes) ||
-        (!isDeliveryNote && !isWandersQuote && settings.quoteTerms) ||
-        (isWandersQuote && wandersTermsBlock)) && (
-        <div style={{ marginTop: 14, fontSize: 12.5, lineHeight: 1.45, color: '#333' }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: 13, color: '#c1121f' }}>
-            <Bi en={quoteFormat.sectionHeadings.terms} />
-          </h3>
-          {(() => {
-            const blocks = (
-              isDeliveryNote
-                ? [doc.notes]
-                : isWandersQuote
-                  ? [doc.notes, wandersTermsBlock]
-                  : [doc.notes, quoteFormat.defaultScopeNotes || settings.quoteTerms]
-            )
-              .map((part) =>
-                String(part || '')
-                  .replace(/\n{2,}/g, '\n')
-                  .trim(),
-              )
-              .filter(Boolean)
-            return (
-              <div>
-                {blocks.map((block, i) => (
-                  <p
-                    key={`note-block-${i}`}
-                    style={{
-                      margin: i === 0 ? 0 : '4px 0 0',
-                      whiteSpace: 'pre-wrap',
-                    }}
-                  >
-                    {block}
-                  </p>
-                ))}
-              </div>
-            )
-          })()}
-        </div>
-      )}
+      {(() => {
+        const scopeNotes = isDeliveryNote
+          ? ''
+          : isWandersQuote
+            ? ''
+            : resolveMoqAwareScopeNotes({
+                showMoq: quoteFormat.showMoq,
+                moq: 'moq' in doc ? doc.moq : '',
+                moqFallback: settings.moqDefault,
+                defaultScopeNotes: quoteFormat.defaultScopeNotes,
+                quoteTerms: settings.quoteTerms,
+              })
+        const blocks = (
+          isDeliveryNote
+            ? [doc.notes]
+            : isWandersQuote
+              ? [doc.notes, wandersTermsBlock]
+              : [doc.notes, scopeNotes]
+        )
+          .map((part) =>
+            String(part || '')
+              .replace(/\n{2,}/g, '\n')
+              .trim(),
+          )
+          .filter(Boolean)
+        if (!blocks.length) return null
+        return (
+          <div style={{ marginTop: 14, fontSize: 12.5, lineHeight: 1.45, color: '#333' }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 13, color: '#c1121f' }}>
+              <Bi en={quoteFormat.sectionHeadings.terms} />
+            </h3>
+            <div>
+              {blocks.map((block, i) => (
+                <p
+                  key={`note-block-${i}`}
+                  style={{
+                    margin: i === 0 ? 0 : '4px 0 0',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {block}
+                </p>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       {docType === 'quote' ? (
         <p style={{ marginTop: 12, fontSize: 13 }}>

@@ -272,10 +272,12 @@
           <? if (docType === 'quote') { ?>
             <p style="font-style:italic;margin:10px 0 0"><?= settings.quoteTerms ?></p>
             <p style="font-style:italic;margin:6px 0 0">Delivery: <?= doc.deliveryTerms || settings.deliveryTerms ?></p>
+            <? if (doc.moq && Number(doc.moq) !== 0) { ?>
             <p style="font-weight:700;margin:8px 0 0">
-              <? if (doc.moq) { ?>MOQ: <?= doc.moq ?> pcs per item. <? } ?>
+              MOQ: <?= doc.moq ?> pcs per item.
               <?= settings.moqTerms ?>
             </p>
+            <? } ?>
           <? } ?>
         </div>
 
