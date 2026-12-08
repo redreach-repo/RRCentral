@@ -52,6 +52,7 @@ on:
           - mail-inbox
           - outreach-unsubscribe
           - highmast-mcp
+          - apple-shortcuts
           - hm-ai-propose
           - other
       other_function:
