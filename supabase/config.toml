@@ -15,6 +15,11 @@ verify_jwt = false
 [functions.highmast-mcp]
 verify_jwt = false
 
+# Apple Shortcuts / Siri Business Assistant (read-only REST). Same hashed
+# hmk_… AI connector keys as highmast-mcp; GET only; never service role.
+[functions.apple-shortcuts]
+verify_jwt = false
+
 [functions.google-drive]
 verify_jwt = false
 
