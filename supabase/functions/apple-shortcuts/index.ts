@@ -13,6 +13,7 @@ import { withErrorLog } from "../_shared/functionHealth.ts"
 import { withSecurityHeaders } from "../_shared/securityHeaders.ts"
 import { memberClient, resolveKey, type McpKey } from "../highmast-mcp/auth.ts"
 import { confirmAction, listActions, proposeAction, type ActionContext } from "./actions.ts"
+import { customerBilling, listProducts, searchDocuments } from "./catalog.ts"
 import {
   briefing,
   customers,
@@ -23,6 +24,7 @@ import {
   withAudit,
   type ShortcutsContext,
 } from "./data.ts"
+import { getDocumentPdf, getPaymentReceiptInfo } from "./pdfs.ts"
 
 const CORS = withSecurityHeaders({
   "Access-Control-Allow-Origin": "*",
@@ -108,24 +110,52 @@ export async function handler(req: Request): Promise<Response> {
       routes: [
         "GET /briefing",
         "GET /customers?q=…|&id=…",
+        "GET /customers/billing?id=…|&q=…",
         "GET /payments?overdue_only=true",
         "GET /quotations?pending_only=true",
         "GET /follow-ups?days_ahead=7",
         "GET /performance?year=2026",
+        "GET /documents?type=&q=&reference=&from=&to=",
+        "GET /products?q=&division_code=",
+        "GET /pdf/quote?quote_id=|quote_number=",
+        "GET /pdf/invoice?invoice_id=|invoice_number=",
+        "GET /pdf/delivery-note?delivery_note_id=|delivery_note_number=",
+        "GET /pdf/receipt?invoice_id=",
         "GET /actions",
         "POST /actions/propose",
         "POST /actions/confirm",
       ],
       write_flow:
         "POST /actions/propose → Siri speaks `speak` and asks Alfred → if yes, POST /actions/confirm { confirmation_id, confirm: true }",
+      auth_notes: [
+        "verify_jwt is false on this function; auth is the hashed hmk_ key via rr_mcp_resolve_key (same as highmast-mcp).",
+        "401 unauthorized usually means missing Authorization header, key not shaped hmk_+43 chars, revoked/wrong key, or gateway stripping Bearer.",
+        "Do not send Supabase anon JWT as the Bearer — only the AI connector hmk_ key.",
+      ],
       exclusions: ["ctrm_next", "worship_church", "personal_brand_default", "auto_email", "auto_whatsapp"],
     })
   }
 
   const apiKey = bearerToken(req.headers.get("Authorization"))
-  if (!apiKey || !isMcpKeyShape(apiKey)) {
+  if (!apiKey) {
     return json(
-      { error: "unauthorized", message: "Send Authorization: Bearer <HighMast AI connector key (hmk_…)>" },
+      {
+        error: "unauthorized",
+        message:
+          "Missing Authorization header. In Shortcuts use Get Contents of URL → Headers → Authorization = Bearer hmk_… (AI connector key). Do not use the Supabase anon key.",
+        hint: "health_check",
+      },
+      401,
+      { "WWW-Authenticate": 'Bearer realm="apple-shortcuts"' },
+    )
+  }
+  if (!isMcpKeyShape(apiKey)) {
+    return json(
+      {
+        error: "unauthorized",
+        message:
+          "Authorization Bearer must be a HighMast AI connector key shaped hmk_ + 43 characters. Partner hm_ keys and Supabase JWTs are refused.",
+      },
       401,
       { "WWW-Authenticate": 'Bearer realm="apple-shortcuts"' },
     )
@@ -194,6 +224,63 @@ export async function handler(req: Request): Promise<Response> {
       }
       if (path === "/actions") {
         return json(await withAudit(ctx, "shortcuts.actions", {}, async () => listActions(ctx)))
+      }
+      if (path === "/documents") {
+        return json(
+          await withAudit(ctx, "shortcuts.documents", { type: url.searchParams.get("type"), q: url.searchParams.get("q") }, () =>
+            searchDocuments(ctx, url),
+          ),
+        )
+      }
+      if (path === "/products") {
+        return json(
+          await withAudit(ctx, "shortcuts.products", { q: url.searchParams.get("q") }, () => listProducts(ctx, url)),
+        )
+      }
+      if (path === "/customers/billing" || path === "/billing") {
+        return json(
+          await withAudit(ctx, "shortcuts.billing", { id: url.searchParams.get("id"), q: url.searchParams.get("q") }, () =>
+            customerBilling(ctx, url),
+          ),
+        )
+      }
+      if (path === "/pdf/quote") {
+        return json(
+          await withAudit(ctx, "shortcuts.pdf.quote", { id: url.searchParams.get("quote_id") }, () =>
+            getDocumentPdf(ctx.db, "quote", {
+              id: url.searchParams.get("quote_id"),
+              number: url.searchParams.get("quote_number"),
+            }),
+          ),
+        )
+      }
+      if (path === "/pdf/invoice") {
+        return json(
+          await withAudit(ctx, "shortcuts.pdf.invoice", { id: url.searchParams.get("invoice_id") }, () =>
+            getDocumentPdf(ctx.db, "invoice", {
+              id: url.searchParams.get("invoice_id"),
+              number: url.searchParams.get("invoice_number"),
+            }),
+          ),
+        )
+      }
+      if (path === "/pdf/delivery-note" || path === "/pdf/delivery_note") {
+        return json(
+          await withAudit(ctx, "shortcuts.pdf.delivery_note", { id: url.searchParams.get("delivery_note_id") }, () =>
+            getDocumentPdf(ctx.db, "delivery-note", {
+              id: url.searchParams.get("delivery_note_id"),
+              number: url.searchParams.get("delivery_note_number"),
+            }),
+          ),
+        )
+      }
+      if (path === "/pdf/receipt") {
+        const invoiceId = url.searchParams.get("invoice_id") || ""
+        return json(
+          await withAudit(ctx, "shortcuts.pdf.receipt", { invoice_id: invoiceId }, () =>
+            getPaymentReceiptInfo(ctx.db, invoiceId),
+          ),
+        )
       }
       return json({ error: "not_found", path }, 404)
     }

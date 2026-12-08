@@ -7,7 +7,7 @@ const read = (path: string) => Deno.readTextFile(new URL(path, ROOT))
 const FN = "functions/apple-shortcuts/"
 
 Deno.test("apple-shortcuts never uses the service role and never deletes", async () => {
-  for (const file of ["index.ts", "data.ts", "filters.ts", "actions.ts", "confirm.ts"]) {
+  for (const file of ["index.ts", "data.ts", "filters.ts", "actions.ts", "confirm.ts", "catalog.ts", "pdfs.ts"]) {
     const src = await read(FN + file)
     assertFalse(/SERVICE_ROLE|serviceRoleKey/.test(src), `${file} references service role`)
     assertFalse(/\.delete\(/.test(src), `${file} calls .delete(`)
@@ -32,7 +32,7 @@ Deno.test("writes only go through propose/confirm actions", async () => {
 })
 
 Deno.test("apple-shortcuts never queries CTRM deal tables or HR/secrets", async () => {
-  for (const file of ["index.ts", "data.ts", "actions.ts"]) {
+  for (const file of ["index.ts", "data.ts", "actions.ts", "catalog.ts", "pdfs.ts"]) {
     const src = await read(FN + file)
     for (const table of [
       "ctrm_deals",
