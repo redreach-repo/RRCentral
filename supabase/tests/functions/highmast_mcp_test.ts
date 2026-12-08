@@ -119,7 +119,7 @@ async function fakeFetch(input: Request | URL | string, init?: RequestInit): Pro
     return json([{ id: "44444444-4444-4444-8444-444444444444", company_name: "Acme LLC", pipeline_stage: "Lead", owner: "Sara", updated_at: "2026-11-01T00:00:00Z" }])
   }
   if (url.pathname === "/rest/v1/quotations" && url.searchParams.get("reference_number") === "eq.RR-01-26007") {
-    return json([{ id: "66666666-6666-4666-8666-666666666666", quote_id: "Q-1", reference_number: "RR-01-26007", status: "Sent", updated_at: "2026-11-01T00:00:00Z", deleted_at: null }])
+    return json([{ id: "66666666-6666-4666-8666-666666666666", quote_id: "Q-1", reference_number: "RR-01-26007", client: "Acme LLC", status: "Sent", updated_at: "2026-11-01T00:00:00Z", deleted_at: null }])
   }
   if (url.pathname === "/rest/v1/quotations" && url.searchParams.get("reference_number") === "eq.RR-01-26008") {
     return json([{ id: "77777777-7777-4777-8777-777777777777", quote_id: "Q-2", reference_number: "RR-01-26008", status: "Draft", deleted_at: "2026-11-02T00:00:00Z" }])
@@ -549,7 +549,8 @@ Deno.test({ name: "get_quote_pdf returns a 1 hour signed link to the saved Downl
   }
   const ok = await call({ quote_number: "RR-01-26007" }, 31)
   assertFalse(ok.isError, JSON.stringify(ok.out))
-  assertEquals(ok.out.file_name, "RR-01-26007.pdf")
+  // Download name uses documentPdfFilename (Type - ref | company); storage path stays RR-01-26007.pdf.
+  assertEquals(ok.out.file_name, "Quotation - RR-01-26007 | Acme LLC.pdf")
   assertEquals(ok.out.size_bytes, 48213)
   assertEquals(ok.out.generated_at, "2026-11-05T10:00:00Z")
   assertEquals(ok.out.expires_in_seconds, 3600)
