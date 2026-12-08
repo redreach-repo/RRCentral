@@ -36,7 +36,7 @@ type ActionDef = {
   description: string
   irreversible: boolean
   /** standard = any live Shortcuts key; admin = admin-scope + departments */
-  access: "standard" | "sales" | "finance"
+  access: "standard" | "sales" | "finance" | "operations"
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -113,6 +113,43 @@ export const ACTION_CATALOG: ActionDef[] = [
     irreversible: true,
     access: "finance",
   },
+  {
+    name: "update_quote",
+    title: "Update draft quotation",
+    description: "Edit a Draft quote only (lines/header). Finalized quotes refused.",
+    irreversible: false,
+    access: "sales",
+  },
+  {
+    name: "update_invoice",
+    title: "Update draft invoice",
+    description: "Edit a Draft invoice only. Sent invoices need create_credit_note.",
+    irreversible: false,
+    access: "finance",
+  },
+  {
+    name: "create_credit_note",
+    title: "Create credit note",
+    description:
+      "Issues a credit note immediately (HighMast has no credit-note draft). Irreversible money correction — confirm carefully.",
+    irreversible: true,
+    access: "finance",
+  },
+  {
+    name: "create_delivery_note",
+    title: "Create delivery note draft",
+    description:
+      "Draft DN from a finalized quote (qty only, prices zeroed). Number issued only on finalize_delivery_note.",
+    irreversible: false,
+    access: "operations",
+  },
+  {
+    name: "finalize_delivery_note",
+    title: "Finalize delivery note",
+    description: "Allocate DN-XX-… number and set status Issued. Confirm before numbering.",
+    irreversible: true,
+    access: "operations",
+  },
 ]
 
 function deptOk(ctx: ActionContext, need: ActionDef["access"]): boolean {
@@ -122,6 +159,7 @@ function deptOk(ctx: ActionContext, need: ActionDef["access"]): boolean {
   if (d.includes("admin")) return true
   if (need === "sales") return d.includes("sales") || d.includes("finance")
   if (need === "finance") return d.includes("finance")
+  if (need === "operations") return d.includes("operations") || d.includes("sales")
   return false
 }
 
@@ -388,6 +426,69 @@ async function buildPropose(
       reference: str(params.reference) || null,
       irreversible: true,
     }
+  } else if (action === "update_quote") {
+    const quoteId = str(params.quote_id)
+    if (!quoteId || !UUID_RE.test(quoteId)) {
+      questions.push({ field: "quote_id", ask: "Which draft quote_id should I update?" })
+    }
+    if (params.lines !== undefined) {
+      const linesParsed = parseLines(params.lines)
+      if (!linesParsed.ok) questions.push({ field: "lines", ask: linesParsed.ask })
+      else normalized.lines = linesParsed.lines
+    }
+    summary = `Update DRAFT quote ${quoteId || "?"}`
+    preview = { quote_id: quoteId || null, lines: normalized.lines ?? "(unchanged)", note: "Only Draft quotes can change." }
+  } else if (action === "update_invoice") {
+    const invoiceId = str(params.invoice_id)
+    if (!invoiceId || !UUID_RE.test(invoiceId)) {
+      questions.push({ field: "invoice_id", ask: "Which draft invoice_id should I update?" })
+    }
+    if (params.lines !== undefined) {
+      const linesParsed = parseLines(params.lines)
+      if (!linesParsed.ok) questions.push({ field: "lines", ask: linesParsed.ask })
+      else normalized.lines = linesParsed.lines
+    }
+    summary = `Update DRAFT invoice ${invoiceId || "?"}`
+    preview = { invoice_id: invoiceId || null, lines: normalized.lines ?? "(unchanged)" }
+  } else if (action === "create_credit_note") {
+    const invoiceId = str(params.invoice_id)
+    const amount = num(params.amount)
+    const reason = str(params.reason)
+    if (!invoiceId || !UUID_RE.test(invoiceId)) {
+      questions.push({ field: "invoice_id", ask: "Which sent invoice_id should get a credit note?" })
+    }
+    if (amount == null || amount <= 0) {
+      questions.push({ field: "amount", ask: "Credit amount including VAT?" })
+    }
+    if (reason.length < 3) {
+      questions.push({ field: "reason", ask: "Why is this credit note being issued?" })
+    }
+    summary = `CREATE CREDIT NOTE ${amount ?? "?"} on invoice ${invoiceId || "?"} — issued immediately (no draft in HighMast)`
+    preview = {
+      invoice_id: invoiceId || null,
+      amount,
+      reason: reason || null,
+      architecture_note: "rr_mcp_credit_note creates the credit note in one step; there is no separate draft stage.",
+      irreversible: true,
+    }
+  } else if (action === "create_delivery_note") {
+    const quoteId = str(params.quote_id)
+    if (!quoteId || !UUID_RE.test(quoteId)) {
+      questions.push({ field: "quote_id", ask: "Which finalized quote_id should I copy into a delivery note draft?" })
+    }
+    summary = `Create DRAFT delivery note from quote ${quoteId || "?"} (qty only; number later)`
+    preview = {
+      quote_id: quoteId || null,
+      ship_to: str(params.ship_to) || null,
+      note: "Draft status, empty DN number until finalize_delivery_note. Prices are always zero on delivery notes.",
+    }
+  } else if (action === "finalize_delivery_note") {
+    const dnId = str(params.delivery_note_id)
+    if (!dnId || !UUID_RE.test(dnId)) {
+      questions.push({ field: "delivery_note_id", ask: "Which delivery_note_id should I finalize (issue DN number)?" })
+    }
+    summary = `FINALIZE delivery note ${dnId || "?"} — allocates DN number and sets Issued`
+    preview = { delivery_note_id: dnId || null, irreversible: true }
   } else {
     return { error: "unknown_action", message: `Unhandled action "${action}".`, status: 404 }
   }
@@ -841,6 +942,233 @@ async function executeAction(ctx: ActionContext, action: string, params: Record<
       ...(res as Row),
       highmast_url: highmastUrl(`/invoices`),
       note: "Payment recorded. Use HighMast reverse_payment only if this was a mistake.",
+    }
+  }
+
+  if (action === "update_quote") {
+    const h: Row = {}
+    for (const k of [
+      "client",
+      "account_id",
+      "currency",
+      "notes",
+      "payment_terms",
+      "delivery_terms",
+      "valid_until",
+      "contact_name",
+      "contact_email",
+      "contact_phone",
+      "division_code",
+    ]) {
+      if (params[k] !== undefined) h[k] = params[k]
+    }
+    if (h.division_code) h.vertical = divisionVertical(String(h.division_code))
+    const res = await rpc(
+      ctx.db,
+      "rr_mcp_quote_save",
+      {
+        p_id: str(params.quote_id),
+        p_header: h,
+        p_lines: params.lines ?? null,
+        p_vat_rate: vatRate(params.vat_percent),
+        p_args: { source: "apple-shortcuts" },
+      },
+      "update the quote",
+    )
+    const q = (res.quote || {}) as Row
+    return { updated: true, quote_id: q.id, status: q.status, totals: res.totals, highmast_url: highmastUrl(`/quotations`) }
+  }
+
+  if (action === "update_invoice") {
+    const h: Row = {}
+    for (const k of ["client", "account_id", "currency", "notes", "payment_terms", "division_code"]) {
+      if (params[k] !== undefined) h[k] = params[k]
+    }
+    if (h.division_code) h.vertical = divisionVertical(String(h.division_code))
+    const res = await rpc(
+      ctx.db,
+      "rr_mcp_invoice_save",
+      {
+        p_id: str(params.invoice_id),
+        p_header: h,
+        p_lines: params.lines ?? null,
+        p_vat_rate: vatRate(params.vat_percent),
+        p_finalize: false,
+        p_args: { source: "apple-shortcuts" },
+      },
+      "update the invoice",
+    )
+    const inv = (res.invoice || {}) as Row
+    return {
+      updated: true,
+      invoice_id: inv.id,
+      invoice_number: inv.reference_number,
+      status: inv.status,
+      totals: res.totals,
+      highmast_url: highmastUrl(`/invoices`),
+    }
+  }
+
+  if (action === "create_credit_note") {
+    const res = await rpc(
+      ctx.db,
+      "rr_mcp_credit_note",
+      {
+        p_invoice_id: str(params.invoice_id),
+        p_amount: num(params.amount),
+        p_reason: str(params.reason),
+        p_args: { source: "apple-shortcuts" },
+      },
+      "create the credit note",
+    )
+    return { ...(res as Row), highmast_url: highmastUrl(`/invoices`), note: "Credit note issued immediately — no draft stage in HighMast." }
+  }
+
+  if (action === "create_delivery_note") {
+    const quoteId = str(params.quote_id)
+    const qRes = await ctx.db.from("quotations").select("*").eq("id", quoteId).maybeSingle()
+    if (qRes.error) throw new Error(qRes.error.message)
+    const quote = qRes.data as Row | null
+    if (!quote) throw new Error("No quotation with that id is visible to this key.")
+    const status = str(quote.status).toLowerCase()
+    const ref = str(quote.reference_number)
+    if (!ref || status === "draft" || status === "superseded") {
+      throw new Error("Finalize the quotation before creating a delivery note.")
+    }
+    // Prefer quote_id lines, then reference
+    let lines: Row[] = []
+    for (const key of [str(quote.quote_id), ref, quoteId]) {
+      if (!key) continue
+      const lr = await ctx.db.from("line_items").select("*").eq("doc_type", "Quote").eq("reference", key).order("line_no")
+      if (!lr.error && lr.data?.length) {
+        lines = lr.data as Row[]
+        break
+      }
+    }
+    if (!lines.length && str(quote.description)) {
+      lines = [{ description: str(quote.description), quantity: 1, qty: 1, unit_price: 0 }]
+    }
+    if (!lines.length) throw new Error("This quotation has no line items to copy onto a delivery note.")
+
+    const today = isoDay(ctx.now())
+    const stamp = ctx.now().toISOString()
+    const id = crypto.randomUUID()
+    let shipTo = str(params.ship_to)
+    if (!shipTo && str(quote.client)) {
+      const cl = await ctx.db.from("clients").select("address").ilike("company_name", str(quote.client)).limit(1)
+      shipTo = str(((cl.data as Row[]) || [])[0]?.address)
+    }
+    const ins = await ctx.db
+      .from("delivery_notes")
+      .insert({
+        id,
+        client: quote.client,
+        vertical: quote.vertical || divisionVertical(str(quote.division_code) || "01"),
+        division_code: str(quote.division_code) || "01",
+        reference_number: "",
+        date: today,
+        delivery_date: today,
+        description: quote.description || "",
+        quote_ref: ref,
+        quote_id: quote.quote_id || null,
+        status: "Draft",
+        delivery_terms: quote.delivery_terms || "",
+        ship_to: shipTo,
+        notes: quote.notes || "",
+        created_by: ctx.memberEmail,
+        updated_by: ctx.memberEmail,
+        created_at: stamp,
+        updated_at: stamp,
+      })
+      .select("*")
+      .single()
+    if (ins.error) throw new Error(ins.error.message)
+
+    // Lines use a temporary draft reference until finalize assigns DN-…
+    const draftRef = `DN-DRAFT-${id.slice(0, 8)}`
+    const lineRows = lines.map((l, i) => ({
+      doc_type: "DeliveryNote",
+      reference: draftRef,
+      line_no: i + 1,
+      description: str(l.description),
+      qty: num(l.quantity) ?? num(l.qty) ?? 1,
+      unit_price: 0,
+      unit_cost: 0,
+    }))
+    // Store draft ref on the note description tag for finalize to find lines
+    await ctx.db.from("delivery_notes").update({ notes: `${str(quote.notes)}\n[shortcuts_line_ref=${draftRef}]`.trim() }).eq("id", id)
+    const li = await ctx.db.from("line_items").insert(lineRows)
+    if (li.error) throw new Error(li.error.message)
+
+    return {
+      created: true,
+      delivery_note_id: id,
+      status: "Draft",
+      quote_ref: ref,
+      line_count: lineRows.length,
+      line_draft_ref: draftRef,
+      highmast_url: highmastUrl(`/delivery-notes`),
+      next: "Review the draft in HighMast or propose finalize_delivery_note to allocate a DN number.",
+    }
+  }
+
+  if (action === "finalize_delivery_note") {
+    const dnId = str(params.delivery_note_id)
+    const dnRes = await ctx.db.from("delivery_notes").select("*").eq("id", dnId).maybeSingle()
+    if (dnRes.error) throw new Error(dnRes.error.message)
+    const dn = dnRes.data as Row | null
+    if (!dn) throw new Error("No delivery note with that id is visible to this key.")
+    let reference = str(dn.reference_number)
+    const notes = str(dn.notes)
+    const m = notes.match(/\[shortcuts_line_ref=([^\]]+)\]/)
+    const draftRef = m?.[1] || ""
+
+    if (!reference) {
+      const alloc = await ctx.db.rpc("rr_allocate_reference", {
+        p_doc_type: "delivery_note",
+        p_division_code: (str(dn.division_code) || "01").padStart(2, "0"),
+        p_prefix: "DN",
+      })
+      if (!alloc.error && alloc.data != null && String(alloc.data).trim()) {
+        reference = String(alloc.data).trim()
+      } else {
+        // Fallback mirrors app numbering.ts client path
+        const year = String(ctx.now().getUTCFullYear()).slice(2)
+        const div = (str(dn.division_code) || "01").padStart(2, "0")
+        const refs = await ctx.db.from("delivery_notes").select("reference_number").limit(5000)
+        let n = 1
+        for (const r of (refs.data as { reference_number: string }[]) || []) {
+          const mm = String(r.reference_number || "").match(new RegExp(`^DN-${div}-${year}(\\d+)$`, "i"))
+          if (mm) n = Math.max(n, Number(mm[1]) + 1)
+        }
+        reference = `DN-${div}-${year}${String(n).padStart(3, "0")}`
+      }
+
+      if (draftRef) {
+        await ctx.db.from("line_items").update({ reference }).eq("doc_type", "DeliveryNote").eq("reference", draftRef)
+      }
+    }
+
+    const upd = await ctx.db
+      .from("delivery_notes")
+      .update({
+        reference_number: reference,
+        status: "Issued",
+        updated_by: ctx.memberEmail,
+        updated_at: ctx.now().toISOString(),
+        notes: notes.replace(/\n?\[shortcuts_line_ref=[^\]]+\]/, "").trim(),
+      })
+      .eq("id", dnId)
+      .select("*")
+      .single()
+    if (upd.error) throw new Error(upd.error.message)
+    return {
+      finalized: true,
+      delivery_note_id: dnId,
+      delivery_note_number: reference,
+      status: "Issued",
+      highmast_url: highmastUrl(`/delivery-notes`),
+      next: "Open in HighMast and Download PDF once if you need a Shortcuts PDF link.",
     }
   }
 
