@@ -13,6 +13,8 @@ export type PendingAction = {
   keyId: string
   summary: string
   irreversible: boolean
+  /** Proposed in test mode: must be confirmed in test mode (sandbox only). */
+  test_mode?: boolean
 }
 
 export type ConfirmClaims = PendingAction & {
@@ -70,6 +72,7 @@ export async function issueConfirmation(
       keyId: pending.keyId,
       summary: pending.summary,
       irreversible: pending.irreversible,
+      test_mode: !!pending.test_mode,
     },
     secret,
   )

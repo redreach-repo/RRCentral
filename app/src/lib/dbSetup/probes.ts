@@ -190,4 +190,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261352090000_doc_deletion_log', label: 'invoice/quote deletion reason and log', table: 'deletion_log' },
   { migration: '20261353090000_expense_hr_disbursement', label: 'Expenses: staff disbursement linked to HR people', table: 'expenses', column: 'hr_employee_id' },
   { migration: '20261354090000_shortcuts_confirmations', label: 'Apple Shortcuts: one-shot write confirmation receipts', table: 'shortcuts_confirmations', column: 'confirmation_id' },
+  { migration: '20261355090000_shortcuts_quote_api', label: 'Apple Shortcuts: customer lookup, test mode keys and sandbox', table: 'mcp_keys', column: 'test_mode' },
 ]

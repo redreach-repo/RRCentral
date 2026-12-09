@@ -23,6 +23,7 @@ import {
   mcpAdminKeysReady,
   mcpServerUrl,
   revokeMcpKey,
+  setMcpKeyTestMode,
   type McpKeyRow,
   type McpMember,
 } from '../../../lib/mcpKeys'
@@ -60,6 +61,7 @@ export default function AiConnectorPage() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const serverUrl = mcpServerUrl()
+  const testModeReady = !!keys?.some((k) => typeof k.test_mode === 'boolean')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -130,6 +132,24 @@ export default function AiConnectorPage() {
       await load()
     } catch (err) {
       showToast(errorMessage(err, 'Could not create the key'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onTestMode(row: McpKeyRow) {
+    setBusy(true)
+    try {
+      await setMcpKeyTestMode(row.id, !row.test_mode)
+      showToast(
+        row.test_mode
+          ? `"${row.name}" is live again: Shortcuts writes go to real records.`
+          : `"${row.name}" is in test mode: Shortcuts customers and quotes go to the test sandbox only.`,
+        'success',
+      )
+      await load()
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not change test mode'), 'error')
     } finally {
       setBusy(false)
     }
@@ -312,6 +332,7 @@ export default function AiConnectorPage() {
                       <th>Created</th>
                       <th>Last used</th>
                       <th>Status</th>
+                      {testModeReady && <th title="Apple Shortcuts test mode">Test mode</th>}
                       <th />
                     </tr>
                   </thead>
@@ -334,6 +355,22 @@ export default function AiConnectorPage() {
                         <td style={{ color: k.revoked_at ? colors.danger : colors.success }}>
                           {k.revoked_at ? `Revoked ${when(k.revoked_at)}` : 'Active'}
                         </td>
+                        {testModeReady && (
+                          <td>
+                            {!k.revoked_at && (
+                              <button
+                                type="button"
+                                style={buttonSecondaryStyle}
+                                disabled={busy}
+                                aria-pressed={!!k.test_mode}
+                                title="In test mode the Shortcut's customers and quotes go to a sandbox, never to live records."
+                                onClick={() => void onTestMode(k)}
+                              >
+                                {k.test_mode ? 'Test: on' : 'Test: off'}
+                              </button>
+                            )}
+                          </td>
+                        )}
                         <td>
                           {!k.revoked_at && (
                             <button type="button" style={buttonSecondaryStyle} disabled={busy} onClick={() => void onRevoke(k)}>

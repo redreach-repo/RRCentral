@@ -24,12 +24,24 @@ import {
   withAudit,
   type ShortcutsContext,
 } from "./data.ts"
-import { getDocumentPdf, getPaymentReceiptInfo } from "./pdfs.ts"
+import { getDocumentPdf, getPaymentReceiptInfo, isPdfFile, type PdfRender } from "./pdfs.ts"
+import { customerLookupResponse, sandboxQuote } from "./quoteActions.ts"
+import { emailKey, phoneKey, scrubCost, testHeaderOn } from "./quoteApi.ts"
+import { buildSandboxPdf, bytesToBase64 } from "./sandboxPdf.ts"
+import { httpRenderer } from "../highmast-mcp/tools_pdf.ts"
+import type { ToolContext } from "../highmast-mcp/tools.ts"
+import { publicApiKey } from "../_shared/supabaseKeys.ts"
+
+// Fresh quote PDFs on demand, same Vercel renderer as the AI connector (RENDER_PDF_URL).
+const RENDER_PDF_URL = (Deno.env.get("RENDER_PDF_URL") || "").trim()
+const mcpRenderer = /^https:\/\//.test(RENDER_PDF_URL)
+  ? httpRenderer(RENDER_PDF_URL, { jwtSecret: Deno.env.get("MCP_JWT_SECRET") || "", anonKey: publicApiKey() || "" })
+  : null
 
 const CORS = withSecurityHeaders({
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, content-type, accept, apikey, x-client-info, idempotency-key",
+    "authorization, content-type, accept, apikey, x-client-info, idempotency-key, x-shortcuts-test",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 })
 
@@ -43,7 +55,8 @@ function isMcpKeyShape(key: string): boolean {
 }
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
+  // Cost price never leaves HighMast through Shortcuts.
+  return new Response(JSON.stringify(scrubCost(body)), {
     status,
     headers: {
       ...CORS,
@@ -68,8 +81,33 @@ function jwtSecret(): string {
   return Deno.env.get("MCP_JWT_SECRET") || ""
 }
 
-function ctxFor(key: McpKey, db: Awaited<ReturnType<typeof memberClient>>): ShortcutsContext & ActionContext {
+function pdfResponse(file: Uint8Array, name: string, testMode: boolean): Response {
+  return new Response(new Uint8Array(file), {
+    status: 200,
+    headers: {
+      ...CORS,
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="${name.replace(/["\\\r\n]/g, "")}"`,
+      "Cache-Control": "no-store",
+      "X-Shortcuts-Test-Mode": testMode ? "true" : "false",
+    },
+  })
+}
+
+/** Test key (mcp_keys.test_mode) or the X-Shortcuts-Test header. A test key can never switch it off. */
+async function detectTestMode(req: Request, db: Awaited<ReturnType<typeof memberClient>>): Promise<boolean> {
+  if (testHeaderOn(req.headers.get("X-Shortcuts-Test"))) return true
+  try {
+    const res = await db.rpc("rr_shortcuts_test_mode")
+    return !res.error && res.data === true
+  } catch {
+    return false
+  }
+}
+
+function ctxFor(key: McpKey, db: Awaited<ReturnType<typeof memberClient>>, testMode = false): ShortcutsContext & ActionContext {
   return {
+    testMode,
     db,
     role: key.role,
     scope: key.scope,
@@ -118,6 +156,11 @@ export async function handler(req: Request): Promise<Response> {
         "GET /documents?type=&q=&reference=&from=&to=",
         "GET /products?q=&division_code=",
         "GET /pdf/quote?quote_id=|quote_number=",
+        "GET /customers/lookup?email=…&phone=…",
+        "POST /customers/propose { name, company, phone, email }",
+        "POST /quotations/propose { customer_id, item_description, quantity, unit_rate, vat_excluded }",
+        "POST /confirm { confirmation_id }",
+        "GET /quotations/{quotation_id}/pdf?format=pdf",
         "GET /pdf/invoice?invoice_id=|invoice_number=",
         "GET /pdf/delivery-note?delivery_note_id=|delivery_note_number=",
         "GET /pdf/receipt?invoice_id=",
@@ -133,6 +176,8 @@ export async function handler(req: Request): Promise<Response> {
         "Do not send Supabase anon JWT as the Bearer — only the AI connector hmk_ key.",
       ],
       exclusions: ["ctrm_next", "worship_church", "personal_brand_default", "auto_email", "auto_whatsapp"],
+      test_mode: "Send header X-Shortcuts-Test: true, or use a key marked Test mode. Writes then go to the Shortcuts sandbox only.",
+      cost_price: "Never sent or returned. Cost fields in a request are dropped.",
     })
   }
 
@@ -180,7 +225,34 @@ export async function handler(req: Request): Promise<Response> {
   }
 
   const db = await memberClient(who.key)
-  const ctx = ctxFor(who.key, db)
+  const testMode = await detectTestMode(req, db)
+  const ctx = ctxFor(who.key, db, testMode)
+  const modeHeader = { "X-Shortcuts-Test-Mode": testMode ? "true" : "false" }
+  const render: PdfRender | null = mcpRenderer && !testMode
+    ? (kind, id) => mcpRenderer(kind, id, { key: who.key } as unknown as ToolContext)
+    : null
+
+  /** Quote PDF by id: test quotes get the sandbox PDF; live quotes the HighMast PDF (fresh when the renderer is set). */
+  async function quotePdf(id: string, number: string, wantFile: boolean): Promise<Response> {
+    const test = id ? await sandboxQuote(ctx, id) : null
+    if (test) {
+      const bytes = buildSandboxPdf(test)
+      const name = `TEST ${String((test.data as Record<string, unknown>).quote_number)}.pdf`
+      if (wantFile) return pdfResponse(bytes, name, true)
+      return json({
+        quotation_id: id,
+        test_mode: true,
+        file_name: name,
+        pdf_base64: bytesToBase64(bytes),
+        note: "TEST quotation PDF. Not stored anywhere. Use ?format=pdf to get the file itself.",
+      }, 200, modeHeader)
+    }
+    const out = await withAudit(ctx, "shortcuts.pdf.quote", { id, file: wantFile }, () =>
+      getDocumentPdf(ctx.db, "quote", { id, number }, { render, wantFile }),
+    )
+    if (isPdfFile(out)) return pdfResponse(out.file, out.file_name, testMode)
+    return json({ ...out, quotation_id: out.quote_id, test_mode: testMode }, 200, modeHeader)
+  }
 
   try {
     if (req.method === "GET") {
@@ -244,15 +316,20 @@ export async function handler(req: Request): Promise<Response> {
           ),
         )
       }
-      if (path === "/pdf/quote") {
-        return json(
-          await withAudit(ctx, "shortcuts.pdf.quote", { id: url.searchParams.get("quote_id") }, () =>
-            getDocumentPdf(ctx.db, "quote", {
-              id: url.searchParams.get("quote_id"),
-              number: url.searchParams.get("quote_number"),
-            }),
-          ),
+      if (path === "/customers/lookup") {
+        if (!emailKey(url.searchParams.get("email")) && !phoneKey(url.searchParams.get("phone"))) {
+          return json({ error: "missing_lookup", message: "Send email= or phone= (at least 7 digits)." }, 400, modeHeader)
+        }
+        const out = await withAudit(ctx, "shortcuts.customer_lookup", { test_mode: testMode }, () =>
+          customerLookupResponse(ctx, url),
         )
+        return json(out, 200, modeHeader)
+      }
+      const quotePdfPath = path.match(/^\/quotations\/([0-9a-fA-F-]{36})\/pdf$/)
+      if (path === "/pdf/quote" || quotePdfPath) {
+        const id = quotePdfPath ? quotePdfPath[1] : String(url.searchParams.get("quote_id") || url.searchParams.get("quotation_id") || "")
+        const wantFile = ["pdf", "file"].includes(String(url.searchParams.get("format") || "").toLowerCase())
+        return await quotePdf(id.trim(), String(url.searchParams.get("quote_number") || "").trim(), wantFile)
       }
       if (path === "/pdf/invoice") {
         return json(
@@ -286,12 +363,32 @@ export async function handler(req: Request): Promise<Response> {
     }
 
     // POST writes — only propose / confirm
-    if (path === "/actions/propose") {
-      const body = await readJsonBody(req)
-      const out = await withAudit(ctx, "shortcuts.propose", { action: body.action }, () =>
+    const alias: Record<string, string> = { "/customers/propose": "create_customer", "/quotations/propose": "create_quote" }
+    if (alias[path]) {
+      const body = { ...(await readJsonBody(req)), action: alias[path] }
+      const out = await withAudit(ctx, "shortcuts.propose", { action: body.action, test_mode: testMode }, () =>
         proposeAction(ctx, body, jwtSecret()),
       )
-      return json(out.body, out.status)
+      return json(out.body, out.status, modeHeader)
+    }
+    if (path === "/confirm") {
+      const raw = await readJsonBody(req)
+      // Calling /confirm is the yes; send confirm:false to decline.
+      const body: Record<string, unknown> = { ...raw, confirm: raw.confirm === undefined ? true : raw.confirm }
+      const out = await withAudit(
+        ctx,
+        "shortcuts.confirm",
+        { action: "confirm", has_token: !!body.confirmation_id, confirm: body.confirm === true, test_mode: testMode },
+        () => confirmAction(ctx, body, jwtSecret()),
+      )
+      return json(out.body, out.status, modeHeader)
+    }
+    if (path === "/actions/propose") {
+      const body = await readJsonBody(req)
+      const out = await withAudit(ctx, "shortcuts.propose", { action: body.action, test_mode: testMode }, () =>
+        proposeAction(ctx, body, jwtSecret()),
+      )
+      return json(out.body, out.status, modeHeader)
     }
     if (path === "/actions/confirm") {
       const body = await readJsonBody(req)
@@ -301,7 +398,7 @@ export async function handler(req: Request): Promise<Response> {
         { action: "confirm", has_token: !!body.confirmation_id, confirm: body.confirm === true },
         () => confirmAction(ctx, body, jwtSecret()),
       )
-      return json(out.body, out.status)
+      return json(out.body, out.status, modeHeader)
     }
 
     return json(
