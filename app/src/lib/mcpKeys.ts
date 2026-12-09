@@ -30,6 +30,8 @@ export type McpKeyRow = {
   /** Missing before the departments SQL was run. */
   assistant?: McpAssistant | null
   departments?: McpDepartment[]
+  /** Apple Shortcuts test mode: writes go to the Shortcuts sandbox only. Missing before the quote API SQL was run. */
+  test_mode?: boolean
   acts_as_user_id: string
   created_by: string
   created_at: string
@@ -67,7 +69,10 @@ const KEY_COLUMNS = 'id, name, key_prefix, role, acts_as_user_id, created_by, cr
 
 /** Null when the SQL has not been run yet. Works before and after the admin and departments SQL. */
 export async function listMcpKeys(): Promise<McpKeyRow[] | null> {
-  let res = await db.from('mcp_keys').select(`${KEY_COLUMNS}, scope, assistant, departments`).order('created_at', { ascending: false })
+  let res = await db.from('mcp_keys').select(`${KEY_COLUMNS}, scope, assistant, departments, test_mode`).order('created_at', { ascending: false })
+  if (res.error && isUndefinedColumnError(res.error)) {
+    res = await db.from('mcp_keys').select(`${KEY_COLUMNS}, scope, assistant, departments`).order('created_at', { ascending: false })
+  }
   if (res.error && isUndefinedColumnError(res.error)) {
     res = await db.from('mcp_keys').select(`${KEY_COLUMNS}, scope`).order('created_at', { ascending: false })
   }
@@ -138,6 +143,19 @@ export async function createMcpKey(
   const { data, error } = await db.from('mcp_keys').insert(row).select(KEY_COLUMNS).single()
   if (error) throw error
   return { key, row: { ...(data as McpKeyRow), scope, assistant: options.assistant || null, departments: scope === 'admin' ? departments : [] } }
+}
+
+/**
+ * Switch Apple Shortcuts test mode on or off for a key. In test mode the
+ * Shortcut's customers and quotations go to a sandbox, never to live records.
+ */
+export async function setMcpKeyTestMode(id: string, on: boolean): Promise<void> {
+  const { data, error } = await db.from('mcp_keys').update({ test_mode: on }).eq('id', id).is('revoked_at', null).select('id')
+  if (error) {
+    if (isUndefinedColumnError(error)) throw new Error('Run the Shortcuts quote API SQL first (shortcuts-quote-api.sql).')
+    throw error
+  }
+  if (!data?.length) throw new Error('That key is revoked or not visible.')
 }
 
 export async function revokeMcpKey(id: string): Promise<void> {

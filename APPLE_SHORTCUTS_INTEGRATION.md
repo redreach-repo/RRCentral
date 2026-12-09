@@ -45,6 +45,8 @@ Rate limit: 60/min. Audit: `shortcuts.*`.
 | `/performance?year=` | Division revenue (+ GP if permitted) |
 | `/documents?type=&q=&reference=&from=&to=` | Document search |
 | `/products?q=&division_code=` | Product catalogue / list prices |
+| `/customers/lookup?email=&phone=` | Customer by email / phone (normalised) |
+| `/quotations/{id}/pdf?format=pdf` | Quote PDF file (fresh when the renderer is set) |
 | `/pdf/quote` `/pdf/invoice` `/pdf/delivery-note` | 1-hour signed PDFs from `generated-pdfs` |
 | `/pdf/receipt?invoice_id=` | Receipt metadata + HighMast URL (app-rendered; not in bucket) |
 | `/actions` | Write catalog |
@@ -61,6 +63,7 @@ PDFs require a prior HighMast **Download PDF** so a file exists in storage. Neve
 
 | Action | Access | Irreversible |
 |--------|--------|--------------|
+| `create_customer` | sales | no |
 | `create_lead`, `add_timeline_note`, `create_follow_up` | standard | no |
 | `create_quote`, `update_quote` | sales | no |
 | `finalize_quote`, `mark_quote_sent` | sales | yes |
@@ -74,6 +77,27 @@ PDFs require a prior HighMast **Download PDF** so a file exists in storage. Neve
 **Delivery notes:** Draft from finalized quote (qty only); finalize allocates `DN-…` via `rr_allocate_reference`.
 
 **Lines:** `{ "description", "quantity", "unit_price", "discount_percent?" }`.
+
+---
+
+## 4b. Quote shortcut (customer → quote → PDF), added 2026-12-09
+
+Simple routes for the "make a quote from my phone" Shortcut. Same auth, same propose → confirm rule.
+
+| Step | Request | Returns |
+|------|---------|---------|
+| Look up | `GET /customers/lookup?email=…&phone=…` | `found`, `customer` (`customer_id`), `matches[]` |
+| Propose customer | `POST /customers/propose {name, company, phone, email}` | existing customer (no `confirmation_id`) **or** `confirmation_id` + `preview` |
+| Propose quote | `POST /quotations/propose {customer_id, item_description, quantity, unit_rate, vat_excluded}` | `confirmation_id` + `preview.totals` (subtotal, VAT, total) |
+| Confirm | `POST /confirm {confirmation_id}` (send `confirm:false` to decline) | `quotation_id` or `customer_id` |
+| PDF | `GET /quotations/{quotation_id}/pdf?format=pdf` | the PDF file (without `format`: JSON with a 1 hour `signed_url`) |
+
+- Customer propose looks up email and phone (last 9 digits, so `+971 50…`, `050…`, `00971 50…` match) **before** anything else and returns the existing customer instead of a duplicate. Confirm checks again.
+- `vat_excluded` true (default): unit rate is before VAT, 5% is added. false: the rate already includes VAT and VAT is taken out of it. `vat_percent` overrides 5. `items: [{description, quantity, unit_rate}]` for more than one item. `finalize: true` also issues the RR number on confirm (irreversible).
+- PDF: with `RENDER_PDF_URL` set (the AI connector renderer) the PDF is made fresh, so a brand-new quote has one at once. Draft quotes get a PDF under their `Q-…` draft number.
+- **Cost price** is never sent or returned: any field named like `cost`, `margin`, `markup` is dropped from requests (`ignored_fields` says which) and removed from every response.
+- **Test mode:** header `X-Shortcuts-Test: true`, or a key switched to *Test: on* in Admin → AI connector (a test key cannot switch it off). Only `create_customer` and `create_quote` run; they save to `shortcuts_sandbox_records`, never to clients or quotations. Test quotes get numbers like `TEST-Q-1A2B3C` and a plain PDF stamped TEST. A test proposal cannot be confirmed live (409), and the other way round.
+- SQL: `20261355090000_shortcuts_quote_api.sql` (also needs `20261354090000_shortcuts_confirmations.sql`).
 
 ---
 

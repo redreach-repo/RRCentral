@@ -12,6 +12,8 @@ import {
   verifyConfirmation,
   type PendingAction,
 } from "./confirm.ts"
+import { executeCustomer, executeQuote, proposeCustomer, proposeQuote } from "./quoteActions.ts"
+import { stripCostFields } from "./quoteApi.ts"
 
 export type Row = Record<string, unknown>
 
@@ -25,7 +27,12 @@ export type ActionContext = {
   memberEmail: string
   memberId: string
   now: () => Date
+  /** Test key or X-Shortcuts-Test header: writes go to the Shortcuts sandbox only. */
+  testMode?: boolean
 }
+
+/** The only writes a test-mode request may make (into the sandbox). */
+export const TEST_MODE_ACTIONS = new Set(["create_customer", "create_quote"])
 
 type Question = { field: string; ask: string }
 type LineIn = { description: string; quantity: number; unit_price: number; discount_percent?: number }
@@ -43,6 +50,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const APP_BASE = "https://redreach-repo.github.io/RRCentral"
 
 export const ACTION_CATALOG: ActionDef[] = [
+  {
+    name: "create_customer",
+    title: "Create customer",
+    description:
+      "Add a bill-to customer (name, company, phone, email). Looks up email and phone first and returns the existing customer instead of a duplicate.",
+    irreversible: false,
+    access: "sales",
+  },
   {
     name: "create_lead",
     title: "Create lead",
@@ -67,7 +82,8 @@ export const ACTION_CATALOG: ActionDef[] = [
   {
     name: "create_quote",
     title: "Create draft quotation",
-    description: "Create a Draft quote (no RR number until finalize). Admin sales/finance key.",
+    description:
+      "Create a Draft quote for a customer: item_description, quantity, unit_rate, vat_excluded (or items[]). finalize:true also issues the RR number. Admin sales/finance key.",
     irreversible: false,
     access: "sales",
   },
@@ -251,6 +267,7 @@ type ProposeOk = {
   expires_at: string
   expires_in_seconds: number
   next: string
+  test_mode: boolean
 }
 
 type ProposeInput = {
@@ -262,7 +279,11 @@ type ProposeInput = {
   next: string
 }
 
-export type ProposeResult = ProposeOk | ProposeInput | { error: string; message: string; status: number }
+export type ProposeResult =
+  | ProposeOk
+  | ProposeInput
+  | { existing: Row }
+  | { error: string; message: string; status: number }
 
 export function listActions(ctx: ActionContext): Row {
   return {
@@ -298,13 +319,35 @@ async function buildPropose(
       status: 403,
     }
   }
+  if (ctx.testMode && !TEST_MODE_ACTIONS.has(action)) {
+    return {
+      error: "not_in_test_mode",
+      message: `Test mode only tries create_customer and create_quote. "${action}" is refused so nothing live changes.`,
+      status: 400,
+    }
+  }
 
   const questions: Question[] = []
   let summary = ""
   let preview: Row = {}
-  const normalized: Record<string, unknown> = { ...params }
+  let normalized: Record<string, unknown> = { ...params }
+  let irreversible = def.irreversible
 
-  if (action === "create_lead") {
+  if (action === "create_customer") {
+    const r = await proposeCustomer(ctx, params)
+    if ("existing" in r) return r
+    questions.push(...r.questions)
+    summary = r.summary
+    preview = r.preview
+    normalized = r.normalized
+  } else if (action === "create_quote") {
+    const r = await proposeQuote(ctx, params)
+    questions.push(...r.questions)
+    summary = r.summary
+    preview = r.preview
+    normalized = r.normalized
+    irreversible = r.irreversible
+  } else if (action === "create_lead") {
     const company = str(params.company)
     if (!company) questions.push({ field: "company", ask: "Which company name should I add as a lead?" })
     let pipeline = str(params.pipeline) || "company"
@@ -346,7 +389,7 @@ async function buildPropose(
     }
     summary = `Set follow-up ${date || "?"} on deal ${dealId || "?"} (${nextAction})`
     preview = { deal_id: dealId || null, follow_up_date: date || null, next_action: nextAction }
-  } else if (action === "create_quote" || action === "create_invoice") {
+  } else if (action === "create_invoice") {
     const client = str(params.client)
     const accountId = str(params.account_id)
     if (!client && !accountId) {
@@ -366,10 +409,7 @@ async function buildPropose(
     normalized.division_code = division.padStart(2, "0")
     normalized.currency = str(params.currency) || "AED"
     if (linesParsed.ok) normalized.lines = lines
-    summary =
-      action === "create_quote"
-        ? `Create DRAFT quote for ${client || accountId || "?"} — ${totals ? `${totals.total} ${totals.currency} incl. VAT` : "lines pending"}`
-        : `Create DRAFT invoice for ${client || accountId || "?"} — ${totals ? `${totals.total} ${totals.currency} incl. VAT` : "lines pending"}`
+    summary = `Create DRAFT invoice for ${client || accountId || "?"} — ${totals ? `${totals.total} ${totals.currency} incl. VAT` : "lines pending"}`
     preview = {
       client: client || null,
       account_id: accountId || null,
@@ -529,10 +569,12 @@ async function buildPropose(
     params: normalized,
     keyId: ctx.keyId,
     summary,
-    irreversible: def.irreversible,
+    irreversible,
+    test_mode: !!ctx.testMode,
   }
   const issued = await issueConfirmation(pending, secret)
-  const speak = def.irreversible
+  if (ctx.testMode) summary = `TEST MODE, nothing live changes. ${summary}`
+  const speak = irreversible
     ? `This cannot be undone easily. ${summary}. Do you want me to go ahead?`
     : `${summary}. Shall I proceed?`
 
@@ -540,10 +582,11 @@ async function buildPropose(
     needs_confirmation: true,
     needs_input: false,
     action,
-    irreversible: def.irreversible,
+    irreversible,
     summary,
     speak,
     preview,
+    test_mode: !!ctx.testMode,
     confirmation_id: issued.confirmation_id,
     expires_at: issued.expires_at,
     expires_in_seconds: issued.expires_in_seconds,
@@ -563,6 +606,9 @@ export async function proposeAction(
       body: { error: "missing_action", message: "Body must include action (see GET /actions)." },
     }
   }
+  // Cost price never leaves the Shortcut's approval screen: drop it before anything else.
+  const { clean, dropped } = stripCostFields(body)
+  body = clean
   const params = (body.params && typeof body.params === "object" && !Array.isArray(body.params)
     ? body.params
     : {}) as Record<string, unknown>
@@ -576,7 +622,12 @@ export async function proposeAction(
   if ("error" in result) {
     return { status: result.status, body: { error: result.error, message: result.message } }
   }
-  return { status: 200, body: result }
+  const out: Row = "existing" in result ? result.existing : result
+  if (dropped.length) {
+    out.ignored_fields = dropped
+    out.ignored_note = "Cost fields are never sent to or stored by HighMast. Keep them in the Shortcut only."
+  }
+  return { status: 200, body: out }
 }
 
 async function claimConfirmation(ctx: ActionContext, jti: string, action: string): Promise<Row> {
@@ -614,6 +665,12 @@ async function completeConfirmation(
 }
 
 async function executeAction(ctx: ActionContext, action: string, params: Record<string, unknown>): Promise<Row> {
+  if (action === "create_customer") return executeCustomer(ctx, params)
+  if (action === "create_quote") {
+    return executeQuote(ctx, params, (fn, args, what) => rpc(ctx.db, fn, args, what))
+  }
+  // Belt and braces: nothing else runs in test mode (propose already refuses it).
+  if (ctx.testMode) throw new Error(`"${action}" is not available in test mode.`)
   if (action === "create_lead") {
     const company = str(params.company)
     const pipeline = str(params.pipeline) || "company"
@@ -757,50 +814,6 @@ async function executeAction(ctx: ActionContext, action: string, params: Record<
     if (upd.error) throw new Error(upd.error.message)
     if (!upd.data) throw new Error("No company CRM deal with that id is visible to this key.")
     return { updated: true, deal: upd.data, highmast_url: highmastUrl(`/crm`) }
-  }
-
-  if (action === "create_quote") {
-    const h: Row = {
-      client: str(params.client) || undefined,
-      account_id: str(params.account_id) || undefined,
-      currency: str(params.currency) || "AED",
-      division_code: str(params.division_code) || "01",
-      contact_name: str(params.contact_name) || undefined,
-      contact_email: str(params.contact_email) || undefined,
-      contact_phone: str(params.contact_phone) || undefined,
-      notes: str(params.notes) || undefined,
-      payment_terms: str(params.payment_terms) || undefined,
-      delivery_terms: str(params.delivery_terms) || undefined,
-      valid_until: str(params.valid_until) || undefined,
-    }
-    h.vertical = divisionVertical(String(h.division_code))
-    if (!h.client && h.account_id) {
-      const acc = await ctx.db.from("accounts").select("name").eq("id", String(h.account_id)).maybeSingle()
-      h.client = str((acc.data as Row | null)?.name)
-    }
-    if (!h.client) throw new Error("Give client or account_id.")
-    const res = await rpc(
-      ctx.db,
-      "rr_mcp_quote_save",
-      {
-        p_id: null,
-        p_header: h,
-        p_lines: params.lines,
-        p_vat_rate: vatRate(params.vat_percent),
-        p_args: { source: "apple-shortcuts", ...params },
-      },
-      "create the quote",
-    )
-    const q = (res.quote || res) as Row
-    return {
-      created: true,
-      quote_id: q.id,
-      draft_id: q.quote_id,
-      status: q.status,
-      totals: res.totals,
-      highmast_url: highmastUrl(`/quotations`),
-      next: "Review in HighMast. When ready, propose finalize_quote and confirm again.",
-    }
   }
 
   if (action === "finalize_quote") {
@@ -1201,6 +1214,17 @@ export async function confirmAction(
   }
 
   const { claims } = verified
+  if (!!claims.test_mode !== !!ctx.testMode) {
+    return {
+      status: 409,
+      body: {
+        error: "test_mode_mismatch",
+        message: claims.test_mode
+          ? "This was proposed in test mode. Confirm it in test mode too, or propose again."
+          : "This was proposed for live records. Confirm it without test mode, or propose again in test mode.",
+      },
+    }
+  }
   const fp = await confirmationFingerprint(confirmationId)
   const def = defOf(claims.action)
 
@@ -1239,6 +1263,9 @@ export async function confirmAction(
         action: claims.action,
         irreversible: !!claims.irreversible,
         summary: claims.summary,
+        test_mode: !!claims.test_mode,
+        ...(result.quotation_id ? { quotation_id: result.quotation_id } : {}),
+        ...(result.customer_id ? { customer_id: result.customer_id } : {}),
         confirmation_fingerprint: fp,
         result,
       },

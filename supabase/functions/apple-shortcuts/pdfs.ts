@@ -120,41 +120,81 @@ function fileName(kind: Kind, row: Row, number: string): string {
   )
 }
 
+/** Renders a fresh PDF with HighMast's own Download PDF code (Vercel renderer). */
+export type PdfRender = (kind: Kind, id: string) => Promise<void>
+
+export type PdfOptions = {
+  /** Make a fresh PDF first (RENDER_PDF_URL set and not in test mode). */
+  render?: PdfRender | null
+  /** Return the file itself instead of a signed link. */
+  wantFile?: boolean
+}
+
+export type PdfFile = { file: Uint8Array; file_name: string }
+
 export async function getDocumentPdf(
   db: SupabaseClient,
   kind: Kind,
   opts: { id?: string | null; number?: string | null },
-): Promise<Row> {
+  pdfOpts: PdfOptions = {},
+): Promise<Row | PdfFile> {
   const k = KINDS[kind]
   const row = await findDocument(db, kind, String(opts.id || "").trim(), String(opts.number || "").trim())
   const number =
     kind === "quote"
       ? quotePdfNumber(row as { reference_number?: string; quote_id?: string })
       : String(row.reference_number || "")
-  if (!number || /^Q-/i.test(number) || /DRAFT/i.test(number)) {
+  // Draft quotes have a PDF too (filed under their Q- draft number), like the AI connector.
+  const draft = kind === "quote" && String(row.status || "") === "Draft"
+  if (!number || (!draft && (/^Q-/i.test(number) || /DRAFT/i.test(number)))) {
     throw new Error(`This ${k.label} has no customer-facing number yet — finalize it in HighMast first, then Download PDF once.`)
   }
   const path = generatedPdfPath(kind, number)
   if (!path) throw new Error(`No PDF path for ${k.label} ${number}.`)
+  let rendered = false
+  let renderError = ""
+  if (pdfOpts.render) {
+    try {
+      await pdfOpts.render(kind, String(row.id))
+      rendered = true
+    } catch (e) {
+      renderError = e instanceof Error ? e.message : String(e)
+    }
+  }
   const info = await storedExists(db, path)
   if (!info) {
     throw new Error(
-      `No PDF of ${k.label} ${number} is saved yet. Open it in HighMast and click Download PDF once; after that Shortcuts returns that exact file as a 1-hour signed link.`,
+      renderError
+        ? `${renderError} No earlier copy of ${k.label} ${number} is saved either.`
+        : `No PDF of ${k.label} ${number} is saved yet. Open it in HighMast and click Download PDF once; after that Shortcuts returns that exact file as a 1-hour signed link.`,
     )
   }
   const name = fileName(kind, row, number)
+  if (pdfOpts.wantFile) {
+    // deno-lint-ignore no-explicit-any
+    const { data, error } = await (db as any).storage.from(GENERATED_PDF_BUCKET).download(path)
+    if (error || !data) throw new Error(`Could not read the PDF${error?.message ? `: ${error.message}` : ""}.`)
+    return { file: new Uint8Array(await (data as Blob).arrayBuffer()), file_name: name }
+  }
   return {
     [k.idArg]: row.id,
     [k.numberArg]: number,
     status: row.status ?? null,
+    draft,
     file_name: name,
     signed_url: await signedUrl(db, path, name),
     expires_in_seconds: PDF_LINK_SECONDS,
     size_bytes: info.size_bytes,
     generated_at: info.generated_at,
-    source: "saved by HighMast Download PDF",
+    fresh: rendered,
+    render_error: renderError || null,
+    source: rendered ? "made just now with HighMast Download PDF" : "saved by HighMast Download PDF",
     note: "Private short-lived URL — not a permanent public link.",
   }
+}
+
+export function isPdfFile(v: Row | PdfFile): v is PdfFile {
+  return (v as PdfFile).file instanceof Uint8Array
 }
 
 /** Payment receipts are app-rendered only (not in generated-pdfs). */
