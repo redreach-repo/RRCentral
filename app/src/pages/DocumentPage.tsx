@@ -96,6 +96,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { saveGeneratedPdf, trySaveGeneratedPdf } from '../lib/generatedPdfs'
 import { reportPdfRender } from '../lib/pdfRenderSession'
 import { quotePdfNumber } from '../lib/highmastMcp'
+import { loadPoDeliveryContext, type PoDeliveryContext } from '../lib/deliveryNoteLinksStore'
+import { deliveredBeforeNote, dnPoLineBalances, printedPoSummary } from '../lib/deliveryNotePoLines'
 import {
   applyMessageTemplate,
   DEFAULT_EMAIL_INVOICE_BODY,
@@ -125,6 +127,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   const [quote, setQuote] = useState<Quotation | null>(null)
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [deliveryNote, setDeliveryNote] = useState<DeliveryNote | null>(null)
+  const [dnPo, setDnPo] = useState<PoDeliveryContext | null>(null)
   const [items, setItems] = useState<LineItem[]>([])
   const [client, setClient] = useState<Client | null>(null)
   const [emailContacts, setEmailContacts] = useState<CrmContact[]>([])
@@ -217,6 +220,13 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         setDeliveryNote(note)
         const lines = await loadDeliveryNoteLineItems(note.reference_number)
         setItems(lines)
+        // The client PO it delivers against: PO quantity and what earlier notes delivered (best effort).
+        setDnPo(null)
+        if (note.client_po_id) {
+          void loadPoDeliveryContext(note.client_po_id, note.reference_number)
+            .then(setDnPo)
+            .catch(() => setDnPo(null))
+        }
         await attachClient(note.client)
         const crm = await findCrmByCompany(note.client)
         setCrmRecord(crm)
@@ -419,6 +429,15 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     return formatMoneyAmount(n, docCurrency)
   }
   const goodsQtyLabel = `${deliveryNoteTotalQty(items)} pcs as listed (not an invoice)`
+  const dnPoRows = useMemo(
+    () =>
+      dnPo && deliveryNote
+        ? printedPoSummary(
+            dnPoLineBalances(dnPo.lines, deliveredBeforeNote(dnPo.delivered, deliveryNote.created_at), items),
+          )
+        : [],
+    [dnPo, deliveryNote, items],
+  )
   const wandersLegalReady =
     Boolean(settings.wandersLegalEntityName) &&
     settings.wandersLegalEntityName !== 'TBC' &&
@@ -945,6 +964,12 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
                 {deliveryNote.quote_ref}
               </div>
             ) : null}
+            {isDeliveryNote && dnPo?.po_number ? (
+              <div>
+                <span style={{ color: '#555' }}><Bi en="Client PO" />: </span>
+                {dnPo.po_number}
+              </div>
+            ) : null}
             {isDeliveryNote && deliveryNote?.delivery_date ? (
               <div>
                 <span style={{ color: '#555' }}><Bi en="Delivery" />: </span>
@@ -1140,7 +1165,56 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
             <span>{deliveryNoteTotalQty(items)}</span>
           </div>
         </div>
-      ) : (
+      ) : null}
+      {isDeliveryNote && dnPoRows.length ? (
+        <div style={{ marginTop: 18 }} data-testid="dn-po-summary">
+          <h3
+            style={{
+              margin: '0 0 4px',
+              fontSize: 12,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: '#555',
+            }}
+          >
+            <Bi en={`Against client PO ${dnPo?.po_number || ''}`} />
+          </h3>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+            <thead>
+              <tr>
+                {['Item', 'PO qty', 'Delivered before', 'This delivery', 'Balance on PO'].map((h, i) => (
+                  <th
+                    key={h}
+                    style={{
+                      padding: '6px 8px',
+                      borderBottom: '1px solid #222',
+                      textAlign: i === 0 ? 'left' : 'right',
+                      fontSize: 10.5,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      color: '#555',
+                    }}
+                  >
+                    <Bi en={h} stack />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {dnPoRows.map((b) => (
+                <tr key={b.line.id}>
+                  <td style={{ ...cell, textAlign: 'left' }}>{b.line.description || 'PO line'}</td>
+                  <td style={{ ...cell, textAlign: 'right' }}>{b.ordered}</td>
+                  <td style={{ ...cell, textAlign: 'right' }}>{b.deliveredBefore}</td>
+                  <td style={{ ...cell, textAlign: 'right', fontWeight: 700 }}>{b.thisDelivery}</td>
+                  <td style={{ ...cell, textAlign: 'right' }}>{b.leftAfter}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {isDeliveryNote ? null : (
       <div style={{ width: 280, margin: '18px 0 0 auto', fontSize: 14 }}>
         <div style={totalRow}>
           <span><Bi en="Subtotal" /></span>
