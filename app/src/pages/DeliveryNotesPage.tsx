@@ -517,6 +517,56 @@ export default function DeliveryNotesPage() {
     }
   }
 
+  const notePoOptions = useMemo(
+    () => poOptionsForNote(poOptions, editing?.client || '', editingQuoteId),
+    [poOptions, editing?.client, editingQuoteId],
+  )
+  // Every other open PO, so a PO saved under a slightly different client name can still be linked.
+  const otherPoOptions = useMemo(
+    () => poOptions.filter((p) => p.status !== 'canceled' && !notePoOptions.some((o) => o.id === p.id)),
+    [poOptions, notePoOptions],
+  )
+
+  function renderPoPicker(label: string) {
+    const known = notePoOptions.some((p) => p.id === form.client_po_id) || otherPoOptions.some((p) => p.id === form.client_po_id)
+    return (
+      <div style={fieldStyle}>
+        <label style={labelStyle}>{label}</label>
+        <select
+          style={selectStyle}
+          aria-label="Client PO this delivery is against"
+          value={form.client_po_id}
+          onChange={(e) => setForm((f) => ({ ...f, client_po_id: e.target.value }))}
+        >
+          <option value="">No PO</option>
+          {form.client_po_id && !known ? (
+            <option value={form.client_po_id}>PO {poNumberById.get(form.client_po_id) || 'linked'}</option>
+          ) : null}
+          {notePoOptions.length ? (
+            <optgroup label={editing?.client ? `${editing.client}` : 'This client'}>
+              {notePoOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  PO {p.po_number}
+                  {p.quotation_id && p.quotation_id === editingQuoteId ? ' (this quote)' : ''}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          {otherPoOptions.length ? (
+            <optgroup label="Other client POs">
+              {otherPoOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  PO {p.po_number}
+                  {p.client_name ? ` · ${p.client_name}` : ''}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+        </select>
+      </div>
+    )
+  }
+
   function renderActions(note: DeliveryNote) {
     return (
       <DeliveryNoteRowActions
@@ -766,26 +816,7 @@ export default function DeliveryNotesPage() {
         />
         <div style={editorPanelStyle(editorSection === 'basics')}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 12 }}>
-          <div style={fieldStyle}>
-            <label style={labelStyle}>Client PO</label>
-            <select
-              style={selectStyle}
-              aria-label="Client PO this delivery is against"
-              value={form.client_po_id}
-              onChange={(e) => setForm((f) => ({ ...f, client_po_id: e.target.value }))}
-            >
-              <option value="">No PO</option>
-              {form.client_po_id && !poOptionsForNote(poOptions, editing?.client || '', editingQuoteId).some((p) => p.id === form.client_po_id) ? (
-                <option value={form.client_po_id}>PO {poNumberById.get(form.client_po_id) || 'linked'}</option>
-              ) : null}
-              {poOptionsForNote(poOptions, editing?.client || '', editingQuoteId).map((p) => (
-                <option key={p.id} value={p.id}>
-                  PO {p.po_number}
-                  {p.quotation_id && p.quotation_id === editingQuoteId ? ' (this quote)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+          {renderPoPicker('Client PO')}
           <div style={fieldStyle}>
             <label style={labelStyle}>Invoice</label>
             <select
@@ -879,11 +910,12 @@ export default function DeliveryNotesPage() {
         </div>
 
         <div style={editorPanelStyle(editorSection === 'lines')}>
+        <div style={{ maxWidth: 360 }}>{renderPoPicker('Link client PO (tracks the PO quantity)')}</div>
         <div style={{ margin: '8px 0 6px', fontWeight: 600, fontSize: 13 }}>Quantities on this delivery</div>
         <p style={{ color: colors.muted, fontSize: 12, margin: '0 0 8px' }}>
           {poCtx
             ? `Against client PO ${poCtx.po_number || ''}: set how many go on this delivery. Ordered and already delivered come from the PO and its other delivery notes.`
-            : 'Set how many go on this delivery. Pick the client PO under Basics to see what the PO ordered and what is already delivered.'}
+            : 'Set how many go on this delivery. Link the client PO above to see what the PO ordered and what is already delivered.'}
         </p>
         {poCtx && !poCtx.ready ? (
           <p role="status" style={{ color: colors.warn, fontSize: 12, margin: '0 0 8px' }}>

@@ -13,7 +13,13 @@ import type { PoLineItem } from './clientPoReader'
 export const DELIVERY_NOTE_PO_LINES_SQL = 'delivery-note-po-lines.sql'
 
 /** One delivered quantity from another delivery note against the same PO. */
-export type PoDelivered = { po_line_id: string; qty: number; reference: string }
+export type PoDelivered = {
+  po_line_id: string
+  qty: number
+  reference: string
+  /** When that delivery note was made (to show only earlier deliveries on a printed note). */
+  created_at?: string | null
+}
 
 export type DnPoLineBalance = {
   line: PoLineItem & { id: string }
@@ -140,4 +146,16 @@ export function dnLineFromPoLine(b: Pick<DnPoLineBalance, 'line' | 'leftBefore'>
     qty: take != null ? qty(take) : Math.max(0, b.leftBefore),
     po_line_id: b.line.id,
   }
+}
+
+/** Deliveries made before a given note (for the printed note: "delivered before" never counts later notes). */
+export function deliveredBeforeNote(delivered: PoDelivered[], noteCreatedAt: string | null | undefined): PoDelivered[] {
+  const at = String(noteCreatedAt || '')
+  if (!at) return delivered
+  return delivered.filter((d) => !d.created_at || String(d.created_at) < at)
+}
+
+/** PO lines this delivery note delivers, for the printed note (only lines it takes from). */
+export function printedPoSummary(balances: DnPoLineBalance[]): DnPoLineBalance[] {
+  return balances.filter((b) => b.thisDelivery > 0)
 }

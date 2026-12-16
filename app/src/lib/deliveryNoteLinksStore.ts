@@ -128,13 +128,13 @@ export async function loadPoDeliveryContext(poId: string, excludeReference: stri
   const lines = (Array.isArray(row.line_items) ? row.line_items : []) as PoLineItem[]
   const ctx: PoDeliveryContext = { po_number: String(row.po_number || ''), lines, delivered: [], ready: true }
 
-  type NoteRow = { reference_number: string; status?: string; deleted_at?: string | null }
+  type NoteRow = { reference_number: string; status?: string; deleted_at?: string | null; created_at?: string | null }
   let noteRows: NoteRow[] = []
-  const notes = await db.from('delivery_notes').select('reference_number, status, deleted_at').eq('client_po_id', poId)
+  const notes = await db.from('delivery_notes').select('reference_number, status, deleted_at, created_at').eq('client_po_id', poId)
   if (!notes.error) noteRows = (notes.data || []) as NoteRow[]
   else if (isUndefinedColumnError(notes.error)) {
     // No soft delete column yet: read without it.
-    const plain = await db.from('delivery_notes').select('reference_number, status').eq('client_po_id', poId)
+    const plain = await db.from('delivery_notes').select('reference_number, status, created_at').eq('client_po_id', poId)
     if (plain.error) return ctx
     noteRows = (plain.data || []) as NoteRow[]
   } else {
@@ -144,6 +144,7 @@ export async function loadPoDeliveryContext(poId: string, excludeReference: stri
     .filter((n) => n.reference_number && n.reference_number !== excludeReference && countsAsDelivered(n))
     .map((n) => n.reference_number)
   if (!refs.length) return ctx
+  const createdAt = new Map(noteRows.map((n) => [n.reference_number, n.created_at || null]))
 
   const items = await db
     .from('line_items')
@@ -159,6 +160,7 @@ export async function loadPoDeliveryContext(poId: string, excludeReference: stri
     po_line_id: i.po_line_id,
     qty: Number(i.qty) || 0,
     reference: i.reference,
+    created_at: createdAt.get(i.reference) ?? null,
   }))
   return ctx
 }

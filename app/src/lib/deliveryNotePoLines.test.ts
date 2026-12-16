@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   autoLinkPoLines,
   countsAsDelivered,
+  deliveredBeforeNote,
+  printedPoSummary,
   dnLineFromPoLine,
   dnOverDeliveryWarnings,
   dnPoLineBalances,
@@ -112,5 +114,26 @@ describe('line items carry the PO line', () => {
     expect('po_line_id' in rows[1]).toBe(false)
     const [d] = toDraftItems([{ id: 'l1', description: 'x', qty: 20, unit_price: 0, po_line_id: 'tee' } as LineItem])
     expect(d.po_line_id).toBe('tee')
+  })
+})
+
+describe('printed delivery note against the PO', () => {
+  const delivered = [
+    { po_line_id: 'tee', qty: 20, reference: 'DN-1', created_at: '2026-12-01T10:00:00Z' },
+    { po_line_id: 'tee', qty: 50, reference: 'DN-3', created_at: '2026-12-20T10:00:00Z' },
+  ]
+
+  it('counts only deliveries made before this note', () => {
+    const before = deliveredBeforeNote(delivered, '2026-12-10T10:00:00Z')
+    expect(before.map((d) => d.reference)).toEqual(['DN-1'])
+    expect(deliveredBeforeNote(delivered, null)).toHaveLength(2)
+  })
+
+  it('shows PO qty, delivered before, this delivery (100) and the balance', () => {
+    const rows = printedPoSummary(
+      dnPoLineBalances([tee, cap], deliveredBeforeNote(delivered, '2026-12-10T10:00:00Z'), [{ po_line_id: 'tee', qty: 100 }]),
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ ordered: 412, deliveredBefore: 20, thisDelivery: 100, leftAfter: 292 })
   })
 })
