@@ -453,6 +453,8 @@ export interface LineItem {
   sizes_json?: string | Record<string, number> | null
   /** The nominated person (service contracts) this line bills. */
   personnel_id?: string | null
+  /** Delivery notes: the client PO line this line delivers. */
+  po_line_id?: string | null
   /**
    * Optional compressed product image (data URL or https).
    * Empty / missing = do not show any image on the quotation.

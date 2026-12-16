@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
 import type { ChainStart } from '../lib/documentChain'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { Link2, Paperclip, Plus, Truck } from 'lucide-react'
+import { AlertTriangle, Link2, Paperclip, Plus, Trash2, Truck } from 'lucide-react'
 import DeliveryNoteRowActions from '../components/deliveryNotes/DeliveryNoteRowActions'
 import docsStyles from '../styles/docsList.module.css'
 import { db } from '../lib/db'
@@ -54,11 +54,24 @@ import {
   type DnInvoiceOption,
   type DnPoOption,
 } from '../lib/deliveryNoteLinks'
-import { loadDnInvoiceOptions, loadDnPoOptions } from '../lib/deliveryNoteLinksStore'
+import {
+  loadDnInvoiceOptions,
+  loadDnPoOptions,
+  loadPoDeliveryContext,
+  type PoDeliveryContext,
+} from '../lib/deliveryNoteLinksStore'
+import {
+  autoLinkPoLines,
+  dnLineFromPoLine,
+  dnOverDeliveryWarnings,
+  dnPoLineBalances,
+  dropForeignPoLines,
+  DELIVERY_NOTE_PO_LINES_SQL,
+} from '../lib/deliveryNotePoLines'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import { parseDeliveryNoteForm } from '../lib/schemas/deliveryNote'
 import { parseDeliveryNoteFromQuoteForm } from '../lib/schemas/deliveryNoteFromQuote'
-import { type DraftLineItem } from '../lib/lineItems'
+import { newDraftLine, type DraftLineItem } from '../lib/lineItems'
 import { sortByDateDesc } from '../lib/finance'
 import {
   buttonDangerStyle,
@@ -108,7 +121,6 @@ export default function DeliveryNotesPage() {
   const { user, appUserId } = useAuth()
   const { settings } = useSettings()
   const { showToast } = useToast()
-  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const who = user?.email || ''
   const prefix = settings.deliveryNotePrefix || 'DN'
@@ -140,9 +152,11 @@ export default function DeliveryNotesPage() {
   const [chainTitle, setChainTitle] = useState('')
   const [poOptions, setPoOptions] = useState<DnPoOption[]>([])
   const [invoiceOptions, setInvoiceOptions] = useState<DnInvoiceOption[]>([])
+  const [poCtx, setPoCtx] = useState<PoDeliveryContext | null>(null)
 
   function closeEdit() {
     setEditing(null)
+    setPoCtx(null)
     setEditorSection('basics')
     setSignedAttachments([])
     setLinkSignedOpen(false)
@@ -254,6 +268,17 @@ export default function DeliveryNotesPage() {
     }
   }
 
+  // Opened from the printed note ("Edit quantities"): open that note on its lines.
+  const editParam = searchParams.get('edit') || ''
+  useEffect(() => {
+    if (loading || !editParam) return
+    const note = notes.find((n) => n.id === editParam)
+    setSearchParams({}, { replace: true })
+    if (note) void openEdit(note, 'lines')
+    else showToast('That delivery note was not found', 'error')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, editParam, notes])
+
   // Opened from Home ("Made by Sales"): search for that delivery note number.
   const findParam = searchParams.get('find') || ''
   useEffect(() => {
@@ -323,10 +348,12 @@ export default function DeliveryNotesPage() {
     setSaving(true)
     try {
       const note = await createDeliveryNoteFromQuote({ quote, who, prefix })
-      showToast(`Delivery note ${note.reference_number} created`, 'success')
+      showToast(`Delivery note ${note.reference_number} created. Set the quantities going on this delivery.`, 'success')
       setCreateOpen(false)
       setQuotePick('')
-      navigate(`/document/delivery-note/${note.id}`)
+      await load()
+      // Straight to the quantities: a delivery is often part of the PO (20 of 412 pieces).
+      await openEdit(note, 'lines')
     } catch (e) {
       showToast(errorMessage(e, 'Could not create delivery note'), 'error')
     } finally {
@@ -334,10 +361,10 @@ export default function DeliveryNotesPage() {
     }
   }
 
-  async function openEdit(note: DeliveryNote) {
+  async function openEdit(note: DeliveryNote, section: EditorSection = 'basics') {
     try {
       const items = await loadDeliveryNoteLineItems(note.reference_number)
-      setEditorSection('basics')
+      setEditorSection(section)
       setEditing(note)
             setForm({
         delivery_date: (note.delivery_date || note.date || '').slice(0, 10),
@@ -365,6 +392,52 @@ export default function DeliveryNotesPage() {
       items: f.items.map((it) => (it.key === key ? { ...it, ...patch } : it)),
     }))
   }
+
+  function addItem(partial?: Partial<DraftLineItem>) {
+    setForm((f) => ({ ...f, items: [...f.items, newDraftLine({ unit_price: 0, unit_cost: 0, ...partial })] }))
+  }
+
+  function removeItem(key: string) {
+    setForm((f) => ({ ...f, items: f.items.filter((it) => it.key !== key) }))
+  }
+
+  // The PO this note is against: what it ordered and what other notes delivered.
+  const editingRef = editing?.reference_number || ''
+  useEffect(() => {
+    if (!editingRef || !form.client_po_id) {
+      setPoCtx(null)
+      setForm((f) => (f.items.some((i) => i.po_line_id) ? { ...f, items: dropForeignPoLines(f.items, []) } : f))
+      return
+    }
+    let cancelled = false
+    loadPoDeliveryContext(form.client_po_id, editingRef)
+      .then((ctx) => {
+        if (cancelled) return
+        setPoCtx(ctx)
+        const lines = ctx?.lines || []
+        setForm((f) => {
+          const items = autoLinkPoLines(dropForeignPoLines(f.items, lines), lines)
+          return items === f.items ? f : { ...f, items }
+        })
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setPoCtx(null)
+          showToast(errorMessage(e, 'Could not load the client PO lines'), 'error')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [editingRef, form.client_po_id, showToast])
+
+  const poBalances = useMemo(
+    () => (poCtx ? dnPoLineBalances(poCtx.lines, poCtx.delivered, form.items) : []),
+    [poCtx, form.items],
+  )
+  const poBalanceById = useMemo(() => new Map(poBalances.map((b) => [b.line.id, b])), [poBalances])
+  const overWarnings = useMemo(() => dnOverDeliveryWarnings(poBalances), [poBalances])
+  const poLinesNotOnNote = poBalances.filter((b) => !form.items.some((i) => i.po_line_id === b.line.id))
 
   async function saveNote() {
     if (!editing) return
@@ -399,7 +472,11 @@ export default function DeliveryNotesPage() {
       })
       await saveDeliveryNoteLineItems(editing.reference_number, form.items)
       await logActivity('update_delivery_note', 'delivery_note', editing.reference_number, editing.client, who)
-      showToast('Delivery note saved', 'success')
+      if (overWarnings.length) {
+        showToast(`Delivery note saved, but it goes over the PO balance. ${overWarnings.join('; ')}`, 'info')
+      } else {
+        showToast('Delivery note saved', 'success')
+      }
       closeEdit()
       await load()
     } catch (e) {
@@ -802,46 +879,162 @@ export default function DeliveryNotesPage() {
         </div>
 
         <div style={editorPanelStyle(editorSection === 'lines')}>
-        <div style={{ margin: '8px 0 6px', fontWeight: 600, fontSize: 13 }}>Quantities delivered</div>
+        <div style={{ margin: '8px 0 6px', fontWeight: 600, fontSize: 13 }}>Quantities on this delivery</div>
+        <p style={{ color: colors.muted, fontSize: 12, margin: '0 0 8px' }}>
+          {poCtx
+            ? `Against client PO ${poCtx.po_number || ''}: set how many go on this delivery. Ordered and already delivered come from the PO and its other delivery notes.`
+            : 'Set how many go on this delivery. Pick the client PO under Basics to see what the PO ordered and what is already delivered.'}
+        </p>
+        {poCtx && !poCtx.ready ? (
+          <p role="status" style={{ color: colors.warn, fontSize: 12, margin: '0 0 8px' }}>
+            Already delivered can not be counted yet: run {DELIVERY_NOTE_PO_LINES_SQL} on the database.
+          </p>
+        ) : null}
+        {poCtx && poCtx.lines.length === 0 ? (
+          <p role="status" style={{ color: colors.muted2, fontSize: 12, margin: '0 0 8px' }}>
+            This client PO has no lines yet. Add them on the Client PO to track what is left.
+          </p>
+        ) : null}
+        {overWarnings.length ? (
+          <div
+            role="alert"
+            style={{
+              display: 'flex',
+              gap: 8,
+              alignItems: 'flex-start',
+              border: `1px solid ${colors.warn}`,
+              color: colors.warn,
+              borderRadius: 8,
+              padding: '8px 10px',
+              fontSize: 12,
+              marginBottom: 8,
+            }}
+          >
+            <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+            <div>
+              <div style={{ fontWeight: 600 }}>More than the PO has left (you can still save)</div>
+              {overWarnings.map((w) => (
+                <div key={w}>{w}</div>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <div style={tableWrapStyle}>
           <table style={tableStyle}>
             <thead>
               <tr>
                 <th style={thStyle}>Description</th>
                 <th style={thStyle}>SKU</th>
-                <th style={thStyle}>Qty</th>
+                {poCtx && poCtx.lines.length ? (
+                  <>
+                    <th style={thStyle}>PO line</th>
+                    <th style={{ ...thStyle, textAlign: 'right' }}>PO ordered</th>
+                    <th style={{ ...thStyle, textAlign: 'right' }}>Already delivered</th>
+                    <th style={{ ...thStyle, textAlign: 'right' }}>Left on PO</th>
+                  </>
+                ) : null}
+                <th style={thStyle}>This delivery</th>
+                <th style={thStyle} aria-label="Remove line" />
               </tr>
             </thead>
             <tbody>
-              {form.items.map((it) => (
-                <tr key={it.key}>
-                  <td style={tdStyle}>
-                    <input
-                      style={inputStyle}
-                      value={it.description}
-                      onChange={(e) => updateItem(it.key, { description: e.target.value })}
-                    />
-                  </td>
-                  <td style={{ ...tdStyle, width: 120 }}>
-                    <input
-                      style={inputStyle}
-                      value={it.sku || ''}
-                      onChange={(e) => updateItem(it.key, { sku: e.target.value })}
-                    />
-                  </td>
-                  <td style={{ ...tdStyle, width: 90 }}>
-                    <input
-                      type="number"
-                      min={0}
-                      style={inputStyle}
-                      value={it.qty}
-                      onChange={(e) => updateItem(it.key, { qty: Number(e.target.value) })}
-                    />
-                  </td>
-                </tr>
-              ))}
+              {form.items.map((it) => {
+                const b = it.po_line_id ? poBalanceById.get(it.po_line_id) : undefined
+                return (
+                  <tr key={it.key}>
+                    <td style={tdStyle}>
+                      <input
+                        style={inputStyle}
+                        aria-label="Description"
+                        value={it.description}
+                        onChange={(e) => updateItem(it.key, { description: e.target.value })}
+                      />
+                    </td>
+                    <td style={{ ...tdStyle, width: 110 }}>
+                      <input
+                        style={inputStyle}
+                        aria-label="SKU"
+                        value={it.sku || ''}
+                        onChange={(e) => updateItem(it.key, { sku: e.target.value })}
+                      />
+                    </td>
+                    {poCtx && poCtx.lines.length ? (
+                      <>
+                        <td style={{ ...tdStyle, minWidth: 160 }}>
+                          <select
+                            style={selectStyle}
+                            aria-label="Client PO line this delivers"
+                            value={it.po_line_id || ''}
+                            onChange={(e) => updateItem(it.key, { po_line_id: e.target.value || null })}
+                          >
+                            <option value="">Not on the PO</option>
+                            {poBalances.map((pb) => (
+                              <option key={pb.line.id} value={pb.line.id}>
+                                {pb.line.description || 'PO line'} ({pb.ordered})
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td style={{ ...tdStyle, textAlign: 'right' }}>{b ? b.ordered : '—'}</td>
+                        <td style={{ ...tdStyle, textAlign: 'right' }}>{b ? b.deliveredBefore : '—'}</td>
+                        <td
+                          style={{ ...tdStyle, textAlign: 'right', color: b?.over ? colors.warn : undefined, fontWeight: b?.over ? 600 : undefined }}
+                          title={b ? `${b.leftBefore} left before this delivery` : undefined}
+                        >
+                          {b ? b.leftAfter : '—'}
+                        </td>
+                      </>
+                    ) : null}
+                    <td style={{ ...tdStyle, width: 110 }}>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        style={{ ...inputStyle, borderColor: b?.over ? colors.warn : undefined }}
+                        aria-label="Quantity on this delivery"
+                        value={it.qty}
+                        onChange={(e) => updateItem(it.key, { qty: Number(e.target.value) })}
+                      />
+                    </td>
+                    <td style={{ ...tdStyle, width: 40 }}>
+                      <button
+                        type="button"
+                        style={{ ...buttonSecondaryStyle, padding: '6px 8px' }}
+                        aria-label={`Remove ${it.description || 'line'}`}
+                        title="Remove line"
+                        onClick={() => removeItem(it.key)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0' }}>
+          <button type="button" style={buttonSecondaryStyle} onClick={() => addItem()}>
+            <Plus size={14} /> Add line
+          </button>
+          {poLinesNotOnNote.length ? (
+            <select
+              style={{ ...selectStyle, maxWidth: 320 }}
+              aria-label="Add a line from the client PO"
+              value=""
+              onChange={(e) => {
+                const b = poBalanceById.get(e.target.value)
+                if (b) addItem(dnLineFromPoLine(b))
+              }}
+            >
+              <option value="">Add a line from the PO…</option>
+              {poLinesNotOnNote.map((pb) => (
+                <option key={pb.line.id} value={pb.line.id}>
+                  {pb.line.description || 'PO line'} ({Math.max(0, pb.leftBefore)} left)
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
         <p style={{ color: colors.muted2, fontSize: 12 }}>
           Total qty {deliveryNoteTotalQty(form.items)} · prices are never printed on delivery notes

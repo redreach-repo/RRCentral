@@ -1606,6 +1606,11 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
             <Link2 size={14} /> {t('page.document.acceptLink')}
           </ToolbarBtn>
         ) : null}
+        {docType === 'delivery-note' && deliveryNote ? (
+          <ToolbarBtn onClick={() => navigate(`/delivery-notes?edit=${encodeURIComponent(deliveryNote.id)}`)}>
+            <Truck size={14} /> Edit quantities
+          </ToolbarBtn>
+        ) : null}
         {docType === 'quote' && quote && canCreateDeliveryNoteFromQuote(quote) ? (
           <ToolbarBtn onClick={() => void createDnFromQuote()} disabled={dnBusy}>
             <Truck size={14} />{' '}
