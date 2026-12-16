@@ -91,6 +91,9 @@ import {
 } from '../lib/uiStyles'
 import { errorMessage, isUndefinedColumnError } from '../lib/errors'
 import InvoicePoPanel, { type InvoicePoTake } from '../components/invoices/InvoicePoPanel'
+import InvoiceDnPanel from '../components/invoices/InvoiceDnPanel'
+import { invoiceLinesFromDeliveryNote, missingPriceNote, poTakeFromDeliveryNote } from '../lib/invoiceFromDeliveryNote'
+import { loadDeliveryNoteForInvoice, stampInvoiceOnDeliveryNotes } from '../lib/invoiceFromDeliveryNoteStore'
 import { drawdownRows, withLineIds } from '../lib/clientPoBalance'
 import { loadInvoiceDrawdowns, refreshPoStatusFromLines, replaceInvoiceDrawdowns } from '../lib/clientPoDrawdownStore'
 import { parseInvoicePaymentForm } from '../lib/schemas/invoicePayment'
@@ -220,6 +223,9 @@ export default function InvoicesPage() {
   // What this invoice takes from a client PO (null = no PO); poTakeTouched = save it.
   const [poTake, setPoTake] = useState<InvoicePoTake | null>(null)
   const [poTakeTouched, setPoTakeTouched] = useState(false)
+  // The delivery note this invoice bills (filled from it with "Match a delivery note").
+  const [dnNoteId, setDnNoteId] = useState<string | null>(null)
+  const [dnBusy, setDnBusy] = useState(false)
   const [form, setForm] = useState<InvoiceForm>(emptyForm())
   const billTo = useClientBillTo(clients)
   const [saving, setSaving] = useState(false)
@@ -370,6 +376,7 @@ export default function InvoicesPage() {
     setContractClash([])
     setPoTake(null)
     setPoTakeTouched(false)
+    setDnNoteId(null)
     setDivisionCode('01')
     billTo.reset()
     setForm(
@@ -393,6 +400,7 @@ export default function InvoicesPage() {
     setContractClash([])
     setPoTake(null)
     setPoTakeTouched(false)
+    setDnNoteId(null)
     void loadPoTakeFor(inv.id)
     try {
       const items = await loadLineItems('Invoice', inv.reference_number)
@@ -584,6 +592,66 @@ export default function InvoicesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contractParam, loading, contractById])
 
+  /** Fill the invoice from a delivery note: its quantities, PO / quote prices, and the PO take. */
+  async function applyDeliveryNote(noteId: string, fresh = false) {
+    setDnBusy(true)
+    try {
+      const dn = await loadDeliveryNoteForInvoice(noteId)
+      let missing = ''
+      setForm((f) => {
+        const lines = invoiceLinesFromDeliveryNote(dn.lines, {
+          dnReference: dn.note.reference_number,
+          poLines: dn.po?.lines,
+          quoteLines: dn.quoteLines,
+          currentLines: f.items,
+        })
+        missing = missingPriceNote(lines)
+        if (!lines.length) return f
+        return {
+          ...f,
+          client: f.client.trim() ? f.client : dn.note.client || '',
+          vertical: f.vertical || dn.note.vertical || f.vertical,
+          description: f.description.trim() ? f.description : `Delivery ${dn.note.reference_number}`,
+          items: lines.map(({ priceFrom: _p, ...l }) => newDraftLine(l)),
+        }
+      })
+      if (fresh && dn.note.division_code) setDivisionCode(dn.note.division_code)
+      if (dn.po && dn.po.lines.length) {
+        const lines = withLineIds(dn.po.lines)
+        const take = poTakeFromDeliveryNote(dn.lines, lines)
+        if (Object.keys(take).length) {
+          setPoTake({ poId: dn.po.id, poNumber: dn.po.po_number, lines, take })
+          setPoTakeTouched(true)
+        }
+      }
+      setDnNoteId(dn.note.id)
+      if (!dn.lines.some((l) => Number(l.qty) > 0)) {
+        showToast(`${dn.note.reference_number} has no quantities to bill`, 'error')
+      } else {
+        showToast(
+          `Filled from ${dn.note.reference_number}. Check the lines, then save.${missing ? ` ${missing}` : ''}`,
+          missing ? 'info' : 'success',
+        )
+      }
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not read the delivery note'), 'error')
+    } finally {
+      setDnBusy(false)
+    }
+  }
+
+  // Opened from a delivery note (Invoice this delivery): /invoices?fromDn=<id>.
+  const fromDnParam = searchParams.get('fromDn') || ''
+  useEffect(() => {
+    if (!fromDnParam || loading) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('fromDn')
+    setSearchParams(next, { replace: true })
+    openCreate()
+    void applyDeliveryNote(fromDnParam, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromDnParam, loading])
+
   function updateItem(key: string, patch: Partial<DraftLineItem>) {
     setForm((f) => ({
       ...f,
@@ -726,6 +794,11 @@ export default function InvoicesPage() {
         }
       }
       await savePoTake(invoiceId)
+      try {
+        await stampInvoiceOnDeliveryNotes({ noteId: dnNoteId, invoiceRef: reference, oldInvoiceRef: editing?.reference_number })
+      } catch {
+        /* advisory: the invoice is saved either way */
+      }
       await logActivity('save_invoice', 'invoice', reference, `${payload.client} · ${status}`, who)
       await saveBillToForClient(payload.client)
       showToast('Invoice saved', 'success')
@@ -1558,6 +1631,13 @@ export default function InvoicesPage() {
         </div>
 
         <div style={editorPanelStyle(editorSection === 'lines')}>
+        <InvoiceDnPanel
+          client={form.client}
+          invoiceRef={editing?.reference_number || ''}
+          linkedNoteId={dnNoteId}
+          busy={dnBusy}
+          onApply={(id) => void applyDeliveryNote(id)}
+        />
         <InvoicePoPanel
           client={form.client}
           invoiceId={editing?.id || null}

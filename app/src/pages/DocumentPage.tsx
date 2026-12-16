@@ -1685,6 +1685,11 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
             <Truck size={14} /> Edit quantities
           </ToolbarBtn>
         ) : null}
+        {docType === 'delivery-note' && deliveryNote && !deliveryNote.invoice_ref ? (
+          <ToolbarBtn onClick={() => navigate(`/invoices?fromDn=${encodeURIComponent(deliveryNote.id)}`)}>
+            <Truck size={14} /> Invoice this delivery
+          </ToolbarBtn>
+        ) : null}
         {docType === 'quote' && quote && canCreateDeliveryNoteFromQuote(quote) ? (
           <ToolbarBtn onClick={() => void createDnFromQuote()} disabled={dnBusy}>
             <Truck size={14} />{' '}
