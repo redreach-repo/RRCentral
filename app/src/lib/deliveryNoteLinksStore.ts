@@ -1,6 +1,8 @@
 import { db, isSupabaseConfigured } from './db'
 import { isMissingRelationError, isUndefinedColumnError } from './errors'
 import { poForQuote, type DnInvoiceOption, type DnPoOption } from './deliveryNoteLinks'
+import { countsAsDelivered, type PoDelivered } from './deliveryNotePoLines'
+import type { PoLineItem } from './clientPoReader'
 
 type PoRow = {
   id: string
@@ -98,4 +100,65 @@ export async function stampInvoiceOnQuoteNotes(quoteRef: string, invoiceRef: str
     .eq('quote_ref', quoteRef)
     .eq('invoice_ref', '')
   if (error && !isUndefinedColumnError(error) && !isMissingRelationError(error)) throw error
+}
+
+export type PoDeliveryContext = {
+  po_number: string
+  lines: PoLineItem[]
+  /** Quantities on the other delivery notes against this PO (issued or delivered, not archived). */
+  delivered: PoDelivered[]
+  /** False when line_items.po_line_id is not on the database yet (delivery-note-po-lines.sql). */
+  ready: boolean
+}
+
+/**
+ * What a client PO ordered and what its other delivery notes already delivered,
+ * leaving out the delivery note being edited. Best effort: null when the PO
+ * cannot be read.
+ */
+export async function loadPoDeliveryContext(poId: string, excludeReference: string): Promise<PoDeliveryContext | null> {
+  if (!poId || !isSupabaseConfigured()) return null
+  const po = await db.from('client_purchase_orders').select('po_number, line_items').eq('id', poId).maybeSingle()
+  if (po.error) {
+    if (isMissingRelationError(po.error) || isUndefinedColumnError(po.error)) return null
+    throw po.error
+  }
+  if (!po.data) return null
+  const row = po.data as { po_number?: string | null; line_items?: unknown }
+  const lines = (Array.isArray(row.line_items) ? row.line_items : []) as PoLineItem[]
+  const ctx: PoDeliveryContext = { po_number: String(row.po_number || ''), lines, delivered: [], ready: true }
+
+  type NoteRow = { reference_number: string; status?: string; deleted_at?: string | null }
+  let noteRows: NoteRow[] = []
+  const notes = await db.from('delivery_notes').select('reference_number, status, deleted_at').eq('client_po_id', poId)
+  if (!notes.error) noteRows = (notes.data || []) as NoteRow[]
+  else if (isUndefinedColumnError(notes.error)) {
+    // No soft delete column yet: read without it.
+    const plain = await db.from('delivery_notes').select('reference_number, status').eq('client_po_id', poId)
+    if (plain.error) return ctx
+    noteRows = (plain.data || []) as NoteRow[]
+  } else {
+    return ctx
+  }
+  const refs = noteRows
+    .filter((n) => n.reference_number && n.reference_number !== excludeReference && countsAsDelivered(n))
+    .map((n) => n.reference_number)
+  if (!refs.length) return ctx
+
+  const items = await db
+    .from('line_items')
+    .select('reference, qty, po_line_id')
+    .eq('doc_type', 'DeliveryNote')
+    .in('reference', refs)
+    .not('po_line_id', 'is', null)
+  if (items.error) {
+    if (isUndefinedColumnError(items.error)) return { ...ctx, ready: false }
+    throw items.error
+  }
+  ctx.delivered = ((items.data || []) as Array<{ reference: string; qty: number; po_line_id: string }>).map((i) => ({
+    po_line_id: i.po_line_id,
+    qty: Number(i.qty) || 0,
+    reference: i.reference,
+  }))
+  return ctx
 }
