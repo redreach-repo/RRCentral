@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
+import ClientPoDeliveriesModal from '../components/documents/ClientPoDeliveriesModal'
 import type { ChainStart } from '../lib/documentChain'
 import { format } from 'date-fns'
 import { ClipboardList, FileText, Plus } from 'lucide-react'
@@ -65,7 +66,7 @@ function poLeftSummary(r: ClientPurchaseOrder, drawdowns: PoDrawdown[]): string 
   const requested = b.reduce((s, x) => s + x.requested, 0)
   if (!requested) return count
   const left = b.reduce((s, x) => s + Math.max(0, x.balance), 0)
-  return `${count} · ${left} of ${requested} left`
+  return `${count} · ${left} of ${requested} left to invoice`
 }
 
 export default function ClientPosPage() {
@@ -94,6 +95,8 @@ export default function ClientPosPage() {
   const [drawdowns, setDrawdowns] = useState<PoDrawdown[]>([])
   const [chainStart, setChainStart] = useState<ChainStart | null>(null)
   const [chainTitle, setChainTitle] = useState('')
+  /** The PO whose deliveries and invoices are open (many delivery notes and invoices per PO). */
+  const [deliveriesPo, setDeliveriesPo] = useState<ClientPurchaseOrder | null>(null)
   /** Supplier advances paid per PO (paid and still open), when that SQL is on the database. */
   const [advanceTotals, setAdvanceTotals] = useState<Map<string, { paid: number; open: number }>>(new Map())
 
@@ -402,6 +405,11 @@ export default function ClientPosPage() {
                           >
                             Chain
                           </button>
+                          {r.line_items?.length ? (
+                            <button type="button" style={smallBtn} onClick={() => setDeliveriesPo(r)}>
+                              Deliveries
+                            </button>
+                          ) : null}
                           <button type="button" style={smallBtn} onClick={() => openEdit(r)}>
                             {r.file_url || !detailsReady ? 'Details' : 'Details / add file'}
                           </button>
@@ -447,6 +455,7 @@ export default function ClientPosPage() {
         }}
       />
       <DocumentChainModal start={chainStart} title={chainTitle} onClose={() => setChainStart(null)} />
+      <ClientPoDeliveriesModal po={deliveriesPo} who={user?.email || ''} onClose={() => setDeliveriesPo(null)} />
     </div>
   )
 }
