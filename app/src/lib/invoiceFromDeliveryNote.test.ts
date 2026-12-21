@@ -81,3 +81,14 @@ describe('deliveryNotesForInvoice', () => {
     expect(deliveryNotesForInvoice(notes, '', '').map((n) => n.id)).toEqual(['1', '5'])
   })
 })
+
+describe('delivery note line without a description (2026-12-21)', () => {
+  it('bills it under the PO line text', () => {
+    const lines = invoiceLinesFromDeliveryNote([{ description: '', qty: 68, po_line_id: 'A' }], {
+      dnReference: 'DN-01-26009',
+      poLines: [{ id: 'A', description: 'RMS 105 0020', quantity: 232, unit: 'pcs', unit_price: 12, amount: null }],
+    })
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({ description: 'RMS 105 0020', qty: 68, unit_price: 12, priceFrom: 'po' })
+  })
+})

@@ -74,8 +74,11 @@ export function invoiceLinesFromDeliveryNote(
   dnLines: DnLine[],
   opts: { dnReference: string; poLines?: PoLineItem[]; quoteLines?: PricedLine[]; currentLines?: PricedLine[] },
 ): InvoiceLineFromDn[] {
-  const lines = dnLines.filter((l) => String(l.description || '').trim() && qty(l.qty) > 0)
   const poById = new Map((opts.poLines || []).filter((l) => l.id).map((l) => [l.id as string, l]))
+  // A line left without a description takes its PO line's text (the item code on the PO).
+  const lines = dnLines
+    .map((l) => (String(l.description || '').trim() || !l.po_line_id ? l : { ...l, description: poById.get(l.po_line_id)?.description || '' }))
+    .filter((l) => String(l.description || '').trim() && qty(l.qty) > 0)
   return lines.map((l) => {
     const po = l.po_line_id ? poById.get(l.po_line_id) : undefined
     const poPrice = po ? priceOf({ unit_price: po.unit_price }) : null
