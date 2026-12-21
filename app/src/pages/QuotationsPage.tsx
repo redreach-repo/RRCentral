@@ -1325,9 +1325,13 @@ export default function QuotationsPage() {
         .eq('reference_number', q.reference_number)
         .maybeSingle()
       if (existing?.id) {
-        showToast('Invoice already exists for this reference', 'error')
+        // The quote's own invoice is made once. Later parts of the order are billed per delivery.
+        showToast(
+          `${q.reference_number} already has its invoice. To bill another part of the order, open the delivery note and use Invoice this delivery (or Deliveries on the client PO).`,
+          'info',
+        )
         setConvertTarget(null)
-        navigate('/invoices')
+        navigate(`/delivery-notes?find=${encodeURIComponent(q.reference_number)}`)
         return
       }
 

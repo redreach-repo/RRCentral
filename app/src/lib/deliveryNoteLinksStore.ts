@@ -2,6 +2,7 @@ import { db, isSupabaseConfigured } from './db'
 import { isMissingRelationError, isUndefinedColumnError } from './errors'
 import { poForQuote, type DnInvoiceOption, type DnPoOption } from './deliveryNoteLinks'
 import { countsAsDelivered, type PoDelivered } from './deliveryNotePoLines'
+import { shouldStampQuoteInvoice } from './clientPoDeliveries'
 import type { PoLineItem } from './clientPoReader'
 
 type PoRow = {
@@ -83,7 +84,12 @@ export async function linksForNewNote(quote: { id: string; reference_number: str
         .eq('reference_number', quote.reference_number)
         .maybeSingle()
       const inv = data as { reference_number: string; status?: string } | null
-      if (inv && inv.status !== 'Cancelled') invoice_ref = inv.reference_number
+      if (inv && inv.status !== 'Cancelled') {
+        // A second delivery on the same quote is a new delivery: only the first takes the quote's invoice.
+        const others = await db.from('delivery_notes').select('invoice_ref').eq('quote_ref', quote.reference_number)
+        const refs = others.error ? [] : ((others.data || []) as { invoice_ref?: string | null }[]).map((n) => n.invoice_ref)
+        if (shouldStampQuoteInvoice(inv.reference_number, refs)) invoice_ref = inv.reference_number
+      }
     }
   } catch {
     /* advisory */

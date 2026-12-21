@@ -6,6 +6,7 @@ import { generateReference } from './referenceNumber'
 import { allocateReference } from './numbering'
 import { loadLineItems, newDraftLine, toDraftItems, type DraftLineItem } from './lineItems'
 import { linksForNewNote } from './deliveryNoteLinksStore'
+import { nextDeliveryLinesForPo } from './clientPoDeliveriesStore'
 import {
   insertDeliveryNote,
   listDeliveryNoteRefs,
@@ -173,7 +174,7 @@ export async function createDeliveryNoteFromQuote(opts: {
   }
 
   const items = await loadQuoteLinesForDeliveryNote(opts.quote)
-  const drafts = draftsFromQuoteLines(items, opts.quote)
+  let drafts = draftsFromQuoteLines(items, opts.quote)
 
   const refs = await listDeliveryNoteRefs()
   const referenceNumber = await allocateReference({
@@ -195,6 +196,15 @@ export async function createDeliveryNoteFromQuote(opts: {
 
   // Point at the quote's client PO and the invoice already made from it (best effort).
   const links = opts.quote.id ? await linksForNewNote(opts.quote) : { client_po_id: null, invoice_ref: '' }
+
+  // With a client PO, the note starts at what the PO still has to deliver (a later
+  // delivery is the rest, not the whole quote again). Everything delivered = copy the quote.
+  if (links.client_po_id) {
+    const rest = await nextDeliveryLinesForPo(links.client_po_id)
+    if (rest.length) {
+      drafts = rest.map((l) => newDraftLine({ description: l.description, qty: l.qty, unit_price: 0, unit_cost: 0, po_line_id: l.po_line_id }))
+    }
+  }
 
   const now = new Date().toISOString()
   const id = crypto.randomUUID()
