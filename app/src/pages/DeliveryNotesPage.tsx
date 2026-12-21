@@ -62,6 +62,8 @@ import {
 } from '../lib/deliveryNoteLinksStore'
 import {
   autoLinkPoLines,
+  descriptionForPickedPoLine,
+  fillDescriptionsFromPo,
   dnLineFromPoLine,
   dnOverDeliveryWarnings,
   dnPoLineBalances,
@@ -416,7 +418,7 @@ export default function DeliveryNotesPage() {
         setPoCtx(ctx)
         const lines = ctx?.lines || []
         setForm((f) => {
-          const items = autoLinkPoLines(dropForeignPoLines(f.items, lines), lines)
+          const items = fillDescriptionsFromPo(autoLinkPoLines(dropForeignPoLines(f.items, lines), lines), lines)
           return items === f.items ? f : { ...f, items }
         })
       })
@@ -997,7 +999,18 @@ export default function DeliveryNotesPage() {
                             style={selectStyle}
                             aria-label="Client PO line this delivers"
                             value={it.po_line_id || ''}
-                            onChange={(e) => updateItem(it.key, { po_line_id: e.target.value || null })}
+                            onChange={(e) => {
+                              const next = e.target.value || null
+                              const lines = poCtx?.lines || []
+                              updateItem(it.key, {
+                                po_line_id: next,
+                                description: descriptionForPickedPoLine(
+                                  it.description,
+                                  lines.find((l) => l.id && l.id === it.po_line_id),
+                                  lines.find((l) => l.id && l.id === next),
+                                ),
+                              })
+                            }}
                           >
                             <option value="">Not on the PO</option>
                             {poBalances.map((pb) => (

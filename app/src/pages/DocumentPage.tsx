@@ -97,7 +97,7 @@ import { saveGeneratedPdf, trySaveGeneratedPdf } from '../lib/generatedPdfs'
 import { reportPdfRender } from '../lib/pdfRenderSession'
 import { quotePdfNumber } from '../lib/highmastMcp'
 import { loadPoDeliveryContext, type PoDeliveryContext } from '../lib/deliveryNoteLinksStore'
-import { deliveredBeforeNote, dnPoLineBalances, printedPoSummary } from '../lib/deliveryNotePoLines'
+import { deliveredBeforeNote, dnPoLineBalances, fillDescriptionsFromPo, printedPoSummary } from '../lib/deliveryNotePoLines'
 import {
   applyMessageTemplate,
   DEFAULT_EMAIL_INVOICE_BODY,
@@ -224,7 +224,11 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         setDnPo(null)
         if (note.client_po_id) {
           void loadPoDeliveryContext(note.client_po_id, note.reference_number)
-            .then(setDnPo)
+            .then((ctx) => {
+              setDnPo(ctx)
+              // Lines saved without a description print their PO line's text (the item code).
+              if (ctx?.lines.length) setItems((cur) => fillDescriptionsFromPo(cur, ctx.lines))
+            })
             .catch(() => setDnPo(null))
         }
         await attachClient(note.client)

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  descriptionForPickedPoLine,
+  fillDescriptionsFromPo,
   autoLinkPoLines,
   countsAsDelivered,
   deliveredBeforeNote,
@@ -135,5 +137,30 @@ describe('printed delivery note against the PO', () => {
     )
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ ordered: 412, deliveredBefore: 20, thisDelivery: 100, leftAfter: 292 })
+  })
+})
+
+describe('description from the PO line (2026-12-21)', () => {
+  const po = [
+    { id: 'A', description: 'RMS 105 0020', quantity: 232, unit: 'pcs', unit_price: 10, amount: 2320 },
+    { id: 'B', description: 'RMS 105 0030', quantity: 10, unit: 'pcs', unit_price: 5, amount: 50 },
+  ]
+  it('fills empty descriptions of linked lines, keeps typed text and unlinked lines', () => {
+    const items = [
+      { description: '', po_line_id: 'A' },
+      { description: 'Coverall navy', po_line_id: 'B' },
+      { description: '', po_line_id: null },
+    ]
+    expect(fillDescriptionsFromPo(items, po).map((i) => i.description)).toEqual(['RMS 105 0020', 'Coverall navy', ''])
+  })
+  it('returns the same array when nothing changes', () => {
+    const items = [{ description: 'x', po_line_id: 'A' }]
+    expect(fillDescriptionsFromPo(items, po)).toBe(items)
+  })
+  it('picking a PO line fills an empty or untouched description, keeps typed text', () => {
+    expect(descriptionForPickedPoLine('', undefined, po[0])).toBe('RMS 105 0020')
+    expect(descriptionForPickedPoLine('RMS 105 0020', po[0], po[1])).toBe('RMS 105 0030')
+    expect(descriptionForPickedPoLine('Coverall navy', po[0], po[1])).toBe('Coverall navy')
+    expect(descriptionForPickedPoLine('Coverall navy', po[0], undefined)).toBe('Coverall navy')
   })
 })

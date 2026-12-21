@@ -159,3 +159,38 @@ export function deliveredBeforeNote(delivered: PoDelivered[], noteCreatedAt: str
 export function printedPoSummary(balances: DnPoLineBalance[]): DnPoLineBalance[] {
   return balances.filter((b) => b.thisDelivery > 0)
 }
+
+/**
+ * Delivery note lines linked to a PO line but with no description take the PO
+ * line's description (Alfred 2026-12-21: "the description should also show as
+ * per the same code from the PO line"). Lines with their own text are kept.
+ * Returns the same array when nothing changes.
+ */
+export function fillDescriptionsFromPo<T extends { description?: string; po_line_id?: string | null }>(
+  items: T[],
+  poLines: PoLineItem[],
+): T[] {
+  const byId = new Map(poLines.filter((l) => l.id).map((l) => [l.id as string, l]))
+  let changed = false
+  const out = items.map((item) => {
+    if (!item.po_line_id || String(item.description || '').trim()) return item
+    const text = String(byId.get(item.po_line_id)?.description || '').trim()
+    if (!text) return item
+    changed = true
+    return { ...item, description: text }
+  })
+  return changed ? out : items
+}
+
+/**
+ * The description after picking another PO line for a delivery note line: the
+ * new PO line's text when the line was empty or still showed the old PO line's
+ * text; otherwise what the person typed stays.
+ */
+export function descriptionForPickedPoLine(current: string, oldPoLine: PoLineItem | undefined, newPoLine: PoLineItem | undefined): string {
+  const now = String(current || '').trim()
+  const next = String(newPoLine?.description || '').trim()
+  if (!next) return current
+  if (!now || now === String(oldPoLine?.description || '').trim()) return next
+  return current
+}
