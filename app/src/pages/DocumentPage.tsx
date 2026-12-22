@@ -96,7 +96,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { saveGeneratedPdf, trySaveGeneratedPdf } from '../lib/generatedPdfs'
 import { reportPdfRender } from '../lib/pdfRenderSession'
 import { quotePdfNumber } from '../lib/highmastMcp'
-import { loadPoDeliveryContext, type PoDeliveryContext } from '../lib/deliveryNoteLinksStore'
+import { liveInvoiceExists, loadPoDeliveryContext, type PoDeliveryContext } from '../lib/deliveryNoteLinksStore'
 import { deliveredBeforeNote, dnPoLineBalances, fillDescriptionsFromPo, printedPoSummary } from '../lib/deliveryNotePoLines'
 import {
   applyMessageTemplate,
@@ -127,6 +127,8 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   const [quote, setQuote] = useState<Quotation | null>(null)
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [deliveryNote, setDeliveryNote] = useState<DeliveryNote | null>(null)
+  /** The delivery note's invoice still bills it (not archived, cancelled or gone). */
+  const [dnBilled, setDnBilled] = useState(false)
   const [dnPo, setDnPo] = useState<PoDeliveryContext | null>(null)
   const [items, setItems] = useState<LineItem[]>([])
   const [client, setClient] = useState<Client | null>(null)
@@ -218,6 +220,10 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         const note = await getDeliveryNote(id)
         if (!note) throw new Error('Delivery note not found')
         setDeliveryNote(note)
+        setDnBilled(Boolean(note.invoice_ref))
+        if (note.invoice_ref) {
+          void liveInvoiceExists(note.invoice_ref).then(setDnBilled).catch(() => undefined)
+        }
         const lines = await loadDeliveryNoteLineItems(note.reference_number)
         setItems(lines)
         // The client PO it delivers against: PO quantity and what earlier notes delivered (best effort).
@@ -1689,7 +1695,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
             <Truck size={14} /> Edit quantities
           </ToolbarBtn>
         ) : null}
-        {docType === 'delivery-note' && deliveryNote && !deliveryNote.invoice_ref ? (
+        {docType === 'delivery-note' && deliveryNote && !dnBilled ? (
           <ToolbarBtn onClick={() => navigate(`/invoices?fromDn=${encodeURIComponent(deliveryNote.id)}`)}>
             <Truck size={14} /> Invoice this delivery
           </ToolbarBtn>

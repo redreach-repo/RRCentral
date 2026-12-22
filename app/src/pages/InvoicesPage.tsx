@@ -1173,6 +1173,12 @@ export default function InvoicesPage() {
           })
           await logActivity('delete_invoice', 'invoice', ref, `${deleteTarget.client} · ${reason}`, who)
         }
+        // Delivery notes it billed are free to invoice again (they point at the number).
+        try {
+          await db.from('delivery_notes').update({ invoice_ref: '' }).eq('invoice_ref', ref)
+        } catch {
+          /* advisory: the list also treats archived invoices as not billing */
+        }
         showToast('Invoice archived', 'success')
       }
       setDeleteTarget(null)

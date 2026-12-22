@@ -11,6 +11,8 @@ export type DeliveryNoteRowActionsProps = {
   onDelete: (note: DeliveryNote) => void
   /** Opens the document chain (quote, PO, invoice, payments). */
   onChain?: (note: DeliveryNote) => void
+  /** Billed on a live invoice (an archived or cancelled one does not count). Default: has invoice_ref. */
+  billed?: boolean
 }
 
 export default function DeliveryNoteRowActions({
@@ -20,6 +22,7 @@ export default function DeliveryNoteRowActions({
   onEdit,
   onDelete,
   onChain,
+  billed,
 }: DeliveryNoteRowActionsProps) {
   if (!expanded) {
     return (
@@ -42,7 +45,7 @@ export default function DeliveryNoteRowActions({
       <Link to={`/document/delivery-note/${note.id}`} className={styles.btnLink}>
         <ExternalLink size={13} /> PDF / Print
       </Link>
-      {!note.invoice_ref ? (
+      {!(billed ?? Boolean(note.invoice_ref)) ? (
         <Link to={`/invoices?fromDn=${encodeURIComponent(note.id)}`} className={styles.btnLink}>
           <Receipt size={13} /> Invoice this delivery
         </Link>

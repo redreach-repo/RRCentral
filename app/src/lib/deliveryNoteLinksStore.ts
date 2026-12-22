@@ -48,13 +48,13 @@ export async function loadDnPoOptions(): Promise<DnPoOption[]> {
 
 export async function loadDnInvoiceOptions(): Promise<DnInvoiceOption[]> {
   if (!isSupabaseConfigured()) return []
-  const { data, error } = await db
-    .from('invoices')
-    .select('reference_number, client, status')
-    .order('created_at', { ascending: false })
-    .limit(1000)
-  if (error) return []
-  return (data || []) as DnInvoiceOption[]
+  // With deleted_at, so a note billed by an archived invoice can be invoiced again.
+  let res = await db.from('invoices').select('reference_number, client, status, deleted_at').order('created_at', { ascending: false }).limit(1000)
+  if (res.error && isUndefinedColumnError(res.error)) {
+    res = await db.from('invoices').select('reference_number, client, status').order('created_at', { ascending: false }).limit(1000)
+  }
+  if (res.error) return []
+  return (res.data || []) as DnInvoiceOption[]
 }
 
 /**
@@ -169,4 +169,16 @@ export async function loadPoDeliveryContext(poId: string, excludeReference: stri
     created_at: createdAt.get(i.reference) ?? null,
   }))
   return ctx
+}
+
+/** Is this invoice number still billing (there, not archived, not cancelled)? Unknown = true. */
+export async function liveInvoiceExists(reference: string): Promise<boolean> {
+  const ref = reference.trim()
+  if (!ref || !isSupabaseConfigured()) return Boolean(ref)
+  let res = await db.from('invoices').select('status, deleted_at').eq('reference_number', ref).limit(1)
+  if (res.error && isUndefinedColumnError(res.error)) res = await db.from('invoices').select('status').eq('reference_number', ref).limit(1)
+  if (res.error) return true
+  const row = ((res.data || []) as { status?: string | null; deleted_at?: string | null }[])[0]
+  if (!row) return false
+  return !row.deleted_at && !/^cancel/i.test(String(row.status || ''))
 }

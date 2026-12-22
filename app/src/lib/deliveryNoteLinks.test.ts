@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { invoiceOptionsForNote, noteChainLabel, noteInvoiceRef, poForQuote, poOptionsForNote } from './deliveryNoteLinks'
+import { goneInvoiceRefs, invoiceOptionsForNote, noteChainLabel, noteInvoiceRef, poForQuote, poOptionsForNote } from './deliveryNoteLinks'
 
 const pos = [
   { id: 'p1', po_number: '4200050362', quotation_id: 'q1', client_name: 'Sharjah Ready Mix' },
@@ -58,5 +58,21 @@ describe('noteInvoiceRef with partial deliveries (2026-12-22)', () => {
   it('the only note of a quote still shows the quote invoice', () => {
     const only = { id: 'a', invoice_ref: '', quote_ref: 'RR-01-26003' }
     expect(noteInvoiceRef(only, refs, [only])).toBe('RR-01-26003')
+  })
+})
+
+describe('archived or cancelled invoices (2026-12-22)', () => {
+  it('a note billed by an archived invoice can be invoiced again', () => {
+    const opts = [
+      { reference_number: 'RR-01-26012', client: 'SRM', status: 'Sent', deleted_at: '2026-12-22T04:00:00Z' },
+      { reference_number: 'RR-01-26013', client: 'SRM', status: 'Cancelled' },
+      { reference_number: 'RR-01-26011', client: 'SRM', status: 'Sent' },
+    ]
+    const gone = goneInvoiceRefs(opts)
+    expect([...gone].sort()).toEqual(['RR-01-26012', 'RR-01-26013'])
+    const live = new Set(['RR-01-26011'])
+    expect(noteInvoiceRef({ id: 'a', invoice_ref: 'RR-01-26012', quote_ref: 'RR-01-26010' }, live, [], gone)).toBe('')
+    expect(noteInvoiceRef({ id: 'b', invoice_ref: 'RR-01-26011' }, live, [], gone)).toBe('RR-01-26011')
+    expect(invoiceOptionsForNote(opts, 'SRM', '').map((i) => i.reference_number)).toEqual(['RR-01-26011'])
   })
 })

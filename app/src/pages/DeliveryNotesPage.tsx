@@ -47,6 +47,7 @@ import {
 } from '../lib/signedDeliveryNotes'
 import { errorMessage } from '../lib/errors'
 import {
+  goneInvoiceRefs,
   invoiceOptionsForNote,
   noteChainLabel,
   noteInvoiceRef,
@@ -313,9 +314,13 @@ export default function DeliveryNotesPage() {
   }, [quotes, quoteFilter])
 
   const poNumberById = useMemo(() => new Map(poOptions.map((p) => [p.id, p.po_number])), [poOptions])
-  const invoiceRefs = useMemo(() => new Set(invoiceOptions.map((i) => i.reference_number)), [invoiceOptions])
+  const goneRefs = useMemo(() => goneInvoiceRefs(invoiceOptions), [invoiceOptions])
+  const invoiceRefs = useMemo(
+    () => new Set(invoiceOptions.filter((i) => !goneRefs.has(i.reference_number)).map((i) => i.reference_number)),
+    [invoiceOptions, goneRefs],
+  )
   const chainLabel = (n: DeliveryNote) =>
-    noteChainLabel(n.client_po_id ? poNumberById.get(n.client_po_id) || 'linked' : '', noteInvoiceRef(n, invoiceRefs, notes))
+    noteChainLabel(n.client_po_id ? poNumberById.get(n.client_po_id) || 'linked' : '', noteInvoiceRef(n, invoiceRefs, notes, goneRefs))
   const editingQuoteId = useMemo(
     () => (editing ? quotes.find((q) => q.reference_number === editing.quote_ref)?.id || null : null),
     [editing, quotes],
@@ -378,7 +383,8 @@ export default function DeliveryNotesPage() {
         received_by: note.received_by || '',
         vehicle_notes: note.vehicle_notes || '',
         client_po_id: note.client_po_id || '',
-        invoice_ref: note.invoice_ref || '',
+        // An archived or cancelled invoice no longer bills this note: start with none.
+        invoice_ref: note.invoice_ref && !goneRefs.has(note.invoice_ref) ? note.invoice_ref : '',
         items: toDeliveryNoteLineDrafts(items),
       })
       void refreshSignedAttachments(note).catch((e) => {
@@ -580,6 +586,7 @@ export default function DeliveryNotesPage() {
     return (
       <DeliveryNoteRowActions
         note={note}
+        billed={Boolean(noteInvoiceRef(note, invoiceRefs, notes, goneRefs))}
         expanded={actionsOpenId === note.id}
         onToggle={() => setActionsOpenId((id) => (id === note.id ? null : note.id))}
         onEdit={(row) => void openEdit(row)}
@@ -634,7 +641,7 @@ export default function DeliveryNotesPage() {
                   client: n.client,
                   quote_ref: n.quote_ref,
                   client_po: n.client_po_id ? poNumberById.get(n.client_po_id) || '' : '',
-                  invoice_ref: noteInvoiceRef(n, invoiceRefs, notes),
+                  invoice_ref: noteInvoiceRef(n, invoiceRefs, notes, goneRefs),
                   status: n.status,
                   delivery_date: n.delivery_date || '',
                   ship_to: n.ship_to,
@@ -737,7 +744,7 @@ export default function DeliveryNotesPage() {
                     <td className={docsStyles.colRef}>
                       <div className={docsStyles.ref}>{note.reference_number || '—'}</div>
                       <div className={docsStyles.meta}>{chainLabel(note)}</div>
-                      {!noteInvoiceRef(note, invoiceRefs, notes) && !(note as DeliveryNoteRow).deleted_at ? (
+                      {!noteInvoiceRef(note, invoiceRefs, notes, goneRefs) && !(note as DeliveryNoteRow).deleted_at ? (
                         <Link
                           to={`/invoices?fromDn=${encodeURIComponent(note.id)}`}
                           className={docsStyles.meta}
