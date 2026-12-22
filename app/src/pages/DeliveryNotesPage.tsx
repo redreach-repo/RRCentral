@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
 import type { ChainStart } from '../lib/documentChain'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { AlertTriangle, Link2, Paperclip, Plus, Trash2, Truck } from 'lucide-react'
 import DeliveryNoteRowActions from '../components/deliveryNotes/DeliveryNoteRowActions'
@@ -123,6 +123,7 @@ export default function DeliveryNotesPage() {
   const { user, appUserId } = useAuth()
   const { settings } = useSettings()
   const { showToast } = useToast()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const who = user?.email || ''
   const prefix = settings.deliveryNotePrefix || 'DN'
@@ -314,7 +315,7 @@ export default function DeliveryNotesPage() {
   const poNumberById = useMemo(() => new Map(poOptions.map((p) => [p.id, p.po_number])), [poOptions])
   const invoiceRefs = useMemo(() => new Set(invoiceOptions.map((i) => i.reference_number)), [invoiceOptions])
   const chainLabel = (n: DeliveryNote) =>
-    noteChainLabel(n.client_po_id ? poNumberById.get(n.client_po_id) || 'linked' : '', noteInvoiceRef(n, invoiceRefs))
+    noteChainLabel(n.client_po_id ? poNumberById.get(n.client_po_id) || 'linked' : '', noteInvoiceRef(n, invoiceRefs, notes))
   const editingQuoteId = useMemo(
     () => (editing ? quotes.find((q) => q.reference_number === editing.quote_ref)?.id || null : null),
     [editing, quotes],
@@ -441,7 +442,8 @@ export default function DeliveryNotesPage() {
   const overWarnings = useMemo(() => dnOverDeliveryWarnings(poBalances), [poBalances])
   const poLinesNotOnNote = poBalances.filter((b) => !form.items.some((i) => i.po_line_id === b.line.id))
 
-  async function saveNote() {
+  /** Saves the note; with thenInvoice, opens a new invoice filled with this delivery's quantities. */
+  async function saveNote(thenInvoice = false) {
     if (!editing) return
     const parsed = parseDeliveryNoteForm({
       delivery_date: form.delivery_date,
@@ -479,7 +481,12 @@ export default function DeliveryNotesPage() {
       } else {
         showToast('Delivery note saved', 'success')
       }
+      const noteId = editing.id
       closeEdit()
+      if (thenInvoice) {
+        navigate(`/invoices?fromDn=${encodeURIComponent(noteId)}`)
+        return
+      }
       await load()
     } catch (e) {
       showToast(errorMessage(e, 'Save failed'), 'error')
@@ -627,7 +634,7 @@ export default function DeliveryNotesPage() {
                   client: n.client,
                   quote_ref: n.quote_ref,
                   client_po: n.client_po_id ? poNumberById.get(n.client_po_id) || '' : '',
-                  invoice_ref: noteInvoiceRef(n, invoiceRefs),
+                  invoice_ref: noteInvoiceRef(n, invoiceRefs, notes),
                   status: n.status,
                   delivery_date: n.delivery_date || '',
                   ship_to: n.ship_to,
@@ -730,6 +737,16 @@ export default function DeliveryNotesPage() {
                     <td className={docsStyles.colRef}>
                       <div className={docsStyles.ref}>{note.reference_number || '—'}</div>
                       <div className={docsStyles.meta}>{chainLabel(note)}</div>
+                      {!noteInvoiceRef(note, invoiceRefs, notes) && !(note as DeliveryNoteRow).deleted_at ? (
+                        <Link
+                          to={`/invoices?fromDn=${encodeURIComponent(note.id)}`}
+                          className={docsStyles.meta}
+                          style={{ color: colors.accentText, fontWeight: 600 }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Invoice this delivery
+                        </Link>
+                      ) : null}
                     </td>
                     <td className={`${docsStyles.colClient} ${docsStyles.clientCell}`}>
                       {note.client || '—'}
@@ -1144,6 +1161,17 @@ export default function DeliveryNotesPage() {
           <button type="button" style={buttonSecondaryStyle} onClick={closeEdit}>
             Cancel
           </button>
+          {!form.invoice_ref.trim() ? (
+            <button
+              type="button"
+              style={buttonSecondaryStyle}
+              disabled={saving || !form.items.some((i) => Number(i.qty) > 0)}
+              title="Save, then make an invoice with the same quantities as this delivery"
+              onClick={() => void saveNote(true)}
+            >
+              Save and invoice
+            </button>
+          ) : null}
           <button type="button" style={buttonPrimaryStyle} disabled={saving} onClick={() => void saveNote()}>
             {saving ? 'Saving…' : 'Save'}
           </button>

@@ -43,15 +43,23 @@ export function invoiceOptionsForNote(invoices: DnInvoiceOption[], client: strin
   return [...sameRef, ...rest]
 }
 
-/** The invoice a delivery note is billed on: its own link, else the invoice made from its quote (same number). */
+/**
+ * The invoice a delivery note is billed on: its own link, else the invoice made
+ * from its quote (same number). With allNotes, the quote's invoice counts only
+ * when no other note of the quote already carries it: with partial deliveries a
+ * later note is a new delivery, not billed yet.
+ */
 export function noteInvoiceRef(
-  note: { invoice_ref?: string | null; quote_ref?: string | null },
+  note: { id?: string; invoice_ref?: string | null; quote_ref?: string | null },
   invoiceRefs: Set<string>,
+  allNotes?: { id?: string; invoice_ref?: string | null }[],
 ): string {
   const own = String(note.invoice_ref || '').trim()
   if (own) return own
   const q = String(note.quote_ref || '').trim()
-  return q && invoiceRefs.has(q) ? q : ''
+  if (!q || !invoiceRefs.has(q)) return ''
+  if (allNotes?.some((n) => n.id !== note.id && String(n.invoice_ref || '').trim() === q)) return ''
+  return q
 }
 
 /** "PO 4200050362 · Invoice RR-01-26003" for the delivery notes list. */
