@@ -46,3 +46,17 @@ describe('delivery note links', () => {
     expect(noteChainLabel(null, '')).toBe('Not invoiced')
   })
 })
+
+describe('noteInvoiceRef with partial deliveries (2026-12-22)', () => {
+  const refs = new Set(['RR-01-26003'])
+  it('a later note of the quote is not billed by the quote invoice another note already carries', () => {
+    const first = { id: 'a', invoice_ref: 'RR-01-26003', quote_ref: 'RR-01-26003' }
+    const second = { id: 'b', invoice_ref: '', quote_ref: 'RR-01-26003' }
+    expect(noteInvoiceRef(second, refs, [first, second])).toBe('')
+    expect(noteInvoiceRef(first, refs, [first, second])).toBe('RR-01-26003')
+  })
+  it('the only note of a quote still shows the quote invoice', () => {
+    const only = { id: 'a', invoice_ref: '', quote_ref: 'RR-01-26003' }
+    expect(noteInvoiceRef(only, refs, [only])).toBe('RR-01-26003')
+  })
+})
