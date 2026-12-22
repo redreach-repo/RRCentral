@@ -14,7 +14,7 @@ export type DnPoOption = {
   status?: string
 }
 
-export type DnInvoiceOption = { reference_number: string; client: string; status?: string }
+export type DnInvoiceOption = { reference_number: string; client: string; status?: string; deleted_at?: string | null }
 
 function sameName(a: string | null | undefined, b: string | null | undefined): boolean {
   const x = String(a || '').trim().toLowerCase()
@@ -37,7 +37,7 @@ export function poOptionsForNote(pos: DnPoOption[], client: string, quoteId?: st
 
 /** Invoices to offer: the client's, with the one that carries the quote number first. */
 export function invoiceOptionsForNote(invoices: DnInvoiceOption[], client: string, quoteRef: string): DnInvoiceOption[] {
-  const live = invoices.filter((i) => i.reference_number && String(i.status || '') !== 'Cancelled')
+  const live = invoices.filter((i) => i.reference_number && !i.deleted_at && String(i.status || '') !== 'Cancelled')
   const sameRef = live.filter((i) => quoteRef && i.reference_number === quoteRef)
   const rest = live.filter((i) => sameName(i.client, client) && !sameRef.includes(i))
   return [...sameRef, ...rest]
@@ -53,9 +53,11 @@ export function noteInvoiceRef(
   note: { id?: string; invoice_ref?: string | null; quote_ref?: string | null },
   invoiceRefs: Set<string>,
   allNotes?: { id?: string; invoice_ref?: string | null }[],
+  /** Invoices that were deleted (archived) or cancelled: a note they billed is free to invoice again. */
+  goneRefs?: Set<string>,
 ): string {
   const own = String(note.invoice_ref || '').trim()
-  if (own) return own
+  if (own) return goneRefs?.has(own) ? '' : own
   const q = String(note.quote_ref || '').trim()
   if (!q || !invoiceRefs.has(q)) return ''
   if (allNotes?.some((n) => n.id !== note.id && String(n.invoice_ref || '').trim() === q)) return ''
@@ -65,4 +67,13 @@ export function noteInvoiceRef(
 /** "PO 4200050362 · Invoice RR-01-26003" for the delivery notes list. */
 export function noteChainLabel(poNumber: string | null | undefined, invoiceRef: string): string {
   return [poNumber ? `PO ${poNumber}` : '', invoiceRef ? `Invoice ${invoiceRef}` : 'Not invoiced'].filter(Boolean).join(' · ')
+}
+
+/** Invoice numbers that no longer bill anything: archived (deleted) or cancelled. */
+export function goneInvoiceRefs(invoices: DnInvoiceOption[]): Set<string> {
+  return new Set(
+    invoices
+      .filter((i) => i.reference_number && (i.deleted_at || /^cancel/i.test(String(i.status || ''))))
+      .map((i) => i.reference_number),
+  )
 }

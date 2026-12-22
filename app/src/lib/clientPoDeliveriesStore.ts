@@ -65,11 +65,17 @@ export async function loadPoDeliveries(po: Pick<ClientPurchaseOrder, 'id' | 'lin
   const invoiceRefs = [...new Set(notes.map((n) => String(n.invoice_ref || '').trim()).filter(Boolean))]
   let cancelled: string[] = []
   if (invoiceRefs.length) {
-    const res = await db.from('invoices').select('reference_number, status').in('reference_number', invoiceRefs)
+    let res = await db.from('invoices').select('reference_number, status, deleted_at').in('reference_number', invoiceRefs)
+    if (res.error && isUndefinedColumnError(res.error)) {
+      res = await db.from('invoices').select('reference_number, status').in('reference_number', invoiceRefs)
+    }
     if (!res.error) {
-      cancelled = ((res.data || []) as { reference_number: string; status?: string }[])
-        .filter((r) => /^cancel/i.test(String(r.status || '')))
+      const found = new Set(((res.data || []) as { reference_number: string }[]).map((r) => r.reference_number))
+      cancelled = ((res.data || []) as { reference_number: string; status?: string; deleted_at?: string | null }[])
+        .filter((r) => r.deleted_at || /^cancel/i.test(String(r.status || '')))
         .map((r) => r.reference_number)
+      // An invoice that is gone altogether bills nothing either.
+      cancelled = [...cancelled, ...invoiceRefs.filter((r) => !found.has(r))]
     }
   }
 
