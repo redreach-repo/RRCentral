@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import { expenseVatParts, incomeVatParts } from './finance'
 import { expenseReportDescription } from './supplierInvoiceStore'
 import type { Expense, IncomeEntry, PaymentLogEntry } from './types'
+import { moneyOrZero, roundAmount, toDecimalString } from './money/index'
 
 /** One line of the income & expenses statement. Income is money in (+), expenses money out (−). */
 export interface StatementRow {
@@ -33,7 +34,9 @@ export interface Statement {
   }
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100
+/** Exact rounding to fils (shared money module), not float n × 100 ÷ 100. */
+const round2 = (n: number) => roundAmount(n)
+const amt = (n: number) => toDecimalString(moneyOrZero(n, 'AED'))
 
 function inRange(date: string | null | undefined, from: string, to: string): boolean {
   const d = String(date || '').slice(0, 10)
@@ -196,7 +199,7 @@ function csvCell(value: unknown): string {
 
 /** CSV with signed amounts: income positive, expenses negative. */
 export function statementCsv(st: Statement, companyName = ''): string {
-  const signed = (r: StatementRow, n: number) => (r.kind === 'expense' ? -n : n).toFixed(2)
+  const signed = (r: StatementRow, n: number) => amt(r.kind === 'expense' ? -n : n)
   const lines = [
     [`${companyName ? `${companyName} – ` : ''}Income & expenses statement`],
     [`Period`, `${st.from} to ${st.to}`],
@@ -214,9 +217,9 @@ export function statementCsv(st: Statement, companyName = ''): string {
       signed(r, r.inclusive),
     ]),
     [],
-    ['Total income (+)', '', '', '', '', '', '', st.totals.outputVat.toFixed(2), st.totals.income.toFixed(2)],
-    ['Total expenses (-)', '', '', '', '', '', '', (-st.totals.inputVat).toFixed(2), (-st.totals.expenses).toFixed(2)],
-    ['Net', '', '', '', '', '', '', st.totals.netVat.toFixed(2), st.totals.net.toFixed(2)],
+    ['Total income (+)', '', '', '', '', '', '', amt(st.totals.outputVat), amt(st.totals.income)],
+    ['Total expenses (-)', '', '', '', '', '', '', amt(-st.totals.inputVat), amt(-st.totals.expenses)],
+    ['Net', '', '', '', '', '', '', amt(st.totals.netVat), amt(st.totals.net)],
   ]
   return lines.map((l) => l.map(csvCell).join(',')).join('\n')
 }

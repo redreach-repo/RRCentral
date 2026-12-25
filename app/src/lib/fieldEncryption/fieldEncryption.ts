@@ -4,6 +4,7 @@
  * only ever asks rr_hr_sensitive() and shows what it gets back.
  */
 import { db } from '../db'
+import { isMissingFunctionError } from '../errors'
 
 export type HrSensitive = {
   employee_id: string
@@ -101,4 +102,65 @@ export async function setHrIdentity(
 export function maskId(value: string): string {
   const s = value.replace(/[\s-]/g, '')
   return s ? `•••• ${s.slice(-4)}` : s
+}
+
+
+export type HrPeopleMasked = {
+  employee_id: string
+  basic_salary: string
+  iban: string
+  has_salary: boolean
+  has_iban: boolean
+  encrypted: boolean
+}
+
+/**
+ * Masked salary and IBAN for every employee (manager / admin), keyed by employee id.
+ * null when the server function is not applied yet (callers mask the plain columns themselves).
+ */
+export async function listHrPeopleMasked(): Promise<Map<string, HrPeopleMasked> | null> {
+  const { data, error } = await db.rpc('rr_hr_people_masked')
+  if (error) {
+    if (isMissingFunctionError(error)) return null
+    throw error
+  }
+  const out = new Map<string, HrPeopleMasked>()
+  for (const r of (data || []) as HrPeopleMasked[]) out.set(r.employee_id, r)
+  return out
+}
+
+export type HrPay = { basic_salary_aed: number | null; iban: string }
+export type HrPeoplePayResult =
+  | { outcome: 'revealed'; pay: Map<string, HrPay> }
+  | { outcome: 'denied' | 'rate_limited' }
+  | { outcome: 'not_applied' }
+
+/**
+ * Plain salary and IBAN for every employee, for "Show pay" and the CSV export.
+ * The database checks the role, applies the reveal rate limit and logs one entry.
+ * 'not_applied' when the server function is missing (the plain columns still hold the values).
+ */
+export async function getHrPeoplePay(reason: string): Promise<HrPeoplePayResult> {
+  const { data, error } = await db.rpc('rr_hr_people_pay', { p_reason: reason })
+  if (error) {
+    if (isMissingFunctionError(error)) return { outcome: 'not_applied' }
+    throw error
+  }
+  const rows = (data || []) as { employee_id: string | null; basic_salary_aed: number | string | null; iban: string | null; outcome: string }[]
+  const outcome = rows[0]?.outcome
+  if (outcome === 'denied' || outcome === 'rate_limited') return { outcome }
+  const pay = new Map<string, HrPay>()
+  for (const r of rows) {
+    if (!r.employee_id) continue
+    pay.set(r.employee_id, {
+      basic_salary_aed: r.basic_salary_aed == null || r.basic_salary_aed === '' ? null : Number(r.basic_salary_aed),
+      iban: String(r.iban || ''),
+    })
+  }
+  return { outcome: 'revealed', pay }
+}
+
+/** Masked display for a salary that is hidden ("•••") or missing (""). */
+export function maskedSalaryLabel(hasSalary: boolean): string {
+  return hasSalary ? '•••' : ''
 }

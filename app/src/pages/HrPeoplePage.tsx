@@ -21,6 +21,13 @@ import { loadHrAbsence, type HrAbsence } from '../lib/hrServiceStore'
 import { toNumber } from '../lib/money/index'
 import { useSettings } from '../contexts/SettingsContext'
 import { HR_PEOPLE_CSV_COLUMNS } from '../lib/hrPeopleCsv'
+import {
+  getHrPeoplePay,
+  listHrPeopleMasked,
+  type HrPay,
+  type HrPeopleMasked,
+} from '../lib/fieldEncryption/fieldEncryption'
+import { ibanLabel, payFromRows, salaryLabel, visibleSalary } from '../lib/hrPayView'
 import { loadHrDeployments, type HrDeploymentsLoad } from '../lib/hrDeploymentsStore'
 import { billedTotals, type BilledRow, type Deployment } from '../lib/hrDeployments'
 import { formatMoneyAmount } from '../lib/currency'
@@ -136,6 +143,10 @@ export default function HrPeoplePage() {
   const { appUserId } = useAuth()
   const { showToast } = useToast()
   const [rows, setRows] = useState<HrEmployee[]>([])
+  // Salary and IBAN are masked until "Show pay" (read through the database, logged).
+  const [masked, setMasked] = useState<Map<string, HrPeopleMasked> | null>(null)
+  const [pay, setPay] = useState<Map<string, HrPay> | null>(null)
+  const [payBusy, setPayBusy] = useState(false)
   const [directory, setDirectory] = useState<HrEmployee[]>([])
   const [filter, setFilter] = useState('active')
   const [editing, setEditing] = useState<HrEmployee | null>(null)
@@ -178,6 +189,7 @@ export default function HrPeoplePage() {
       ])
       setRows(filtered)
       setDirectory(all)
+      setMasked(await listHrPeopleMasked().catch(() => null))
     } catch (e) {
       showToast(errorMessage(e, 'Could not load people'), 'error')
     } finally {
@@ -270,14 +282,51 @@ export default function HrPeoplePage() {
     setTitle(r.job_title)
     setDepartment(r.department)
     setCode(r.employee_code)
-    setSalary(r.basic_salary_aed != null ? String(r.basic_salary_aed) : '')
+    // With fle.enforce.hr on, the plain columns are blank: use the shown pay, or leave
+    // the box empty (saving an empty box keeps the stored, encrypted value).
+    const shown = pay?.get(r.id)
+    const basic = shown ? shown.basic_salary_aed : r.basic_salary_aed
+    setSalary(basic != null ? String(basic) : '')
     setAllowances(String(r.allowances_aed || ''))
-    setIban(r.iban || '')
+    setIban(shown ? shown.iban : r.iban || '')
     setLabourCard(r.labour_card_no || '')
     setRouting(r.bank_routing_code || '')
     setStartDate(r.start_date || '')
     setReportsToId(r.reports_to_id || '')
   }
+
+  /** Plain salary and IBAN for everyone: role checked, rate limited and logged by the database. */
+  async function loadPay(reason: string): Promise<Map<string, HrPay> | null> {
+    const res = await getHrPeoplePay(reason)
+    if (res.outcome === 'revealed') return res.pay
+    if (res.outcome === 'not_applied') return payFromRows(directory)
+    showToast(
+      res.outcome === 'rate_limited'
+        ? 'Too many pay views in the last 10 minutes. Try again shortly.'
+        : 'Only managers and admins can see pay.',
+      'error',
+    )
+    return null
+  }
+
+  async function togglePay() {
+    if (pay) {
+      setPay(null)
+      return
+    }
+    setPayBusy(true)
+    try {
+      setPay(await loadPay('Show pay on People page'))
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not load pay'), 'error')
+    } finally {
+      setPayBusy(false)
+    }
+  }
+
+  const fmtAed = (n: number) => formatMoneyAmount(n, 'AED')
+  const hiddenSaved = (key: 'has_salary' | 'has_iban') =>
+    Boolean(editing && !pay && masked?.get(editing.id)?.[key])
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -426,8 +475,14 @@ export default function HrPeoplePage() {
             type="button"
             className={docsStyles.newBtn}
             style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
-            disabled={!rows.length}
-            onClick={() => {
+            disabled={!rows.length || payBusy}
+            onClick={async () => {
+              let exportPay: Map<string, HrPay> | null = null
+              try {
+                exportPay = pay ?? (await loadPay('People CSV export'))
+              } catch (err) {
+                showToast(errorMessage(err, 'Could not load pay'), 'error')
+              }
               exportListCsv(
                 'hr-people.csv',
                 [
@@ -449,14 +504,24 @@ export default function HrPeoplePage() {
                   department: r.department,
                   employment_status: r.employment_status,
                   start_date: r.start_date || '',
-                  basic_salary_aed: r.basic_salary_aed ?? '',
+                  basic_salary_aed: visibleSalary(r, exportPay) ?? '',
                   reports_to_id: r.reports_to_id || '',
                 })),
               )
-              showToast('People CSV downloaded', 'success')
+              showToast(exportPay ? 'People CSV downloaded' : 'People CSV downloaded without salaries', 'success')
             }}
           >
             Export CSV
+          </button>
+          <button
+            type="button"
+            className={docsStyles.newBtn}
+            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            disabled={payBusy}
+            aria-pressed={Boolean(pay)}
+            onClick={() => void togglePay()}
+          >
+            {payBusy ? 'Loading pay…' : pay ? 'Hide pay' : 'Show pay'}
           </button>
           <button
             type="button"
@@ -571,7 +636,15 @@ export default function HrPeoplePage() {
           </label>
           <label style={labelStyle}>
             Basic (AED)
-            <input style={inputStyle} type="number" min={0} step="0.01" value={salary} onChange={(e) => setSalary(e.target.value)} />
+            <input
+              style={inputStyle}
+              type="number"
+              min={0}
+              step="0.01"
+              value={salary}
+              onChange={(e) => setSalary(e.target.value)}
+              placeholder={hiddenSaved('has_salary') ? 'Saved, hidden. Type to change' : undefined}
+            />
           </label>
           <label style={labelStyle}>
             Allowances (AED)
@@ -586,7 +659,12 @@ export default function HrPeoplePage() {
           </label>
           <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>
             IBAN (WPS draft)
-            <input style={inputStyle} value={iban} onChange={(e) => setIban(e.target.value)} placeholder="AE…" />
+            <input
+              style={inputStyle}
+              value={iban}
+              onChange={(e) => setIban(e.target.value)}
+              placeholder={hiddenSaved('has_iban') ? 'Saved, hidden. Type to change' : 'AE…'}
+            />
           </label>
           {editing ? (
             <div style={{ gridColumn: '1 / -1' }}>
@@ -642,12 +720,13 @@ export default function HrPeoplePage() {
             const myLeave = absence?.leave.get(r.id) || []
             const myAbsent = absence?.absent.get(r.id) || []
             const asOf = r.end_date || addDaysIso(0)
+            const basicShown = visibleSalary(r, pay)
             const eos =
-              r.start_date && country.supported
+              r.start_date && country.supported && pay
                 ? uaeGratuity({
                     startDate: r.start_date,
                     endDate: asOf,
-                    basicMonthly: r.basic_salary_aed,
+                    basicMonthly: basicShown,
                     unpaidDays: unpaidDays(r.start_date, asOf, myLeave, myAbsent),
                   })
                 : null
@@ -672,9 +751,8 @@ export default function HrPeoplePage() {
                         : ''}
                     </div>
                     <div style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
-                      Basic AED {Number(r.basic_salary_aed || 0).toFixed(2)} · Allowances AED{' '}
-                      {Number(r.allowances_aed || 0).toFixed(2)}
-                      {r.iban ? ` · ${r.iban}` : ' · no IBAN'}
+                      Basic {salaryLabel(r, pay, masked, fmtAed)} · Allowances {fmtAed(Number(r.allowances_aed) || 0)}
+                      {ibanLabel(r, pay, masked) ? ` · ${ibanLabel(r, pay, masked)}` : ' · no IBAN'}
                       {r.labour_card_no ? ` · MoL ${r.labour_card_no}` : ''}
                       {r.bank_routing_code ? ` · routing ${r.bank_routing_code}` : ''}
                     </div>
@@ -685,15 +763,22 @@ export default function HrPeoplePage() {
                           } · End of service ${r.end_date ? `at ${r.end_date}` : 'if leaving today'}: ${formatMoneyAmount(toNumber(eos.amount), 'AED')}`
                         : !r.start_date
                           ? 'Add a start date to see days worked and end of service.'
+                          : country.supported && !pay
+                            ? 'Show pay to see days worked and end of service.'
                           : `No end of service rules for ${country.name} (Settings, Registered country).`}
                     </div>
                     {deployments?.byEmployee.get(r.id)?.length ? (
                       <ClientWork list={deployments.byEmployee.get(r.id) || []} />
                     ) : null}
                     {deployments?.billed.get(r.id)?.length ? <Invoiced rows={deployments.billed.get(r.id) || []} /> : null}
-                    {openEos.has(r.id) ? (
+                    {openEos.has(r.id) && !pay ? (
+                      <div style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>
+                        Show pay first to work out end of service.
+                      </div>
+                    ) : null}
+                    {openEos.has(r.id) && pay ? (
                       <EndOfServicePanel
-                        employee={r}
+                        employee={{ ...r, basic_salary_aed: basicShown }}
                         leave={myLeave}
                         absent={myAbsent}
                         registeredCountry={registeredCountry}

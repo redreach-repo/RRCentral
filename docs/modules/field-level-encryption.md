@@ -36,3 +36,17 @@ Add Vault secret `hm_fle_key_v2`, set `app_settings.fle.key_version = 2`, run `s
 
 ## Tests
 `supabase/tests/modules/field_encryption_test.sql` (26 checks): no-key behaviour, enforcement refusal, round trip, wrong key fails, short key refused, internals not callable by app users, plain vs masked per role, other tenant and stranger refused, access log, backfill, unrelated edits keep the salary, rotation to v2. `app/src/lib/fieldEncryption/fieldEncryption.test.ts`.
+
+## Payroll amounts (Phase 1A, prepared, not switched on)
+
+The payroll page now reads lines through `rr_payroll_lines_read(run)` (migration `20261357100000`), which takes the amounts from the encrypted `pay_enc` copy. The plain columns (`basic_aed`, `allowances_aed`, `deductions_aed`, `net_aed`, `gratuity_accrual_aed`) are still written and read by the payroll maths functions, so they are NOT blanked yet.
+
+Steps before blanking (a later, owner-approved migration):
+1. A1 SQL and `20261357100000` applied on staging, then live; Vault key set; `select * from rr_fle_backfill('payroll', false);`.
+2. Change `rr_payroll_generate_lines`, `rr_payroll_update_line` and `rr_payroll_run_totals` to compute from and return `pay_enc` values.
+3. Add `fle.enforce.payroll` to the `rr_payroll_lines_fle` trigger: zero the plain amounts after encrypting.
+4. Check the payroll page, WPS file and totals on staging, then set `fle.enforce.payroll = true` on live.
+
+## Show pay on HR People (Phase 1A)
+
+Salary and IBAN are masked on the People list. "Show pay" and "Export CSV" call `rr_hr_people_pay(reason)`: manager or admin only, counted against `fle.reveal_limit_per_10min` (default 20), and logged once in `fle_access_log` as `hr.people_pay`. With `fle.enforce.hr` on, the edit form leaves salary and IBAN empty with "Saved, hidden. Type to change" unless pay is shown; saving an empty box keeps the stored encrypted value.
