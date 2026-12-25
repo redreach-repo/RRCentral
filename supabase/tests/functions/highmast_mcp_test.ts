@@ -31,6 +31,8 @@ const EXPECTED_TOOLS = [
   "get_client_360",
   // Sales Desk summary (read only: never sends, drafts or approves outreach).
   "sales_desk_summary",
+  // Morning briefing (Phase 4C, read only: the same summary as the in-app briefing).
+  "get_morning_briefing",
   // Read-only PDF tools (tools_pdf.ts): every key, limited by what its member can see.
   "get_delivery_note_pdf", "get_invoice_pdf", "get_quote_pdf",
 ].sort()
