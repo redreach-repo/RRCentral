@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import type { Statement } from './statementReport'
+import { moneyOrZero, roundAmount, toDecimalString } from './money/index'
 
 /**
  * Excel (.xlsx) version of the income & expenses statement, styled like the PDF:
@@ -111,7 +112,7 @@ function cellXml(ref: string, c: Cell): string {
 /** yyyy-mm-dd → Excel serial date (days since 1899-12-30). */
 export function excelDate(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number)
-  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000)
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000) // money-guard: not money (Excel date serial)
 }
 
 function prettyDate(iso: string): string {
@@ -122,7 +123,8 @@ function prettyDate(iso: string): string {
 }
 
 const str = (v: string, s?: number): Cell => ({ t: 's', v, s })
-const num = (v: number, s?: number): Cell => ({ t: 'n', v: Math.round(v * 100) / 100, s })
+const num = (v: number, s?: number): Cell => ({ t: 'n', v: roundAmount(v), s })
+const amt = (n: number) => toDecimalString(moneyOrZero(n, 'AED'))
 
 export function statementXlsx(st: Statement, companyName = 'RED REACH'): Uint8Array {
   const rows: Cell[][] = []
@@ -134,12 +136,12 @@ export function statementXlsx(st: Statement, companyName = 'RED REACH'): Uint8Ar
   rows.push([str('Income & expenses statement', S.subtitle)])
   rows.push([str(`Period: ${prettyDate(st.from)} – ${prettyDate(st.to)}`, S.muted)])
   rows.push([])
-  rows.push([str('Income', S.muted), num(t.income, S.greenNumBold), str(`VAT ${t.outputVat.toFixed(2)}`, S.muted)])
-  rows.push([str('Expenses', S.muted), num(-t.expenses, S.redNumBold), str(`VAT ${t.inputVat.toFixed(2)}`, S.muted)])
+  rows.push([str('Income', S.muted), num(t.income, S.greenNumBold), str(`VAT ${amt(t.outputVat)}`, S.muted)])
+  rows.push([str('Expenses', S.muted), num(-t.expenses, S.redNumBold), str(`VAT ${amt(t.inputVat)}`, S.muted)])
   rows.push([
     str('Net', S.muted),
     netNum(t.net),
-    str(`Net VAT ${t.netVat.toFixed(2)} ${t.netVat < 0 ? '(refundable)' : '(payable)'}`, S.muted),
+    str(`Net VAT ${amt(t.netVat)} ${t.netVat < 0 ? '(refundable)' : '(payable)'}`, S.muted),
   ])
   rows.push([])
 

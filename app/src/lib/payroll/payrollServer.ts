@@ -6,15 +6,9 @@
  * keeps working (docs/DECISIONS.md D10).
  */
 import { db } from '../db'
-import { errorCode } from '../errors'
+import { isMissingFunctionError } from '../errors'
 
-/** PostgREST / Postgres codes for "this function does not exist yet". */
-export function isMissingFunctionError(err: unknown): boolean {
-  const code = errorCode(err)
-  if (code === 'PGRST202' || code === '42883') return true
-  const msg = String((err as { message?: string } | null)?.message || '')
-  return /could not find the function/i.test(msg)
-}
+export { isMissingFunctionError }
 
 export type PayrollRunTotals = {
   currency: string
@@ -72,4 +66,54 @@ export async function payrollRunTotalsServer(runId: string): Promise<PayrollRunT
     totalNet: String(row.total_net ?? '0'),
     totalGratuity: String(row.total_gratuity ?? '0'),
   }
+}
+
+export type PayrollLineServerRow = {
+  id: string
+  run_id: string
+  employee_id: string
+  basic_aed: number
+  allowances_aed: number
+  deductions_aed: number
+  net_aed: number
+  gratuity_accrual_aed: number
+  wps_ready: boolean
+  hr_employees: {
+    employee_code: string
+    full_name: string
+    iban: string
+    labour_card_no: string
+    bank_routing_code: string
+  }
+}
+
+/**
+ * One run's lines through rr_payroll_lines_read (Phase 1A): amounts come from
+ * the encrypted copy when present, so the plain columns can be blanked later.
+ * null = function not applied yet (use the table read).
+ */
+export async function listPayrollLinesServer(runId: string): Promise<PayrollLineServerRow[] | null> {
+  const { data, error } = await db.rpc('rr_payroll_lines_read', { p_run: runId })
+  if (error) {
+    if (isMissingFunctionError(error)) return null
+    throw error
+  }
+  return ((data || []) as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    run_id: String(r.run_id),
+    employee_id: String(r.employee_id),
+    basic_aed: Number(r.basic_aed) || 0,
+    allowances_aed: Number(r.allowances_aed) || 0,
+    deductions_aed: Number(r.deductions_aed) || 0,
+    net_aed: Number(r.net_aed) || 0,
+    gratuity_accrual_aed: Number(r.gratuity_accrual_aed) || 0,
+    wps_ready: Boolean(r.wps_ready),
+    hr_employees: {
+      employee_code: String(r.employee_code || ''),
+      full_name: String(r.full_name || ''),
+      iban: String(r.iban || ''),
+      labour_card_no: String(r.labour_card_no || ''),
+      bank_routing_code: String(r.bank_routing_code || ''),
+    },
+  }))
 }

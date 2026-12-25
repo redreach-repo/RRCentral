@@ -296,3 +296,17 @@ No database migrations. Documentation and `brand-assets/` only.
 - The new columns and functions can stay; nothing reads them unless called. Retiring them later would be a separate, approved drop.
 
 **Tests:** `supabase/tests/modules/a1_money_server_test.sql`, `supabase/tests/modules/a1_field_encryption_reveal_test.sql` (local Postgres 16 with a Vault stub; not run on Supabase).
+
+## Phase 1A — `20261357090000_gl_journal_draft_checks.sql`, `20261357100000_a1_hr_payroll_server_reads.sql`
+
+**What**
+- Ledger drafts (live-safe, needs only the ledger tables already on live): `rr_gl_journal_insert_checks` (new journals start as draft, no posted_by/posted_at, created_by set by the database), `rr_gl_line_checks` (lines only on draft journals, same company, active postable accounts, one side above zero), `rr_gl_create_draft(...)` (header + lines in one call, balanced, J-YYYY-NNNN numbered by the database). Service role and the SQL editor are not checked, like `rr_gl_posting_guard`.
+- HR and payroll reads (needs A1): `rr_hr_people_masked()`, `rr_hr_people_pay(reason)` (rate limited, one `fle_access_log` row per call), `rr_payroll_lines_read(run)` (amounts from `pay_enc`, one log row per call).
+
+**Apply (Alfred, via the SQL copy page)**
+1. `20261357090000` can go on live straight away (the app falls back to the old two inserts until it is there).
+2. `20261357100000` only after the two A1 files. It stops with a clear message if A1 is missing. Staging first.
+
+**Rollback:** drop the triggers and functions listed at the top of each file. No data changes.
+
+**Tests:** `supabase/tests/modules/phase1a_server_reads_test.sql` (23 checks).

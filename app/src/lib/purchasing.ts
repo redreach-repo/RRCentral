@@ -1,4 +1,5 @@
 /** M9 purchase order helpers (pure). */
+import { divide, moneyOrZero, sumAmounts, toNumber } from './money/index'
 
 export type PoStatus = 'draft' | 'ordered' | 'partial' | 'received' | 'canceled'
 
@@ -32,9 +33,9 @@ export function landedSharePerUnit(landedCostAed: number, totalQtyOrdered: numbe
   const landed = Number(landedCostAed) || 0
   const qty = Number(totalQtyOrdered) || 0
   if (landed <= 0 || qty <= 0) return 0
-  return Math.round((landed / qty) * 100) / 100
+  return toNumber(divide(moneyOrZero(landed, 'AED'), qty))
 }
 
 export function effectiveLandedUnitCost(unitCost: number, sharePerUnit: number): number {
-  return Math.round(((Number(unitCost) || 0) + (Number(sharePerUnit) || 0)) * 100) / 100
+  return sumAmounts([Number(unitCost) || 0, Number(sharePerUnit) || 0])
 }

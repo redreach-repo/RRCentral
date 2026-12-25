@@ -2,6 +2,7 @@
 // (Client ID, Client Secret, Refresh Token, Mail set to yes). Returns null
 // while that connection is not set up. Same steps as the daily digest.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
+import { readAppSettings } from "./appSecrets.ts"
 
 const ZOHO_HOST_RE = /^(accounts|mail)\.zoho\.(com|eu|in|com\.au|jp|com\.cn|sa|ca)$/i
 
@@ -12,22 +13,18 @@ function zohoUrl(raw: string): string {
 }
 
 export async function zohoMailer(sb: SupabaseClient) {
-  const { data } = await sb
-    .from("app_settings")
-    .select("key, value")
-    .in("key", [
-      "zohoClientId",
-      "zohoClientSecret",
-      "zohoRefreshToken",
-      "zohoAccountsDomain",
-      "zohoMailDomain",
-      "zohoMailAccountId",
-      "zohoMailEnabled",
-      "email",
-      "zohoMailFrom",
-    ])
-  const s: Record<string, string> = {}
-  for (const row of (data || []) as { key: string; value: string }[]) s[row.key] = String(row.value ?? "").trim()
+  // Secret settings come through rr_app_secret() once they are encrypted (fle.enforce.settings).
+  const s = await readAppSettings(sb, [
+    "zohoClientId",
+    "zohoClientSecret",
+    "zohoRefreshToken",
+    "zohoAccountsDomain",
+    "zohoMailDomain",
+    "zohoMailAccountId",
+    "zohoMailEnabled",
+    "email",
+    "zohoMailFrom",
+  ])
   if (!s.zohoClientId || !s.zohoClientSecret || !s.zohoRefreshToken || (s.zohoMailEnabled || "no").toLowerCase() !== "yes") {
     return null
   }
