@@ -23,6 +23,7 @@ import {
   legalSignLinkState,
   type LegalDocType,
 } from '../../lib/legalDocuments'
+import { agreementRef, agreementStatusLabel } from '../../lib/agreements'
 import { buildNda, ndaFooter, templateInUse } from '../../lib/nda'
 import { blobToBase64, ndaPdf } from '../../lib/ndaPdf'
 import { listNdaTemplates } from '../../lib/ndaTemplateStore'
@@ -433,6 +434,18 @@ export default function ContractsVaultPanel({
         <button type="button" style={btnPrimary} disabled={busy} onClick={() => void createNda()}>
           <Plus size={14} /> New NDA
         </button>
+        <Link
+          style={{ ...btn, textDecoration: 'none' }}
+          to={`/agreements?${new URLSearchParams({
+            new: '1',
+            company: entry.company_name,
+            crm: entry.id,
+            party: partyName,
+            email: partyEmail,
+          }).toString()}`}
+        >
+          <Plus size={14} /> New agreement
+        </Link>
       </div>
 
       {!approved ? (
@@ -585,16 +598,26 @@ export default function ContractsVaultPanel({
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                   <div>
                     <strong style={{ fontSize: 14 }}>
+                      {doc.agreement_number ? (
+                        <Link to={`/agreements/${doc.id}`} style={{ color: colors.accentText }}>
+                          {agreementRef(doc)}
+                        </Link>
+                      ) : null}
+                      {doc.agreement_number ? ' · ' : ''}
                       {legalDocLabel(doc.doc_type)} · {doc.title}
                     </strong>
                     <div style={{ fontSize: 12, color: colors.muted }}>
                       {doc.party_name}
-                      {doc.party_email ? ` · ${doc.party_email}` : ''} · {doc.status}
+                      {doc.party_email ? ` · ${doc.party_email}` : ''} · {agreementStatusLabel(doc.status)}
                       {doc.signed_at ? ` · signed ${String(doc.signed_at).slice(0, 10)}` : ''}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {doc.status === 'draft' || doc.status === 'sent' || doc.status === 'expired' ? (
+                    {doc.body_md ? (
+                      <Link to={`/agreements/${doc.id}`} style={{ ...btn, textDecoration: 'none' }}>
+                        Open
+                      </Link>
+                    ) : doc.status === 'draft' || doc.status === 'sent' || doc.status === 'expired' ? (
                       <button type="button" style={btnPrimary} disabled={busy} onClick={() => void sendForSignature(doc)}>
                         <Send size={14} /> {doc.status === 'draft' ? 'Send for signature' : 'Resend link'}
                       </button>

@@ -1075,6 +1075,12 @@ export type ContractClauseCategory =
   | 'liability'
   | 'general'
   | 'other'
+  | 'commission'
+  | 'payment'
+  | 'services'
+  | 'intellectual_property'
+  | 'termination'
+  | 'employment'
 
 export type ContractClauseStatus = 'draft' | 'active' | 'retired'
 
@@ -1090,10 +1096,19 @@ export interface ContractClause {
   created_by: string
   created_at: string
   updated_at: string
+  /** Agreement types this clause is offered for; empty = every type (20261359090000). */
+  agreement_types?: string[]
 }
 
-export type LegalDocumentStatus = 'draft' | 'sent' | 'signed' | 'expired' | 'void'
-export type LegalDocumentType = 'nda' | 'service_agreement' | 'other'
+export type LegalDocumentStatus = 'draft' | 'comments' | 'final' | 'sent' | 'signed' | 'expired' | 'void'
+export type LegalDocumentType =
+  | 'nda'
+  | 'service_agreement'
+  | 'introducer'
+  | 'partnership'
+  | 'consultancy'
+  | 'employment'
+  | 'other'
 
 /** Contracts vault row: NDA / agreement for a CRM company. */
 export interface LegalDocument {
@@ -1121,6 +1136,43 @@ export interface LegalDocument {
   expires_at: string | null
   voided_at: string | null
   notes: string
+  /** Agreements (20261359090000); absent until that SQL is run. */
+  agreement_number?: string
+  version_no?: number
+  root_document_id?: string | null
+  body_md?: string
+  clause_keys?: string[]
+  effective_date?: string | null
+  end_date?: string | null
+  commission_pct?: number | null
+  commission_basis?: string
+  commission_years?: number[]
+  hr_employee_id?: string | null
+  finalised_at?: string | null
+  deleted_at?: string | null
+}
+
+export interface LegalDocumentComment {
+  id: string
+  legal_document_id: string
+  parent_id: string | null
+  version_no: number
+  author_kind: 'internal' | 'counterparty'
+  author_name: string
+  author_email: string
+  body: string
+  status: 'open' | 'resolved'
+  resolved_by: string
+  resolved_at: string | null
+  created_at: string
+}
+
+export interface AgreementSettings {
+  tenant_id: string
+  number_prefix: string
+  sign_link_days: number
+  reminder_days: number[]
+  reminder_days_before_expiry: number
 }
 
 export interface LegalSignLink {

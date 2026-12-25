@@ -14,6 +14,8 @@ export function ndaPdf(
     providerName: string
     partyCompany: string
     partyName: string
+    /** Banner on draft pages; defaults to the NDA template wording. */
+    draftBanner?: string
   },
 ): Blob {
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
@@ -30,7 +32,8 @@ export function ndaPdf(
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(9)
     color(WARN)
-    pdf.text('DRAFT. This NDA template has not been approved by a lawyer yet. Do not send for signature.', W / 2, 12, {
+    const text = opts.draftBanner || 'DRAFT. This NDA template has not been approved by a lawyer yet. Do not send for signature.'
+    pdf.text(text, W / 2, 12, {
       align: 'center',
     })
   }

@@ -14,6 +14,7 @@
 | Vault obligations | CRM Contracts tab: list / quick-add / mark done |
 | Spawn on sign | `legal-sign` opens default obligations when a doc is signed |
 | Clause-tag spawn | Template `<!-- rr-clause:key -->` markers drive extra duties |
+| Structured agreements | `/agreements`: six types, numbers HM-CA-2026-0001, lifecycle, comments, versions (`docs/agreements.md`) |
 | Phase 2C signing | Drawn or typed, signer email, SHA-256 hashes, Completion Certificate, comment links, reminders, countersign with optional saved signature (`legal-documents.md`) |
 | TDRA QTSP integration | **Phase B scaffold** in `app/src/lib/esign/` — stub only until licensed vendor |
 

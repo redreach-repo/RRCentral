@@ -9,6 +9,12 @@ const CATEGORIES = [
   'liability',
   'general',
   'other',
+  'commission',
+  'payment',
+  'services',
+  'intellectual_property',
+  'termination',
+  'employment',
 ] as const satisfies readonly ContractClauseCategory[]
 
 const STATUSES = ['draft', 'active', 'retired'] as const satisfies readonly ContractClauseStatus[]
@@ -21,7 +27,11 @@ export type ClauseFormInput = {
   status: ContractClauseStatus
   sort_order: number
   notes: string
+  /** Agreement types the clause fits; empty = every type. Saved once 20261359090000 is run. */
+  agreement_types?: string[]
 }
+
+const AGREEMENT_TYPE_VALUES = ['nda', 'service_agreement', 'introducer', 'partnership', 'consultancy', 'employment', 'other'] as const
 
 export const clauseFormSchema = z.object({
   clause_key: z
@@ -35,6 +45,7 @@ export const clauseFormSchema = z.object({
   status: z.enum(STATUSES),
   sort_order: z.number().int().min(0).max(9999),
   notes: z.string().trim(),
+  agreement_types: z.array(z.enum(AGREEMENT_TYPE_VALUES)).optional(),
 })
 
 export function parseClauseForm(
