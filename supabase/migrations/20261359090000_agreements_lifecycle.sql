@@ -305,7 +305,8 @@ begin
     or new.clause_keys is distinct from old.clause_keys
     or new.doc_type is distinct from old.doc_type
     or new.effective_date is distinct from old.effective_date
-    or new.end_date is distinct from old.end_date
+    -- An imported or older document with no wording keeps its end date editable (renewals).
+    or (new.end_date is distinct from old.end_date and coalesce(old.body_md, '') <> '')
     or new.commission_pct is distinct from old.commission_pct
     or new.commission_basis is distinct from old.commission_basis
     or new.commission_years is distinct from old.commission_years

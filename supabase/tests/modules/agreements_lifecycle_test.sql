@@ -77,6 +77,19 @@ select pg_temp.expect(pg_temp.fails($q$
   update public.legal_documents set title = 'Changed' where id = '6a000000-0000-4000-8000-000000000001'$q$),
   'a signed agreement is locked');
 select pg_temp.expect(pg_temp.fails($q$
+  update public.legal_documents set end_date = '2030-01-01' where id = '6a000000-0000-4000-8000-000000000001'$q$)
+  or (select coalesce(body_md, '') = '' from public.legal_documents where id = '6a000000-0000-4000-8000-000000000001'),
+  'a signed agreement with wording keeps its end date');
+reset role;
+insert into public.legal_documents (id, title, doc_type, company_name, party_name, status, signed_at, tenant_id)
+values ('6a000000-0000-4000-8000-0000000000e1', 'Imported NDA', 'nda', 'Legacy Co', 'Old', 'signed', now(),
+        'a0000000-0000-4000-8000-000000000001');
+select pg_temp.login('manager');
+update public.legal_documents set end_date = '2027-06-30' where id = '6a000000-0000-4000-8000-0000000000e1';
+select pg_temp.expect(
+  (select end_date = '2027-06-30' from public.legal_documents where id = '6a000000-0000-4000-8000-0000000000e1'),
+  'an imported signed NDA with no wording can get an end date for renewals');
+select pg_temp.expect(pg_temp.fails($q$
   delete from public.legal_documents where id = '6a000000-0000-4000-8000-000000000001'$q$),
   'a signed agreement cannot be deleted');
 
