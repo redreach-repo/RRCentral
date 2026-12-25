@@ -509,3 +509,16 @@ begin
 end $$;
 
 notify pgrst, 'reload schema';
+
+-- Older blanket migrations (20260926090000_security_rls and friends) give every
+-- public table "Staff full access" and "Viewers read" when they are re-run.
+-- These tables hold one person's own records, so drop those broad policies
+-- again here; re-run this file after re-running any of the older ones.
+do $$
+declare t text;
+begin
+  foreach t in array array['timesheets'] loop
+    execute format('drop policy if exists "Staff full access" on public.%I', t);
+    execute format('drop policy if exists "Viewers read" on public.%I', t);
+  end loop;
+end $$;

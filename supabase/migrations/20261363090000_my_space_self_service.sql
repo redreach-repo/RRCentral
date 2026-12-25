@@ -225,6 +225,24 @@ begin
   end loop;
 end $$;
 
+-- Stamp the company from the employee, so other companies never get the default.
+create or replace function public.rr_hr_leave_allowance_stamp()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  select e.tenant_id into new.tenant_id from public.hr_employees e where e.id = new.employee_id;
+  new.updated_by := public.rr_current_user_id();
+  new.updated_at := now();
+  return new;
+end;
+$$;
+drop trigger if exists rr_hr_leave_allowance_stamp on public.hr_leave_allowances;
+create trigger rr_hr_leave_allowance_stamp before insert or update on public.hr_leave_allowances
+  for each row execute function public.rr_hr_leave_allowance_stamp();
+
 -- Employees read their own leave requests (writes stay with the functions and managers).
 drop policy if exists "Employees read own leave" on public.hr_leave_requests;
 create policy "Employees read own leave" on public.hr_leave_requests
@@ -330,7 +348,7 @@ create index if not exists policy_acknowledgements_user_idx on public.policy_ack
 create or replace function public.rr_company_policy_stamp()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = public, auth
 as $$
 begin
   if tg_op = 'UPDATE' then
@@ -338,6 +356,10 @@ begin
        or new.summary is distinct from old.summary then
       new.version := old.version + 1;
     end if;
+  end if;
+  if tg_op = 'INSERT' and auth.uid() is not null then
+    new.tenant_id := coalesce(public.rr_my_tenant_id(), new.tenant_id);
+    new.created_by := coalesce(public.rr_current_email(), '');
   end if;
   new.code := upper(btrim(new.code));
   new.updated_at := now();
@@ -1113,3 +1135,16 @@ comment on table public.company_policies is 'Phase 3A: coded company policies (H
 comment on table public.policy_acknowledgements is 'Phase 3A: who read and acknowledged which policy version, when.';
 
 notify pgrst, 'reload schema';
+
+-- Older blanket migrations (20260926090000_security_rls and friends) give every
+-- public table "Staff full access" and "Viewers read" when they are re-run.
+-- These tables hold one person's own records, so drop those broad policies
+-- again here; re-run this file after re-running any of the older ones.
+do $$
+declare t text;
+begin
+  foreach t in array array['hr_leave_type_defaults','hr_leave_allowances','hr_overtime_requests','hr_document_renewals','company_policies','policy_acknowledgements'] loop
+    execute format('drop policy if exists "Staff full access" on public.%I', t);
+    execute format('drop policy if exists "Viewers read" on public.%I', t);
+  end loop;
+end $$;

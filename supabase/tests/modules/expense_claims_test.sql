@@ -2,6 +2,9 @@
 -- paid claims post to the ledger and write an expenses row + project cost line.
 begin;
 \ir _fixtures.sql
+select pg_temp.expect(not exists (select 1 from pg_policies where schemaname = 'public'
+  and tablename in ('hr_leave_type_defaults','hr_leave_allowances','hr_overtime_requests','hr_document_renewals','company_policies','policy_acknowledgements','expense_claims','timesheets')
+  and policyname in ('Staff full access', 'Viewers read')), 'no blanket staff or viewer policy on Phase 3 tables');
 
 insert into public.hr_employees (id, tenant_id, employee_code, full_name, email, employment_status, app_user_id)
 select 'e3b00000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'EC-S', 'Claim Staff', 'mt-staff@redreach.ae', 'active', u.id
