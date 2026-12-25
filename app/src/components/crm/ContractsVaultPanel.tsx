@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Copy, ExternalLink, FileSignature, Plus, Send } from 'lucide-react'
+import { Copy, ExternalLink, FileSignature, MessageSquare, Plus, Send } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useToast } from '../../contexts/ToastContext'
@@ -12,6 +12,7 @@ import {
   createLegalSignLink,
   listLegalDocuments,
   listSignLinks,
+  needsEsignSql,
   revokeLegalSignLink,
   updateLegalDocumentMeta,
   voidLegalDocument,
@@ -34,6 +35,7 @@ import {
   setObligationStatus,
 } from '../../lib/obligationBoardStore'
 import { parseObligationForm } from '../../lib/schemas/obligation'
+import SigningRecord from '../legal/SigningRecord'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows, type ColumnMap } from '../../lib/listIo'
 import { btn, btnGhost, btnPrimary, colors, input } from '../../lib/pageStyles'
 import type {
@@ -106,6 +108,7 @@ export default function ContractsVaultPanel({
   const [newDuty, setNewDuty] = useState('')
   const [newDue, setNewDue] = useState('')
   const [importing, setImporting] = useState(false)
+  const [recordFor, setRecordFor] = useState<string | null>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
 
   const approved = useMemo(() => templateInUse(templates), [templates])
@@ -291,7 +294,7 @@ export default function ContractsVaultPanel({
     }
   }
 
-  async function sendForSignature(doc: LegalDocument) {
+  async function sendForSignature(doc: LegalDocument, purpose: 'sign' | 'review' = 'sign') {
     setBusy(true)
     setLastLinkUrl('')
     try {
@@ -321,13 +324,27 @@ export default function ContractsVaultPanel({
         createdBy: user?.email || '',
         appUrl: appBaseUrl(),
         label: doc.party_name,
+        purpose,
       })
       setLastLinkUrl(url)
-      await logActivity('send_nda', 'legal_document', doc.id.slice(0, 8), `${entry.company_name} · sent for signature`, user?.email || '')
-      showToast('Sign link ready - copy and send it to the client.', 'success')
+      await logActivity(
+        purpose === 'review' ? 'send_for_comments' : 'send_nda',
+        'legal_document',
+        doc.id.slice(0, 8),
+        `${entry.company_name} · ${purpose === 'review' ? 'sent for comments' : 'sent for signature'}`,
+        user?.email || '',
+      )
+      showToast(
+        purpose === 'review'
+          ? 'Comments link ready. Copy it and send it to the client.'
+          : 'Sign link ready. Copy it and send it to the client.',
+        'success',
+      )
       await load()
     } catch (e) {
-      showToast(errorMessage(e, 'Could not create the sign link.'), 'error')
+      if (purpose === 'review' && needsEsignSql(e)) {
+        showToast('Comment links need the e-sign SQL (20261360090000) first.', 'error')
+      } else showToast(errorMessage(e, 'Could not create the link.'), 'error')
     } finally {
       setBusy(false)
     }
@@ -605,6 +622,21 @@ export default function ContractsVaultPanel({
                         <Send size={14} /> {doc.status === 'draft' ? 'Send for signature' : 'Resend link'}
                       </button>
                     ) : null}
+                    {doc.status === 'draft' ? (
+                      <button type="button" style={btn} disabled={busy} onClick={() => void sendForSignature(doc, 'review')}>
+                        <MessageSquare size={14} /> Send for comments
+                      </button>
+                    ) : null}
+                    {doc.status === 'sent' || doc.status === 'signed' ? (
+                      <button
+                        type="button"
+                        style={btnGhost}
+                        aria-expanded={recordFor === doc.id}
+                        onClick={() => setRecordFor((v) => (v === doc.id ? null : doc.id))}
+                      >
+                        Signing record
+                      </button>
+                    ) : null}
                     {doc.drive_url ? (
                       <a href={doc.drive_url} target="_blank" rel="noreferrer" style={{ ...btn, textDecoration: 'none' }}>
                         <ExternalLink size={14} /> Drive
@@ -634,6 +666,7 @@ export default function ContractsVaultPanel({
                       const st = legalSignLinkState(l)
                       return (
                         <span key={l.id} style={{ marginRight: 10 }}>
+                          {l.purpose === 'review' ? 'Comments link: ' : ''}
                           {LEGAL_SIGN_STATE_LABELS[st]}
                           {st === 'active' ? (
                             <>
@@ -657,6 +690,7 @@ export default function ContractsVaultPanel({
                     {active ? null : null}
                   </div>
                 ) : null}
+                {recordFor === doc.id ? <SigningRecord doc={doc} onChanged={() => void load()} /> : null}
               </div>
             )
           })}
