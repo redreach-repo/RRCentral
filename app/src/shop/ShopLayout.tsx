@@ -17,7 +17,7 @@ export default function ShopLayout() {
     <ShopProvider>
       <Seo
         title="Tee Tribe | Christian, one-liner and minimalist tees"
-        description="Shop Tee Tribe — Christian tees, one-liners, minimalist marks and secular city shirts. UAE delivery. Pay with Stripe."
+        description="Shop Tee Tribe: Christian tees, one-liners, minimalist marks and secular city shirts. UAE delivery. Pay with Stripe."
         path="/shop"
       />
       <div className="tt-root">

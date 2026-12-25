@@ -28,8 +28,6 @@ export type ShopProduct = {
   compareAtFils?: number
   colorIds: string[]
   defaultColor: string
-  rating: number
-  reviewCount: number
   badges: ProductBadge[]
   print: PrintSpec
 }
@@ -59,7 +57,7 @@ export const CATEGORIES: { id: CategoryId; label: string; lede: string; nav: str
     id: 'one-liners',
     label: 'One-liners',
     nav: 'One-liners',
-    lede: 'One sentence. Worn loud or barely there — the line you keep coming back to.',
+    lede: 'One sentence. Worn loud or barely there, the line you keep coming back to.',
   },
   {
     id: 'minimalist',
@@ -95,12 +93,10 @@ export const PRODUCTS: ShopProduct[] = [
     category: 'christian',
     tagline: 'The line that still holds.',
     description:
-      'Stacked lockup on midweight cotton. Built for Sunday and for the rest of the week. Same cut we run for RR Threads crew tees — washed, set, and printed to last.',
+      'Stacked lockup on midweight cotton. Built for Sunday and for the rest of the week. Same cut we run for RR Threads crew tees: washed, set and printed to last.',
     priceFils: 10900,
     colorIds: CORE,
     defaultColor: 'black',
-    rating: 4.8,
-    reviewCount: 214,
     badges: ['bestseller'],
     print: { kind: 'stack', lines: ['FAITH', 'OVER', 'FEAR'] },
   }),
@@ -116,8 +112,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: ['cream', 'black', 'navy'],
     defaultColor: 'cream',
-    rating: 4.7,
-    reviewCount: 128,
     print: { kind: 'lockup', over: 'BLESSED', under: 'NOT LUCKY' },
   }),
   p({
@@ -132,8 +126,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 10900,
     colorIds: DARK,
     defaultColor: 'navy',
-    rating: 4.9,
-    reviewCount: 301,
     badges: ['bestseller'],
     print: { kind: 'verse', text: 'For God so loved the world', ref: 'John 3:16' },
   }),
@@ -149,8 +141,6 @@ export const PRODUCTS: ShopProduct[] = [
     compareAtFils: 10900,
     colorIds: CORE,
     defaultColor: 'white',
-    rating: 4.6,
-    reviewCount: 87,
     badges: ['sale'],
     print: { kind: 'script', text: 'walk by faith', sub: 'not by sight' },
   }),
@@ -165,8 +155,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: ['sand', 'black', 'olive'],
     defaultColor: 'sand',
-    rating: 4.8,
-    reviewCount: 156,
     print: { kind: 'script', text: 'be still' },
   }),
   p({
@@ -180,8 +168,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 10900,
     colorIds: WARM,
     defaultColor: 'burgundy',
-    rating: 4.5,
-    reviewCount: 64,
     badges: ['new'],
     print: { kind: 'mark', mark: 'sun', caption: 'SALT & LIGHT' },
   }),
@@ -196,8 +182,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 11900,
     colorIds: DARK,
     defaultColor: 'black',
-    rating: 4.7,
-    reviewCount: 92,
     print: { kind: 'stack', lines: ['GRACE', 'UPON', 'GRACE'] },
   }),
 
@@ -212,8 +196,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: 'black',
-    rating: 4.6,
-    reviewCount: 240,
     badges: ['bestseller'],
     print: { kind: 'stack', lines: ['LESS TALK', 'MORE COFFEE'] },
   }),
@@ -228,8 +210,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: ['black', 'burgundy', 'cream'],
     defaultColor: 'black',
-    rating: 4.4,
-    reviewCount: 171,
     print: { kind: 'script', text: 'main character energy' },
   }),
   p({
@@ -244,8 +224,6 @@ export const PRODUCTS: ShopProduct[] = [
     compareAtFils: 11900,
     colorIds: ['cream', 'sand', 'black'],
     defaultColor: 'cream',
-    rating: 4.5,
-    reviewCount: 133,
     badges: ['sale'],
     print: { kind: 'lockup', over: 'SOFT LIFE', under: 'LOADING…' },
   }),
@@ -260,8 +238,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: 'white',
-    rating: 4.7,
-    reviewCount: 98,
     print: { kind: 'script', text: 'do it scared' },
   }),
   p({
@@ -275,8 +251,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: ['navy', 'black', 'olive'],
     defaultColor: 'navy',
-    rating: 4.3,
-    reviewCount: 76,
     badges: ['new'],
     print: { kind: 'stack', lines: ['MONDAY', 'CAN WAIT'] },
   }),
@@ -291,8 +265,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 10900,
     colorIds: EARTH,
     defaultColor: 'olive',
-    rating: 4.6,
-    reviewCount: 119,
     print: { kind: 'lockup', over: 'OUT OF OFFICE', under: 'FOREVER' },
   }),
   p({
@@ -306,8 +278,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 8900,
     colorIds: DARK,
     defaultColor: 'charcoal',
-    rating: 4.4,
-    reviewCount: 205,
     print: { kind: 'script', text: 'trust the process' },
   }),
 
@@ -322,8 +292,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: 'black',
-    rating: 4.8,
-    reviewCount: 188,
     badges: ['bestseller'],
     print: { kind: 'mark', mark: 'dot' },
   }),
@@ -338,8 +306,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 8900,
     colorIds: ['white', 'sand', 'navy'],
     defaultColor: 'white',
-    rating: 4.5,
-    reviewCount: 73,
     print: { kind: 'mark', mark: 'line' },
   }),
   p({
@@ -353,8 +319,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: DARK,
     defaultColor: 'black',
-    rating: 4.6,
-    reviewCount: 61,
     print: { kind: 'mark', mark: 'circle' },
   }),
   p({
@@ -369,8 +333,6 @@ export const PRODUCTS: ShopProduct[] = [
     compareAtFils: 9900,
     colorIds: ['cream', 'white', 'sand'],
     defaultColor: 'cream',
-    rating: 4.2,
-    reviewCount: 44,
     badges: ['sale'],
     print: { kind: 'mark', mark: 'dot', caption: 'NEG SPACE' },
   }),
@@ -385,8 +347,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 10900,
     colorIds: ['black', 'white', 'olive'],
     defaultColor: 'black',
-    rating: 4.7,
-    reviewCount: 39,
     badges: ['new'],
     print: { kind: 'lockup', over: 'UNTITLED', under: 'NO. 07' },
   }),
@@ -402,8 +362,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 7900,
     colorIds: ['black', 'white', 'sand', 'navy', 'olive', 'cream'],
     defaultColor: 'white',
-    rating: 4.9,
-    reviewCount: 412,
     badges: ['bestseller'],
     print: { kind: 'blank' },
   }),
@@ -419,8 +377,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 10900,
     colorIds: DARK,
     defaultColor: 'black',
-    rating: 4.7,
-    reviewCount: 256,
     badges: ['bestseller'],
     print: { kind: 'stack', lines: ['DUBAI', 'NIGHTS'] },
   }),
@@ -435,8 +391,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: ['navy', 'sand', 'black'],
     defaultColor: 'navy',
-    rating: 4.6,
-    reviewCount: 141,
     print: { kind: 'mark', mark: 'pin', caption: '25.2048° N' },
   }),
   p({
@@ -450,8 +404,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: EARTH,
     defaultColor: 'sand',
-    rating: 4.5,
-    reviewCount: 88,
     print: { kind: 'mark', mark: 'wave', caption: 'DESERT FREQUENCY' },
   }),
   p({
@@ -466,8 +418,6 @@ export const PRODUCTS: ShopProduct[] = [
     compareAtFils: 12900,
     colorIds: WARM,
     defaultColor: 'cream',
-    rating: 4.4,
-    reviewCount: 167,
     badges: ['sale'],
     print: { kind: 'lockup', over: 'FRIDAY', under: 'BRUNCH CLUB' },
   }),
@@ -482,8 +432,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: 'black',
-    rating: 4.3,
-    reviewCount: 95,
     print: { kind: 'script', text: 'no caption needed' },
   }),
   p({
@@ -497,8 +445,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 9900,
     colorIds: ['charcoal', 'black', 'olive'],
     defaultColor: 'charcoal',
-    rating: 4.5,
-    reviewCount: 58,
     badges: ['new'],
     print: { kind: 'mark', mark: 'line', caption: 'CITY LIMITS' },
   }),
@@ -513,8 +459,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 11900,
     colorIds: ['navy', 'black', 'white'],
     defaultColor: 'navy',
-    rating: 4.6,
-    reviewCount: 47,
     print: { kind: 'mark', mark: 'wave', caption: 'GULF STREAM' },
   }),
   p({
@@ -528,8 +472,6 @@ export const PRODUCTS: ShopProduct[] = [
     priceFils: 10900,
     colorIds: DARK,
     defaultColor: 'black',
-    rating: 4.8,
-    reviewCount: 112,
     print: { kind: 'stack', lines: ['AFTER', 'HOURS'] },
   }),
 ]
@@ -562,7 +504,7 @@ export function isLightHex(hex: string): boolean {
   return (r * 299 + g * 587 + b * 114) / 1000 > 155
 }
 
-export type SortId = 'featured' | 'price-asc' | 'price-desc' | 'rating' | 'newest'
+export type SortId = 'featured' | 'price-asc' | 'price-desc' | 'newest'
 
 export type ProductFilters = {
   category?: CategoryId
@@ -593,14 +535,13 @@ export function filterProducts(filters: ProductFilters = {}): ShopProduct[] {
   list = [...list].sort((a, b) => {
     if (sort === 'price-asc') return a.priceFils - b.priceFils
     if (sort === 'price-desc') return b.priceFils - a.priceFils
-    if (sort === 'rating') return b.rating - a.rating || b.reviewCount - a.reviewCount
     if (sort === 'newest') {
       const an = a.badges.includes('new') ? 1 : 0
       const bn = b.badges.includes('new') ? 1 : 0
-      return bn - an || b.reviewCount - a.reviewCount
+      return bn - an
     }
     const score = (p: ShopProduct) =>
-      (p.badges.includes('bestseller') ? 4 : 0) + (p.badges.includes('new') ? 2 : 0) + p.rating
+      (p.badges.includes('bestseller') ? 4 : 0) + (p.badges.includes('new') ? 2 : 0)
     return score(b) - score(a)
   })
 

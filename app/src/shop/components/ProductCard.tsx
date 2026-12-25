@@ -6,16 +6,6 @@ import { formatAed } from '../format'
 import { useShop } from '../ShopContext'
 import TeeMockup from './TeeMockup'
 
-export function Stars({ rating, count }: { rating: number; count?: number }) {
-  return (
-    <div className="tt-stars">
-      <b>{rating.toFixed(1)}</b>
-      <span aria-hidden>{'★★★★★'.slice(0, Math.round(rating))}</span>
-      {count != null ? <span>({count})</span> : null}
-    </div>
-  )
-}
-
 export default function ProductCard({ product }: { product: ShopProduct }) {
   const { hasWish, toggleWish } = useShop()
   const wished = hasWish(product.id)
@@ -50,7 +40,6 @@ export default function ProductCard({ product }: { product: ShopProduct }) {
         <p className="tt-muted" style={{ fontSize: 13 }}>
           {product.tagline}
         </p>
-        <Stars rating={product.rating} count={product.reviewCount} />
         <div className="tt-price">
           <span>{formatAed(product.priceFils)}</span>
           {product.compareAtFils ? <s>{formatAed(product.compareAtFils)}</s> : null}

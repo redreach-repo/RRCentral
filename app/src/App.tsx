@@ -32,6 +32,7 @@ import ThemeStudioPage from './pages/ThemeStudioPage'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
 import DashboardPage from './pages/DashboardPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import AccountsPage from './pages/AccountsPage'
@@ -267,7 +268,7 @@ export default function App() {
                 />
               ))}
             </Route>
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ToastProvider>
         </TenantProvider>

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "HighMast",
   "short_name": "HighMast",
-  "description": "HighMast — CRM, quoting, delivery and finance by Red Reach",
+  "description": "HighMast: CRM, quoting, delivery and finance by Red Reach",
   "start_url": "/app/",
   "scope": "/",
   "display": "standalone",

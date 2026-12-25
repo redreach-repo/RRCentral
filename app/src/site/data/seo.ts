@@ -14,4 +14,4 @@ export type SeoInput = {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
 }
 
-export const DEFAULT_OG_IMAGE = 'hero-team.jpg'
+export const DEFAULT_OG_IMAGE = 'share-1200x630.jpg'

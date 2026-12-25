@@ -1,0 +1,7 @@
+# HighMast
+
+HighMast is Red Reach's business system for CRM, quoting, delivery and finance.
+Signing in is for Red Reach and its invited users.
+
+- Tee Tribe shop (public): https://highmast.redreach.ae/shop
+- Red Reach: https://redreach.ae/

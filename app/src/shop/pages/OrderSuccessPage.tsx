@@ -32,16 +32,16 @@ export default function OrderSuccessPage() {
       ) : null}
       {demo ? (
         <p className="tt-note">
-          Demo mode — no card was charged. Use Stripe test keys on `npm run dev` to open hosted Checkout.
+          Demo mode: no card was charged. Use Stripe test keys on `npm run dev` to open hosted Checkout.
         </p>
       ) : null}
       <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
         <Link to="/shop" className="tt-btn tt-btn-dark">
           Back to the shop
         </Link>
-        <Link to="/threads" className="tt-btn tt-btn-ghost">
+        <a href="https://redreach.ae/businesses/threads/" className="tt-btn tt-btn-ghost">
           RR Threads uniforms
-        </Link>
+        </a>
       </div>
     </div>
   )

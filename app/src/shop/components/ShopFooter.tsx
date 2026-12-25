@@ -12,7 +12,7 @@ export default function ShopFooter() {
           </div>
           <p className="tt-muted" style={{ color: '#cfc6ba', marginTop: 12, maxWidth: 360 }}>
             Christian tees, one-liners, minimalist marks and secular city shirts. Cut and printed with the
-            same QC as RR Threads uniforms, sold the way Namshi and SHEIN taught the Gulf to shop.
+            same quality checks as RR Threads uniforms.
           </p>
         </div>
         <div>
