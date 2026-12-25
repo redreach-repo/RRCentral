@@ -11,6 +11,7 @@ attention in RR Central to the people on the digest list:
 | Clients over their hours | AI CRM clients more than 25% over target hours two months running (`hoursAlert`) |
 | Open CTRM Next issues, oldest first | CTRM Next client issues still open on the support desk; red when the client has had no update for 2 working days (`ctrmIssues.ts`). Only shown when there are some |
 | CTRM Next renewals | CTRM Next clients on the 90, 60 and 30 day marks before renewal, every day in the last 14 days and once passed, and the week before the notice deadline (`ctrmRenewals.ts`). Only shown when there are some |
+| Company and client documents to renew | Company papers (Settings), client contracts and NDAs with an end date, and service contracts with an end date, at 90, 60, 30 and 14 days, every day in the last week and weekly for 90 days once past (`vaultRenewals.ts`). Names and dates only, never document numbers. Needs the vault SQL (20261362090000) for contract end dates. Only shown when there are some |
 | Recent CRM activity (outbox) | Events buffered by the `event-outbox` worker in `app_settings.digest_attention_signal` (finalized quotes, payments, follow-ups, calls, DNs). Cleared after a successful digest send. Only shown when there are some |
 | Fridays only: no hours this week | Clients on a running contract with no hours logged since Monday |
 

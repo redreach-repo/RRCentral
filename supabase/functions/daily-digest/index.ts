@@ -205,6 +205,23 @@ Deno.serve(withErrorLog("daily-digest", async (req) => {
         .catch(() => selectAll(sb, "hr_employees", "id, full_name, employment_status"))
         .catch(() => [])
       : []
+    // Company papers and client contracts that end or expire (vault, Phase 2E):
+    // names and dates only. Each skips quietly when its SQL is not on the database.
+    const companyDocs = await selectAll(sb, "company_documents", "id, category, title, expires_on, deleted_at", (q) =>
+      q.not("expires_on", "is", null))
+      .catch(() => selectAll(sb, "company_documents", "id, category, title, expires_on", (q) => q.not("expires_on", "is", null)))
+      .catch(() => [])
+    const legalDocs = await selectAll(sb, "legal_documents", "id, doc_type, title, company_name, party_company, status, end_date, crm_id", (q) =>
+      q.not("end_date", "is", null)).catch(() => [])
+    const serviceContracts = await selectAll(sb, "service_contracts", "id, title, status, end_date, client_id, deleted_at", (q) =>
+      q.not("end_date", "is", null)).catch(() => [])
+    const contractClientIds = [...new Set((serviceContracts as { client_id?: string }[]).map((c) => c.client_id).filter(Boolean))] as string[]
+    const contractClients = contractClientIds.length
+      ? await selectAll(sb, "clients", "id, company_name", (q) => q.in("id", contractClientIds.slice(0, 500))).catch(() => [])
+      : []
+    const clientNames = Object.fromEntries(
+      (contractClients as { id: string; company_name: string }[]).map((c) => [c.id, c.company_name]),
+    )
     // Activity signal from the event-outbox worker (HubSpot/digest handlers).
     const { data: outboxSetting } = await sb
       .from("app_settings")
@@ -231,6 +248,10 @@ Deno.serve(withErrorLog("daily-digest", async (req) => {
       outboxSignalJson,
       hrDocs,
       hrEmployees,
+      companyDocs,
+      legalDocs,
+      serviceContracts,
+      clientNames,
     }) as Digest
   } catch (e) {
     return json({ error: `Could not build the digest: ${(e as Error).message}`.slice(0, 300) }, 500)

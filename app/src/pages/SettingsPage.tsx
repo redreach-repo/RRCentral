@@ -1200,7 +1200,7 @@ export default function SettingsPage() {
           <div>
             <h2 style={{ ...sectionTitleStyle, margin: 0 }}>{t('page.settings.section.companyDocuments')}</h2>
             <p style={{ color: colors.muted2, fontSize: 12, margin: '6px 0 0', maxWidth: 560, lineHeight: 1.5 }}>
-              Trade license, VAT certificate, and other company papers. Upload files to Google Drive,
+              Trade licence, VAT certificate, and other company papers. Upload files to Google Drive,
               then paste the share link here. Central stores links only - not the files.
             </p>
           </div>
@@ -2025,7 +2025,7 @@ export default function SettingsPage() {
           <input
             style={inputStyle}
             value={companyDocForm.title}
-            placeholder="e.g. Trade license 2026"
+            placeholder="e.g. Trade licence 2026"
             onChange={(e) => setCompanyDocForm((f) => ({ ...f, title: e.target.value }))}
           />
         </div>

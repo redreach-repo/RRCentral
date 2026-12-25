@@ -19,6 +19,9 @@
  * And employee documents (Emirates ID, passport, visa, labour card...) on
  * their 60, 30 and 14 day marks, the last week, and weekly once expired
  * (hrDocuments.ts). Names and dates only, never document numbers.
+ * And company papers, client contracts and NDAs, and service contracts that
+ * end or expire, at 90, 60, 30 and 14 days, the last week and weekly once
+ * past (vaultRenewals.ts). Again names and dates only, no numbers.
  */
 import { format, isFriday, parseISO } from 'date-fns'
 import { PRODUCT } from './product'
@@ -26,6 +29,9 @@ import { isOverdue } from './ctrm'
 import { issueDetail, needsClientUpdate, openIssues, type IssueRow } from './ctrmIssues'
 import { digestRenewals, isUrgentRenewal, renewalText } from './ctrmRenewals'
 import { digestDue, expiringDocs, expiryText } from './hrDocuments'
+import { companyDocCategoryLabel } from './companyDocCategories'
+import { legalDocLabel } from './legalDocuments'
+import { buildRenewals, renewalText as vaultRenewalText, vaultDigestDue } from './vaultRenewals'
 import { newLeads, type IntakeRow } from './leadIntake'
 import { quoteNudges, type NudgeDeal, type NudgeQuote } from './quoteNudges'
 import { currentContract, hoursAlert, renewalFlag, renewalLabel } from './delivery'
@@ -72,6 +78,8 @@ export type Digest = {
   outboxSignals?: DigestItem[]
   /** Employee documents on a reminder day (hrDocuments.ts digestDue). */
   hrDocuments?: DigestItem[]
+  /** Company papers and client contracts on a reminder day (vaultRenewals.ts vaultDigestDue). */
+  vaultDocuments?: DigestItem[]
 }
 
 /** An open watch_items row, as much as the digest needs. */
@@ -116,6 +124,23 @@ export type DigestInput = {
   /** hr_employee_documents rows with an expiry date, and the HR employees (optional). */
   hrDocs?: { employee_id: string; doc_type: string; title: string; expires_on: string | null }[]
   hrEmployees?: { id: string; full_name: string; employment_status?: string; deleted_at?: string | null }[]
+  /** company_documents with an expiry date (optional). */
+  companyDocs?: { id: string; category: string; title: string; expires_on: string | null; deleted_at?: string | null }[]
+  /** legal_documents with an end date (optional; needs 20261362090000). */
+  legalDocs?: {
+    id: string
+    doc_type: string
+    title: string
+    company_name: string
+    party_company?: string
+    status: string
+    end_date?: string | null
+    crm_id?: string
+    deleted_at?: string | null
+  }[]
+  /** service_contracts with an end date, and their client names (optional). */
+  serviceContracts?: { id: string; title: string; status: string; end_date: string | null; client_id: string; deleted_at?: string | null }[]
+  clientNames?: Record<string, string>
 }
 
 const day = (iso: string) => format(parseISO(iso.slice(0, 10)), 'd MMM')
@@ -291,7 +316,33 @@ export function buildDigest(input: DigestInput): Digest {
     })),
     outboxSignals: parseDigestAttentionSignal(input.outboxSignalJson, now),
     hrDocuments: hrDocumentItems(input.hrDocs || [], input.hrEmployees || [], now),
+    vaultDocuments: vaultDocumentItems(input, now),
   }
+}
+
+/** Company papers and client contracts due a reminder today: names and dates only. */
+export function vaultDocumentItems(
+  input: Pick<DigestInput, 'companyDocs' | 'legalDocs' | 'serviceContracts' | 'clientNames'>,
+  now: Date,
+): DigestItem[] {
+  return buildRenewals(
+    {
+      company: input.companyDocs || [],
+      companyLabel: companyDocCategoryLabel,
+      legal: (input.legalDocs || []).map((d) => ({ ...d, drive_url: '' })),
+      legalLabel: legalDocLabel,
+      contracts: input.serviceContracts || [],
+      clientNames: input.clientNames || {},
+    },
+    now,
+  )
+    .filter((x) => vaultDigestDue(x.days))
+    .map((x) => ({
+      name: x.name,
+      detail: `${x.kind}, ${vaultRenewalText(x.days).toLowerCase()}`,
+      path: x.scope === 'company' ? '/vault?tab=company' : x.href,
+      urgent: x.days <= 14,
+    }))
 }
 
 /** Employee documents due a reminder today: names and dates only, never numbers. */
@@ -373,6 +424,9 @@ export function digestSections(d: Digest): DigestSection[] {
   }
   if (d.hrDocuments?.length) {
     sections.push({ key: 'hrDocuments', title: 'Employee documents to renew', empty: '', items: d.hrDocuments })
+  }
+  if (d.vaultDocuments?.length) {
+    sections.push({ key: 'vaultDocuments', title: 'Company and client documents to renew', empty: '', items: d.vaultDocuments })
   }
   if (d.lateInvoices?.length) {
     sections.push({ key: 'lateInvoices', title: 'Invoices 3, 7 or 14 days late', empty: '', items: d.lateInvoices })

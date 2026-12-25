@@ -743,7 +743,7 @@ export default function DashboardPage() {
                 <FolderOpen size={16} /> Vault
               </h3>
               <p style={{ color: colors.muted2, fontSize: 13, margin: '0 0 10px', lineHeight: 1.45 }}>
-                Trade license, VAT certificate, and other company papers.
+                Trade licence, VAT certificate, and other company papers.
               </p>
               {companyVaultRoot ? (
                 <p style={{ margin: '0 0 10px', fontSize: 13 }}>
