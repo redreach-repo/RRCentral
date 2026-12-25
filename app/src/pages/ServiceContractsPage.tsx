@@ -6,6 +6,8 @@ import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 import ContractPeoplePanel from '../components/ContractPeoplePanel'
 import StatusPill from '../components/StatusPill'
+import DocumentChainModal from '../components/documents/DocumentChainModal'
+import type { ChainStart } from '../lib/documentChain'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { DIVISIONS, PAYMENT_TERMS } from '../lib/config'
@@ -107,6 +109,7 @@ export default function ServiceContractsPage() {
   const [form, setForm] = useState<ContractForm>(emptyContractForm(today()))
   const [saving, setSaving] = useState(false)
   const [peopleOf, setPeopleOf] = useState<ServiceContract | null>(null)
+  const [chainStart, setChainStart] = useState<ChainStart | null>(null)
   const uploadInput = useRef<HTMLInputElement>(null)
   const [uploadFor, setUploadFor] = useState<ServiceContract | null>(null)
   const [uploadingId, setUploadingId] = useState('')
@@ -516,6 +519,9 @@ export default function ServiceContractsPage() {
                               <button type="button" style={smallBtn} onClick={() => setPeopleOf(c)}>
                                 People
                               </button>
+                              <button type="button" style={smallBtn} onClick={() => setChainStart({ kind: 'contract', id: c.id })}>
+                                Chain
+                              </button>
                               {canWrite && !c.deleted_at ? (
                                 <button
                                   type="button"
@@ -831,6 +837,7 @@ export default function ServiceContractsPage() {
           </button>
         </div>
       </Modal>
+      <DocumentChainModal start={chainStart} title="Revenue chain" onClose={() => setChainStart(null)} />
     </div>
   )
 }

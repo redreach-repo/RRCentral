@@ -1,12 +1,32 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ClipboardList, CreditCard, FileText, Loader2, Receipt, Truck } from 'lucide-react'
+import { Briefcase, ClipboardList, CreditCard, FileSignature, FileText, ListChecks, Loader2, Receipt, Truck } from 'lucide-react'
 import Modal from '../Modal'
 import StatusPill from '../StatusPill'
-import { chainHref, summarizeChain, type ChainStart, type DocumentChain } from '../../lib/documentChain'
+import {
+  agreementName,
+  chainBadges,
+  chainHref,
+  summarizeChain,
+  type ChainStart,
+  type DocumentChain,
+} from '../../lib/documentChain'
+import {
+  linkAgreementQuote,
+  linkContractAgreement,
+  linkObligationInvoice,
+  listAgreementChoices,
+  listQuoteChoices,
+  type AgreementChoice,
+  type QuoteChoice,
+} from '../../lib/chainLinksStore'
+import { errorMessage } from '../../lib/errors'
+import { legalDocLabel } from '../../lib/legalDocuments'
+import { useToast } from '../../contexts/ToastContext'
+import ChainBadges from './ChainBadges'
 import { loadDocumentChain } from '../../lib/documentChainStore'
 import { clientPoStatusLabel } from '../../lib/clientPurchaseOrders'
-import { colors, formatMoney } from '../../lib/uiStyles'
+import { colors, formatMoney, inputStyle } from '../../lib/uiStyles'
 
 const step: CSSProperties = { display: 'grid', gridTemplateColumns: '28px 1fr', gap: 10, alignItems: 'start' }
 const icon: CSSProperties = {
@@ -48,6 +68,8 @@ function Step(props: { icon: ReactNode; title: string; children: ReactNode; empt
   )
 }
 
+const EMPTY_CHAIN: DocumentChain = { client: '', quotes: [], pos: [], dns: [], invoices: [], payments: [] }
+
 function day(iso: string | null | undefined): string {
   return iso ? String(iso).slice(0, 10) : ''
 }
@@ -58,8 +80,12 @@ function day(iso: string | null | undefined): string {
  */
 export default function DocumentChainModal(props: { start: ChainStart | null; title?: string; onClose: () => void }) {
   const { start } = props
+  const { showToast } = useToast()
   const [chain, setChain] = useState<DocumentChain | null>(null)
   const [loading, setLoading] = useState(false)
+  const [reload, setReload] = useState(0)
+  const [quoteChoices, setQuoteChoices] = useState<QuoteChoice[]>([])
+  const [agreementChoices, setAgreementChoices] = useState<AgreementChoice[]>([])
 
   useEffect(() => {
     if (!start) return
@@ -68,12 +94,44 @@ export default function DocumentChainModal(props: { start: ChainStart | null; ti
     setChain(null)
     loadDocumentChain(start)
       .then((c) => alive && setChain(c))
-      .catch(() => alive && setChain({ client: '', quotes: [], pos: [], dns: [], invoices: [], payments: [] }))
+      .catch(() => alive && setChain(EMPTY_CHAIN))
       .finally(() => alive && setLoading(false))
     return () => {
       alive = false
     }
-  }, [start])
+  }, [start, reload])
+
+  // Link pickers: an agreement with no quote, a contract with no agreement.
+  const startAgreement = start?.kind === 'agreement' ? chain?.agreements?.find((a) => a.id === start.id) : undefined
+  const startContract = start?.kind === 'contract' ? chain?.contracts?.find((c) => c.id === start.id) : undefined
+  useEffect(() => {
+    let alive = true
+    setQuoteChoices([])
+    setAgreementChoices([])
+    if (startAgreement && !startAgreement.quotation_id) {
+      void listQuoteChoices({
+        clientId: startAgreement.client_id,
+        company: String((startAgreement as { company_name?: string }).company_name || ''),
+      }).then((r) => alive && setQuoteChoices(r))
+    }
+    const contractClient = (startContract as { client_id?: string } | undefined)?.client_id
+    if (startContract && !startContract.legal_document_id && contractClient) {
+      void listAgreementChoices(contractClient).then((r) => alive && setAgreementChoices(r))
+    }
+    return () => {
+      alive = false
+    }
+  }, [startAgreement, startContract])
+
+  async function link(action: () => Promise<void>, done: string) {
+    try {
+      await action()
+      showToast(done, 'success')
+      setReload((n) => n + 1)
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not save the link.'), 'error')
+    }
+  }
 
   const summary = chain ? summarizeChain(chain) : null
   const poNumber = (id: string | null | undefined) => chain?.pos.find((p) => p.id === id)?.po_number
@@ -87,6 +145,7 @@ export default function DocumentChainModal(props: { start: ChainStart | null; ti
       ) : (
         <div style={{ display: 'grid', gap: 16 }}>
           {chain.client ? <div style={{ fontSize: 13, color: colors.muted }}>{chain.client}</div> : null}
+          <ChainBadges badges={chainBadges(chain)} />
 
           <Step icon={<FileText size={14} />} title="Quotation" count={chain.quotes.length} emptyText="No quotation found">
             {chain.quotes.map((q) => (
@@ -103,6 +162,127 @@ export default function DocumentChainModal(props: { start: ChainStart | null; ti
               </div>
             ))}
           </Step>
+
+          {quoteChoices.length && startAgreement ? (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>
+              <label htmlFor="chain-link-quote">Link the quote this agreement came from</label>
+              <select
+                id="chain-link-quote"
+                style={{ ...inputStyle, width: 'auto' }}
+                defaultValue=""
+                onChange={(e) =>
+                  e.target.value &&
+                  void link(() => linkAgreementQuote(startAgreement.id, e.target.value), 'Quote linked.')
+                }
+              >
+                <option value="">Pick a quote</option>
+                {quoteChoices.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.reference_number} · {q.status}
+                    {q.date ? ` · ${day(q.date)}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
+          {(chain.agreements || []).length || start?.kind === 'agreement' ? (
+            <Step icon={<FileSignature size={14} />} title="Agreement" count={(chain.agreements || []).length} emptyText="No agreement linked">
+              {(chain.agreements || []).map((a) => (
+                <div key={a.id} style={row}>
+                  <strong>{agreementName(a)}</strong>
+                  <StatusPill status={a.status === 'void' ? 'Voided' : a.status} />
+                  <span style={meta}>
+                    {legalDocLabel(a.doc_type)}
+                    {a.signed_at ? ` · signed ${day(a.signed_at)}` : ''}
+                  </span>
+                  {a.drive_url ? (
+                    <a href={a.drive_url} target="_blank" rel="noreferrer" style={{ ...linkStyle, marginLeft: 'auto' }}>
+                      Signed PDF
+                    </a>
+                  ) : null}
+                </div>
+              ))}
+            </Step>
+          ) : null}
+
+          {(chain.obligations || []).length ? (
+            <Step icon={<ListChecks size={14} />} title="Obligations" count={(chain.obligations || []).length} emptyText="">
+              {(chain.obligations || []).map((o) => {
+                const inv = chain.invoices.find((i) => i.id === o.invoice_id)
+                const choices = chain.invoices.filter((i) => i.status !== 'Cancelled')
+                return (
+                  <div key={o.id} style={row}>
+                    <span>{o.title}</span>
+                    <StatusPill status={o.status} />
+                    <span style={meta}>{o.due_date ? `due ${day(o.due_date)}` : ''}</span>
+                    {inv ? (
+                      <Link to={chainHref('invoice', inv.id)} style={{ ...linkStyle, marginLeft: 'auto' }}>
+                        Milestone invoice {inv.reference_number}
+                      </Link>
+                    ) : choices.length ? (
+                      <select
+                        aria-label={`Milestone invoice for ${o.title}`}
+                        style={{ ...inputStyle, width: 'auto', marginLeft: 'auto', fontSize: 12, padding: '4px 6px' }}
+                        defaultValue=""
+                        onChange={(e) =>
+                          e.target.value && void link(() => linkObligationInvoice(o.id, e.target.value), 'Invoice linked.')
+                        }
+                      >
+                        <option value="">Link milestone invoice</option>
+                        {choices.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.reference_number}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                  </div>
+                )
+              })}
+            </Step>
+          ) : null}
+
+          {agreementChoices.length && startContract ? (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>
+              <label htmlFor="chain-link-agreement">Link the signed agreement behind this contract</label>
+              <select
+                id="chain-link-agreement"
+                style={{ ...inputStyle, width: 'auto' }}
+                defaultValue=""
+                onChange={(e) =>
+                  e.target.value &&
+                  void link(() => linkContractAgreement(startContract.id, e.target.value), 'Agreement linked.')
+                }
+              >
+                <option value="">Pick an agreement</option>
+                {agreementChoices.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {agreementName({ agreement_number: a.agreement_number, title: a.title })} · {a.status}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
+          {(chain.contracts || []).length || start?.kind === 'contract' ? (
+            <Step icon={<Briefcase size={14} />} title="Service contract" count={(chain.contracts || []).length} emptyText="No contract linked">
+              {(chain.contracts || []).map((c) => (
+                <div key={c.id} style={row}>
+                  <Link to="/service-contracts" style={linkStyle}>
+                    {c.contract_number || c.title}
+                  </Link>
+                  <StatusPill status={c.status} />
+                  <span style={meta}>
+                    {day(c.start_date)}
+                    {c.end_date ? ` to ${day(c.end_date)}` : ' onwards'}
+                    {c.billing_cycle ? ` · ${c.billing_cycle}` : ''}
+                  </span>
+                  <span style={{ marginLeft: 'auto' }}>{formatMoney(Number(c.fee_amount) || 0, c.currency || 'AED')}</span>
+                </div>
+              ))}
+            </Step>
+          ) : null}
 
           <Step icon={<ClipboardList size={14} />} title="Client PO" count={chain.pos.length} emptyText="No client PO linked">
             {chain.pos.map((p) => (

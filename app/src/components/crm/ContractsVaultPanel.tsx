@@ -36,6 +36,8 @@ import {
 } from '../../lib/obligationBoardStore'
 import { parseObligationForm } from '../../lib/schemas/obligation'
 import SigningRecord from '../legal/SigningRecord'
+import DocumentChainModal from '../documents/DocumentChainModal'
+import type { ChainStart } from '../../lib/documentChain'
 import { setLegalEndDate } from '../../lib/vaultStore'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows, type ColumnMap } from '../../lib/listIo'
 import { btn, btnGhost, btnPrimary, colors, input } from '../../lib/pageStyles'
@@ -110,6 +112,7 @@ export default function ContractsVaultPanel({
   const [newDue, setNewDue] = useState('')
   const [importing, setImporting] = useState(false)
   const [recordFor, setRecordFor] = useState<string | null>(null)
+  const [chainStart, setChainStart] = useState<ChainStart | null>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
 
   const approved = useMemo(() => templateInUse(templates), [templates])
@@ -638,6 +641,9 @@ export default function ContractsVaultPanel({
                         Signing record
                       </button>
                     ) : null}
+                    <button type="button" style={btnGhost} onClick={() => setChainStart({ kind: 'agreement', id: doc.id })}>
+                      Chain
+                    </button>
                     {doc.drive_url ? (
                       <a href={doc.drive_url} target="_blank" rel="noreferrer" style={{ ...btn, textDecoration: 'none' }}>
                         <ExternalLink size={14} /> Drive
@@ -716,6 +722,7 @@ export default function ContractsVaultPanel({
           })}
         </div>
       )}
+      <DocumentChainModal start={chainStart} title="Revenue chain" onClose={() => setChainStart(null)} />
     </div>
   )
 }

@@ -2,7 +2,10 @@ import { db, isSupabaseConfigured } from './db'
 import {
   assembleChain,
   quoteBase,
+  type ChainAgreement,
+  type ChainContract,
   type ChainDn,
+  type ChainObligation,
   type ChainInvoice,
   type ChainPayment,
   type ChainPo,
@@ -40,6 +43,8 @@ export async function loadDocumentChain(start: ChainStart): Promise<DocumentChai
   let pos: ChainPo[] = []
   let dns: ChainDn[] = []
   let invoices: ChainInvoice[] = []
+  let agreements: ChainAgreement[] = []
+  let contracts: ChainContract[] = []
   let client = ''
 
   if (start.kind === 'quote') {
@@ -56,6 +61,19 @@ export async function loadDocumentChain(start: ChainStart): Promise<DocumentChai
     if (!quotes.length && pos[0]?.quotation_id) {
       quotes = await rows<ChainQuote & Row>(db.from('quotations').select('*').eq('id', pos[0].quotation_id))
     }
+  } else if (start.kind === 'agreement') {
+    agreements = await rows<ChainAgreement & Row>(db.from('legal_documents').select('*').eq('id', start.id))
+    const qid = agreements[0]?.quotation_id
+    if (qid) quotes = await rows<ChainQuote & Row>(db.from('quotations').select('*').eq('id', qid))
+    client = String((agreements[0] as { company_name?: string } | undefined)?.company_name || '')
+  } else if (start.kind === 'contract') {
+    contracts = await rows<ChainContract & Row>(db.from('service_contracts').select('*').eq('id', start.id))
+    const c = contracts[0]
+    if (c?.legal_document_id) {
+      agreements = await rows<ChainAgreement & Row>(db.from('legal_documents').select('*').eq('id', c.legal_document_id))
+    }
+    const qid = c?.quotation_id || agreements[0]?.quotation_id
+    if (qid) quotes = await rows<ChainQuote & Row>(db.from('quotations').select('*').eq('id', qid))
   } else {
     invoices = await rows<ChainInvoice & Row>(db.from('invoices').select('*').eq('id', start.id))
     const ref = invoices[0]?.reference_number
@@ -79,9 +97,26 @@ export async function loadDocumentChain(start: ChainStart): Promise<DocumentChai
     ])
     quotes = [...quotes, ...byBase, ...byRef].filter((q) => quoteBase(q) === base)
   }
-  client = String(quotes[0]?.client || (invoices[0] as { client?: string } | undefined)?.client || '')
+  client = String(quotes[0]?.client || (invoices[0] as { client?: string } | undefined)?.client || client || '')
   const quoteIds = nonEmpty(quotes.map((q) => q.id))
   const quoteRefs = nonEmpty(quotes.map((q) => q.reference_number))
+
+  // 2b. Agreements of those quotes, contracts behind them, their obligations (Phase 2D).
+  if (quoteIds.length) {
+    agreements = [...agreements, ...(await rows<ChainAgreement & Row>(db.from('legal_documents').select('*').in('quotation_id', quoteIds)))]
+  }
+  const agreementIds = nonEmpty(agreements.map((a) => a.id))
+  const [contractsByAgreement, contractsByQuote] = await Promise.all([
+    agreementIds.length
+      ? rows<ChainContract & Row>(db.from('service_contracts').select('*').in('legal_document_id', agreementIds))
+      : Promise.resolve([]),
+    quoteIds.length ? rows<ChainContract & Row>(db.from('service_contracts').select('*').in('quotation_id', quoteIds)) : Promise.resolve([]),
+  ])
+  contracts = [...contracts, ...contractsByAgreement, ...contractsByQuote]
+  const contractIds = nonEmpty(contracts.map((c) => c.id))
+  const obligations = agreementIds.length
+    ? await rows<ChainObligation & Row>(db.from('contract_obligations').select('*').in('legal_document_id', agreementIds))
+    : []
 
   // 3. Client POs of those quotes.
   if (quoteIds.length) {
@@ -100,13 +135,20 @@ export async function loadDocumentChain(start: ChainStart): Promise<DocumentChai
   const drawdowns = poIds.length
     ? await rows<Row & { invoice_id: string }>(db.from('client_po_drawdowns').select('id, invoice_id').in('po_id', poIds))
     : []
-  const invoiceIds = nonEmpty([...pos.map((p) => p.invoice_id), ...drawdowns.map((d) => d.invoice_id)])
+  const invoiceIds = nonEmpty([
+    ...pos.map((p) => p.invoice_id),
+    ...drawdowns.map((d) => d.invoice_id),
+    ...obligations.map((o) => o.invoice_id),
+  ])
   const invoiceRefs = nonEmpty([...quoteRefs, ...dns.map((d) => d.invoice_ref)])
-  const [invByRef, invById] = await Promise.all([
+  const [invByRef, invById, invByContract] = await Promise.all([
     invoiceRefs.length ? rows<ChainInvoice & Row>(db.from('invoices').select('*').in('reference_number', invoiceRefs)) : Promise.resolve([]),
     invoiceIds.length ? rows<ChainInvoice & Row>(db.from('invoices').select('*').in('id', invoiceIds)) : Promise.resolve([]),
+    contractIds.length
+      ? rows<ChainInvoice & Row>(db.from('invoices').select('*').in('service_contract_id', contractIds))
+      : Promise.resolve([]),
   ])
-  invoices = [...invoices, ...invByRef, ...invById]
+  invoices = [...invoices, ...invByRef, ...invById, ...invByContract]
 
   // 6. Payments against those invoices.
   const paidRefs = nonEmpty(invoices.map((i) => i.reference_number))
@@ -114,5 +156,5 @@ export async function loadDocumentChain(start: ChainStart): Promise<DocumentChai
     ? await rows<ChainPayment & Row>(db.from('payment_log').select('id, invoice_ref, amount, created_at, method').in('invoice_ref', paidRefs))
     : []
 
-  return assembleChain({ client, quotes, pos, dns, invoices, payments })
+  return assembleChain({ client, quotes, pos, dns, invoices, payments, agreements, contracts, obligations })
 }
