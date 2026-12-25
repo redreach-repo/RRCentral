@@ -20,6 +20,7 @@ import {
   type HrDocument,
 } from '../../lib/hrDocuments'
 import { deleteHrDocument, saveHrDocument } from '../../lib/hrDocumentsStore'
+import CameraCaptureButton from '../mobile/CameraCaptureButton'
 import { buttonPrimaryStyle, buttonSecondaryStyle, colors, inputStyle, labelStyle, selectStyle } from '../../lib/uiStyles'
 
 const FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
@@ -319,6 +320,7 @@ export default function EmployeeDocumentsPanel({
                 accept=".pdf,image/jpeg,image/png,image/webp"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
               />
+              <CameraCaptureButton style={buttonSecondaryStyle} label="Take photo of document" onFile={(f) => setFile(f)} />
             </label>
             <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>
               Or a link to the file already in Google Drive

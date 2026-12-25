@@ -29,6 +29,7 @@ import {
   Handshake,
   HeartPulse,
   Inbox,
+  CheckCheck,
   KeyRound,
   Layers,
   LayoutDashboard,
@@ -85,6 +86,7 @@ const CORE_MODULES: ModuleManifest[] = [
     items: [
       { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true, flag: 'overview' },
       { to: '/my-space', label: 'My Space', icon: UserRound, flag: 'overview' },
+      { to: '/inbox', label: 'Approvals and tasks', icon: CheckCheck, flag: 'overview' },
       { to: '/guide', label: 'Guide', icon: BookOpen, flag: 'overview' },
     ],
   },

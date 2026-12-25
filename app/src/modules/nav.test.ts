@@ -62,7 +62,7 @@ describe('sidebar groups (rebuilt Nov 2026)', () => {
 
 describe('Settings > Modules switches still hide the same pages', () => {
   const cases: [string, string[]][] = [
-    ['overview', ['/app', '/my-space', '/guide', '/dashboards']],
+    ['overview', ['/app', '/my-space', '/inbox', '/guide', '/dashboards']],
     ['sales', ['/quick-add', '/sales-desk', '/deals', '/crm', '/follow-ups', '/sales', '/ctrm', '/outreach']],
     ['documents', ['/clients', '/quotations', '/quote-followup', '/invoices', '/service-contracts', '/receivables', '/client-pos', '/delivery-notes', '/customer-files']],
     ['clients', ['/accounts', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
