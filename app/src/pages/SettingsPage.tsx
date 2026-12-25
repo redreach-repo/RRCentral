@@ -1086,7 +1086,7 @@ export default function SettingsPage() {
               <li>
                 In Supabase: <strong style={{ color: colors.text }}>Authentication → Providers → Email</strong> →
                 enable Email (password sign-in). Add redirect URL{' '}
-                <code>https://redreach-repo.github.io/RRCentral/login</code>.
+                <code>https://highmast.redreach.ae/login</code>.
               </li>
               <li>
                 Deploy the <code>manage-auth-user</code> edge function so admins can set teammate passwords

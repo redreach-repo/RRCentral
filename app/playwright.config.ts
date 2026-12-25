@@ -11,13 +11,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4173/RRCentral/',
+    baseURL: 'http://localhost:4173/',
     trace: 'off',
     ...devices['Desktop Chrome'],
   },
   webServer: {
     command: 'npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173/RRCentral/login',
+    url: 'http://localhost:4173/login',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

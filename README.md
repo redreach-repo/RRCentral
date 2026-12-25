@@ -79,7 +79,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173/RRCentral/shop for **Tee Tribe**. Locally, checkout talks to a Vite API at `/api/create-checkout-session`. Without `STRIPE_SECRET_KEY` it completes a demo order. With a Stripe restricted key in `app/.env` (see `app/.env.example`) it redirects to Stripe-hosted Checkout (AED, UAE shipping, no `payment_method_types` so Dashboard payment methods apply).
+Open http://localhost:5173/shop for **Tee Tribe**. Locally, checkout talks to a Vite API at `/api/create-checkout-session`. Without `STRIPE_SECRET_KEY` it completes a demo order. With a Stripe restricted key in `app/.env` (see `app/.env.example`) it redirects to Stripe-hosted Checkout (AED, UAE shipping, no `payment_method_types` so Dashboard payment methods apply).
 
 On the live site checkout calls the Supabase Edge Function [`create-checkout-session`](./supabase/functions/create-checkout-session/) (or `VITE_CHECKOUT_API_URL` if set). If it is not deployed the shop shows an error — it never pretends an order succeeded. Prices come from `app/src/shop/checkout.ts`; after changing the catalog run `npm run build:checkout-fn` in `app/` (CI checks this).
 

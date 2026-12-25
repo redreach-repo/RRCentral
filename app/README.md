@@ -23,17 +23,17 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173/RRCentral/login — pick a seeded admin email.
+Open http://localhost:5173/login — pick a seeded admin email.
 
-Tee Tribe retail lives at http://localhost:5173/RRCentral/shop. Stripe Checkout runs through the Vite `/api/create-checkout-session` plugin when `STRIPE_SECRET_KEY` is set.
+Tee Tribe retail lives at http://localhost:5173/shop. Stripe Checkout runs through the Vite `/api/create-checkout-session` plugin when `STRIPE_SECRET_KEY` is set.
 
 ### Cloud mode (Supabase)
 
 1. Create a project at https://supabase.com
 2. Apply `supabase/migrations/*.sql` in filename order (`npx supabase db push` or the SQL Editor)
 3. Auth → Email provider (password sign-in) + redirect URLs:
-   - `http://localhost:5173/RRCentral/login`
-   - `https://redreach-repo.github.io/RRCentral/login`
+   - `http://localhost:5173/login`
+   - `https://highmast.redreach.ae/login`
 4. Deploy `supabase/functions/manage-auth-user` (admins set teammate passwords)
 5. Copy Project URL + anon key into `.env` (from `.env.example`)
 6. For GitHub Pages, add secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then push `main`

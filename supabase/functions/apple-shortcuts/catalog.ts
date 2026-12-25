@@ -266,6 +266,6 @@ export async function customerBilling(ctx: Ctx, url: URL): Promise<Row> {
     },
     recent_quotations: (quotes.data as Row[]) || [],
     recent_invoices: (invoices.data as Row[]) || [],
-    highmast_url: `https://redreach-repo.github.io/RRCentral/accounts/${account.id}`,
+    highmast_url: `https://highmast.redreach.ae/accounts/${account.id}`,
   }
 }

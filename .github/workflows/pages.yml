@@ -38,7 +38,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           # Optional error monitoring (docs/modules/observability.md). Blank = off.
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-      # Staging copy at /RRCentral/staging/, built only once its own Supabase
+      # Staging copy at /staging/, built only once its own Supabase
       # project is set up (docs/STAGING.md). Never with the live project.
       - name: Build staging copy
         working-directory: app
@@ -56,7 +56,7 @@ jobs:
           fi
           export VITE_SUPABASE_URL="$STAGING_URL" VITE_SUPABASE_ANON_KEY="$STAGING_KEY"
           npm run assert:supabase-key
-          VITE_APP_ENV=staging VITE_BASE=/RRCentral/staging/ npx vite build --outDir dist-staging
+          VITE_APP_ENV=staging VITE_BASE=/staging/ npx vite build --outDir dist-staging
           mv dist-staging dist/staging
       - name: No service_role key in the site
         run: npm run scan:bundle -- dist

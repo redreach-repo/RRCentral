@@ -68,7 +68,7 @@ async function createDraftQuote(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Actions' }).first().click()
   const href = await page.locator('a[href*="/document/quote/"]').first().getAttribute('href')
   expect(href).toBeTruthy()
-  return href!.replace(/^\/RRCentral\//, '')
+  return href!.replace(/^\//, '')
 }
 
 for (const mode of MODES) {

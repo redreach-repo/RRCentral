@@ -30,7 +30,7 @@ export async function listPortalLinks(accountId: string): Promise<{ rows: Portal
   return { rows: (data || []) as PortalAccess[], missingTable: false }
 }
 
-/** The app's own address, e.g. https://redreach-repo.github.io/RRCentral. */
+/** The app's own address, e.g. https://highmast.redreach.ae. */
 export function appBaseUrl(): string {
   return `${window.location.origin}${import.meta.env.BASE_URL || '/'}`.replace(/\/$/, '')
 }

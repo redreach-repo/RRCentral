@@ -7,7 +7,7 @@
 // Deploy:  Actions > Deploy Edge Functions (verify_jwt = false in supabase/config.toml).
 //          Callers must send an allowed Origin and the project's public key as apikey.
 // Secrets: npx supabase secrets set STRIPE_SECRET_KEY=sk_live_...
-//          npx supabase secrets set ALLOWED_ORIGINS=https://redreach-repo.github.io,https://www.redreach.ae
+//          npx supabase secrets set ALLOWED_ORIGINS=https://highmast.redreach.ae,https://redreach-repo.github.io,https://www.redreach.ae
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import Stripe from "npm:stripe@22"
 import { buildCheckoutSessionParams, parseCheckoutRequest } from "./checkout.bundle.js"
@@ -16,6 +16,7 @@ import { publicApiKey } from "../_shared/supabaseKeys.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
+  "https://highmast.redreach.ae",
   "https://redreach.ae",
   "https://www.redreach.ae",
   "http://localhost:5173",

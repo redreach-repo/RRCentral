@@ -6,17 +6,17 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
       cache.addAll([
-        '/RRCentral/',
-        '/RRCentral/app/',
-        '/RRCentral/manifest.webmanifest',
-        '/RRCentral/apple-touch-icon.png',
-        '/RRCentral/apple-touch-icon-precomposed.png',
-        '/RRCentral/apple-touch-icon-180x180.png',
-        '/RRCentral/app/apple-touch-icon.png',
-        '/RRCentral/login/apple-touch-icon.png',
-        '/RRCentral/icons/icon-192.png',
-        '/RRCentral/icons/icon-512.png',
-        '/RRCentral/icons/apple-touch-icon.png',
+        '/',
+        '/app/',
+        '/manifest.webmanifest',
+        '/apple-touch-icon.png',
+        '/apple-touch-icon-precomposed.png',
+        '/apple-touch-icon-180x180.png',
+        '/app/apple-touch-icon.png',
+        '/login/apple-touch-icon.png',
+        '/icons/icon-192.png',
+        '/icons/icon-512.png',
+        '/icons/apple-touch-icon.png',
       ]),
     ),
   )
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
-  if (!url.pathname.startsWith('/RRCentral/')) return
+  if (!url.pathname.startsWith('/')) return
 
   const isNav = request.mode === 'navigate'
   const path = url.pathname
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
           return res
         })
         .catch(() =>
-          caches.match(request).then((hit) => hit || caches.match('/RRCentral/app/') || caches.match('/RRCentral/')),
+          caches.match(request).then((hit) => hit || caches.match('/app/') || caches.match('/')),
         ),
     )
   }

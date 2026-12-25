@@ -408,7 +408,7 @@ export const SITE = {
   addressLines: ['Red Reach, Middle East', 'P.O. Box 7073', 'Umm Al Quwain, U.A.E.'],
   location: 'Dubai, United Arab Emirates',
   hours: 'Monday – Saturday, 10am – 6pm',
-  publicOrigin: 'https://redreach-repo.github.io/RRCentral',
+  publicOrigin: 'https://highmast.redreach.ae',
   sqilah: 'https://sqilah.co',
 }
 
