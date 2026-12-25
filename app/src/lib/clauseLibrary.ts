@@ -6,6 +6,12 @@ export const CLAUSE_CATEGORIES: { value: ContractClauseCategory; label: string }
   { value: 'term', label: 'Term' },
   { value: 'liability', label: 'Liability' },
   { value: 'general', label: 'General' },
+  { value: 'commission', label: 'Commission' },
+  { value: 'payment', label: 'Payment' },
+  { value: 'services', label: 'Services' },
+  { value: 'intellectual_property', label: 'Intellectual property' },
+  { value: 'termination', label: 'Termination' },
+  { value: 'employment', label: 'Employment' },
   { value: 'other', label: 'Other' },
 ]
 

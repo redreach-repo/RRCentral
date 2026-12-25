@@ -156,6 +156,7 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261321090000_hr_payroll_manager_only', label: 'hr payroll manager only' },
   { migration: '20261321100000_api_keys_webhooks_approvals_access', label: 'api keys webhooks approvals access' },
   { migration: '20261358090000_a2_security_settings_maker_checker', label: 'Security settings: maker-checker (off by default), sensitive field scope, two step checked by the database', table: 'tenant_security_settings', column: 'require_aal2' },
+  { migration: '20261359090000_agreements_lifecycle', label: 'Agreements: types, numbers (HM-CA-2026-0001), draft to signed, comments and versions', table: 'legal_document_comments', column: 'author_kind' },
   { migration: '20261361090000_revenue_chain', label: 'Revenue chain: quote, agreement, service contract, obligations and milestone invoice linked (Chain buttons, client page)', table: 'service_contracts', column: 'legal_document_id' },
   { migration: '20261322090000_mail_accounts', label: 'mail accounts', table: 'mail_accounts' },
   { migration: '20261322100000_mail_links', label: 'mail links', table: 'mail_links' },
