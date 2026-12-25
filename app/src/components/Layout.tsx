@@ -8,6 +8,7 @@ import {
   Menu,
   MoreHorizontal,
   Plus,
+  Sparkles,
   Target,
   UserRound,
   Search,
@@ -56,8 +57,9 @@ import RouteAnnouncer from './RouteAnnouncer'
 import { isDemoBuild } from '../lib/demo/demoMode'
 import { rememberRecentPath } from '../lib/recentPages'
 import QuickActionSheet from './mobile/QuickActionSheet'
+import CopilotDrawer from './copilot/CopilotDrawer'
 import OfflineBanner from './mobile/OfflineBanner'
-import { phoneTabsFor, quickActionsFor, type PhoneTabId } from '../lib/mobileShell'
+import { openCopilot, phoneTabsFor, quickActionsFor, type PhoneTabId } from '../lib/mobileShell'
 import { watchTables } from '../lib/mobileCards'
 import styles from './Layout.module.css'
 import '../styles/mobile.css'
@@ -479,6 +481,18 @@ export default function Layout() {
                 <span className="rr-num">{elapsedLabel(timer.startedAt, now)}</span>
               </NavLink>
             ) : null}
+            {userRole !== 'viewer' ? (
+              <button
+                type="button"
+                className={styles.iconBtn}
+                onClick={() => openCopilot('ask')}
+                title="HighMast Copilot (Ctrl or Cmd + J)"
+                aria-label="Open HighMast Copilot"
+                aria-keyshortcuts="Control+J Meta+J"
+              >
+                <Sparkles size={17} strokeWidth={1.85} aria-hidden />
+              </button>
+            ) : null}
             <button
               type="button"
               className={styles.iconBtn}
@@ -575,6 +589,7 @@ export default function Layout() {
         </header>
 
         <OfflineBanner />
+        <CopilotDrawer />
         <main id="main-content" ref={mainRef} className={`${styles.content} hm-app-main`} tabIndex={-1}>
           <ErrorBoundary key={location.pathname}>
             <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />

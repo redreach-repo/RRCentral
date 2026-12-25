@@ -52,6 +52,8 @@ export const SYSTEM_FUNCTIONS: SystemFunction[] = [
   { name: 'saas-billing-webhook', feature: 'HighMast SaaS subscription sync from Stripe', liveTest: '19' },
   { name: 'client-reports', feature: 'Monthly client reports to approve', liveTest: '22' },
   { name: 'client-updates', feature: 'Weekly CTRM Next client updates to approve', liveTest: '30' },
+  { name: 'ai-provider-manage', feature: 'Phase 4: save, test and revoke your own AI keys (Settings, AI and API keys)', liveTest: '-' },
+  { name: 'ai-copilot', feature: 'Phase 4: HighMast Copilot (briefing, ask, drafts, receipt and card scans, dossiers)', liveTest: '-' },
 ]
 
 export type PingResult = {

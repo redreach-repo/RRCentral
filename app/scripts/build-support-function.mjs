@@ -65,6 +65,7 @@ const bundles = [
   { entry: 'src/lib/saasCheckout.ts', out: '../supabase/functions/saas-billing-webhook/saasCheckout.bundle.js' },
   { entry: 'src/lib/clientPoReader.ts', out: '../supabase/functions/client-po-file/clientPoReader.bundle.js' },
   { entry: 'src/lib/highmastMcp.ts', out: '../supabase/functions/highmast-mcp/highmastMcp.bundle.js' },
+  { entry: 'src/lib/phase4/edge.ts', out: '../supabase/functions/_shared/phase4.bundle.js' },
 ]
 
 let stale = false

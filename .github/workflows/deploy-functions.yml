@@ -54,6 +54,8 @@ on:
           - highmast-mcp
           - apple-shortcuts
           - hm-ai-propose
+          - ai-provider-manage
+          - ai-copilot
           - other
       other_function:
         description: "Only when Function is 'other': the folder name under supabase/functions (gap plan modules, docs/MODULE_BUILD_PLAN.md)"

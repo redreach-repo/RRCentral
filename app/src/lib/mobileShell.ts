@@ -90,6 +90,11 @@ export function quickActionsFor(role: UserRole | null | undefined, allowed: (to:
 /** Window event the shell listens for to open the Copilot (4B). */
 export const COPILOT_OPEN_EVENT = 'highmast:copilot-open'
 
+/** Open the Copilot from anywhere (the shell mounts it, Phase 4B). */
+export function openCopilot(workflow: string = 'ask'): void {
+  window.dispatchEvent(new CustomEvent(COPILOT_OPEN_EVENT, { detail: { workflow } }))
+}
+
 /** Phone inputs need at least 16px text or iOS Safari zooms the page. */
 export const MIN_INPUT_FONT_PX = 16
 

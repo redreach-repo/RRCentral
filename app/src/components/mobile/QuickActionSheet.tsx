@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Bot, Camera, Clock, CreditCard, FilePlus2, Palmtree, UserPlus } from 'lucide-react'
 import SideSheet from '../SideSheet'
-import { COPILOT_OPEN_EVENT, type QuickAction, type QuickActionId } from '../../lib/mobileShell'
+import { openCopilot, type QuickAction, type QuickActionId } from '../../lib/mobileShell'
 
 const ICONS: Record<QuickActionId, typeof Bot> = {
   expense: Camera,
@@ -11,11 +11,6 @@ const ICONS: Record<QuickActionId, typeof Bot> = {
   quote: FilePlus2,
   leave: Palmtree,
   'ask-ai': Bot,
-}
-
-/** Open the Copilot from anywhere (the shell mounts it, Phase 4B). */
-export function openCopilot(workflow: string = 'ask') {
-  window.dispatchEvent(new CustomEvent(COPILOT_OPEN_EVENT, { detail: { workflow } }))
 }
 
 type Props = { open: boolean; onClose: () => void; actions: QuickAction[] }

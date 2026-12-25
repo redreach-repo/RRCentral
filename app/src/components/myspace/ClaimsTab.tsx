@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { takePrefill } from '../../lib/phase4/prefill'
 import Modal from '../Modal'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../contexts/ToastContext'
@@ -130,6 +131,21 @@ export default function ClaimsTab({ employeeId }: { employeeId: string }) {
   }, [file])
 
   const totals = useMemo(() => claimTotals(claims), [claims])
+
+  // A receipt read by the Copilot (Phase 4B) opens here as a draft to check.
+  useEffect(() => {
+    const p = takePrefill('claim')
+    if (!p) return
+    setForm({
+      ...EMPTY,
+      claimDate: p.date || todayIso(),
+      merchant: p.merchant,
+      currency: p.currency || 'AED',
+      amount: p.total ? String(p.total) : '',
+      vatAmount: p.vat ? String(p.vat) : '',
+      description: [p.trn ? `Supplier TRN ${p.trn}` : '', ...p.warnings].filter(Boolean).join('. '),
+    })
+  }, [])
 
   function openNew() {
     setForm({ ...EMPTY, claimDate: todayIso() })

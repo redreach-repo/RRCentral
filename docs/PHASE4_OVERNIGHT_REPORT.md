@@ -8,7 +8,7 @@ One commit per sub-phase. Nothing merged, nothing deployed, no SQL run on live.
 | Part | Status | Commit |
 | --- | --- | --- |
 | 4A Mobile-first and installable PWA | Done | see git log |
-| 4B BYOK AI vault and Copilot | In progress | |
+| 4B BYOK AI vault and Copilot | Done | see git log |
 | 4C WhatsApp Cloud API, alerts, briefing | Not started | |
 | 4D Telegram command bot | Not started | |
 | 4E Integrations Hub, presets, demo, onboarding | Not started | |
@@ -67,3 +67,43 @@ Decisions:
 - The "+" button floats above the bar instead of replacing a tab, so the five tabs stay as briefed.
 - Generic card layer instead of hand-written phone views on 11 large pages (Quotes alone is 3,000
   lines): one tested layer covers every list now and any list added later.
+
+---
+
+## 4B Plug-in AI (BYOK vault) and in-app HighMast AI Copilot
+
+Built:
+- `tenant_ai_providers` (migration `20261366090000_ai_byok_vault.sql`): OpenAI, Anthropic, Google Gemini,
+  xAI Grok, OpenRouter, Custom OpenAI-compatible. Key sealed with AES-256-GCM before it reaches the
+  database (`hmgcm:v1:` format, check constraint refuses anything else), tied to the tenant and
+  purpose by additional data so a sealed key cannot be copied to another tenant. Admins read
+  metadata only: the encrypted column has no SELECT grant at all, and nothing but the
+  `ai-provider-manage` Edge Function (service role) can write. Only the last 4 characters are shown.
+- `tenant_ai_usage_logs`: who, which channel (app, telegram, whatsapp, mcp, system), feature,
+  provider, model, tokens, estimated cost, latency, success. People read their own rows, admins read
+  all. Monthly token cap per provider is enforced before every call (`429 cap_reached`).
+- Settings > AI providers (`/settings/ai`, admins): add, test connection, rotate, revoke (with
+  confirm), default provider, models for fast / reasoning / vision / audio, monthly cap, usage this month.
+- Copilot drawer (Sparkles button in the top bar, Cmd/Ctrl+J, and "Ask AI" on the phone "+"):
+  Morning briefing, Ask HighMast, Draft (quote, email, follow-up, agreement clause), Clause review,
+  Receipt scan, Business card scan, Client dossier, Commitments. Answers cite the in-app pages they
+  used; only in-app links are clickable.
+- Receipt scan fills a draft expense claim (merchant, date, currency, amount, VAT, TRN check, warnings
+  such as VAT not 5%) and opens the claim form: the person still saves and submits it.
+  Business card scan fills a draft lead in Quick add. Nothing is saved by the AI.
+- Edge Functions: `ai-provider-manage` (admin only) and `ai-copilot` (any signed-in non-viewer).
+  Context is read with the caller's own session, so RLS decides what the AI can see; on top of that
+  salary, IBAN, Emirates ID, passport, bank, allowance and every encrypted or secret column is
+  stripped before anything goes to a provider, for every role.
+
+Decisions:
+- Encryption in the Edge Function with a new secret `HM_SECRET_BOX_KEY` (32 random bytes, base64)
+  instead of pgsodium: Supabase has deprecated pgsodium for new projects, and this keeps the key out
+  of the database entirely. The same box is used for WhatsApp, Telegram and tax provider secrets.
+- Model names are suggestions only (editable), because model line-ups change monthly.
+- The alert and briefing engine (`app/src/lib/phase4/alerts.ts`) was built here because the
+  Copilot briefing needs it; 4C reuses it for proactive alerts and the MCP tool.
+- Drafts hand over through one-shot session storage (cleared on read), never local storage.
+- Viewers cannot use the Copilot (read-only role, and it costs the tenant tokens).
+
+Owed: secret `HM_SECRET_BOX_KEY`, SQL `20261366090000`, deploy `ai-provider-manage` and `ai-copilot`.
