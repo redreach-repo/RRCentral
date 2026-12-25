@@ -59,7 +59,7 @@ const EMPTY_PERSON: UniformStaffInput = {
 }
 
 function fmtDate(d: string): string {
-  return d ? format(new Date(`${d}T00:00:00`), 'dd MMM yyyy') : '—'
+  return d ? format(new Date(`${d}T00:00:00`), 'dd MMM yyyy') : '-'
 }
 
 function today(): string {
@@ -328,14 +328,14 @@ export default function ClientUniformsPage() {
                       <td className={docsStyles.colRef}>
                         <div className={docsStyles.ref}>{r.full_name}</div>
                         <div className={docsStyles.meta}>
-                          {[r.employee_code, r.job_title, r.active ? '' : 'Left'].filter(Boolean).join(' · ') || '—'}
+                          {[r.employee_code, r.job_title, r.active ? '' : 'Left'].filter(Boolean).join(' · ') || '-'}
                         </div>
                       </td>
                       <td className={`${docsStyles.colClient} ${docsStyles.clientCell}`}>
                         {uniformClientName(r)}
                         {r.department ? <div className={docsStyles.meta}>{r.department}</div> : null}
                       </td>
-                      <td>{uniformSizeSummary(r) || '—'}</td>
+                      <td>{uniformSizeSummary(r) || '-'}</td>
                       <td className={docsStyles.colDate}>
                         {last ? (
                           <>
@@ -562,7 +562,7 @@ export default function ClientUniformsPage() {
                     <tr key={i.id}>
                       <td>{fmtDate(i.issued_on)}</td>
                       <td>{i.item}</td>
-                      <td>{i.size || '—'}</td>
+                      <td>{i.size || '-'}</td>
                       <td>{i.quantity}</td>
                       <td>{i.notes || ''}</td>
                       {canDelete ? (

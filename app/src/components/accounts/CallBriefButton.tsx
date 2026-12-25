@@ -222,7 +222,7 @@ export default function CallBriefButton({
           <div>
             {csvFiltered ? (
               <p style={{ ...muted, marginTop: 0 }}>
-                Showing {shownRows.length} row{shownRows.length === 1 ? '' : 's'} from CSV (session only — Clear CSV
+                Showing {shownRows.length} row{shownRows.length === 1 ? '' : 's'} from CSV (session only - Clear CSV
                 filter resets). Live account facts stay unchanged until you save as a note.
               </p>
             ) : null}

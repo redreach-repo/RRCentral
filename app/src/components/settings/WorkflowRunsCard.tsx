@@ -211,7 +211,7 @@ export default function WorkflowRunsCard() {
                 <tr key={run.id}>
                   <td style={tdStyle}>{summarizeRun(run)}</td>
                   <td style={tdStyle}>
-                    {String(run.context.pipeline_key || '—')} / {String(run.context.stage_key || '—')}
+                    {String(run.context.pipeline_key || '-')} / {String(run.context.stage_key || '-')}
                   </td>
                   <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                     {manage ? (

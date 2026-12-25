@@ -66,7 +66,7 @@ const today = () => format(new Date(), 'yyyy-MM-dd')
 const money = (n: number, c: string) => formatMoneyAmount(n, c || 'AED')
 
 function shortDate(d: string | null | undefined): string {
-  if (!d) return '—'
+  if (!d) return '-'
   try {
     return format(new Date(`${d.slice(0, 10)}T00:00:00`), 'dd MMM yyyy')
   } catch {

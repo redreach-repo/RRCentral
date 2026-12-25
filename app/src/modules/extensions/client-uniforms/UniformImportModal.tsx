@@ -265,8 +265,8 @@ export default function UniformImportModal(props: {
                         {l.problem ? <div className={docsStyles.meta}>{l.problem}</div> : null}
                         {l.changes.length ? <div className={docsStyles.meta}>{l.changes.join(', ')}</div> : null}
                       </td>
-                      <td>{l.clientName || '—'}</td>
-                      <td>{l.values.full_name || '—'}</td>
+                      <td>{l.clientName || '-'}</td>
+                      <td>{l.values.full_name || '-'}</td>
                       <td>{l.values.employee_code || ''}</td>
                       <td>
                         {[

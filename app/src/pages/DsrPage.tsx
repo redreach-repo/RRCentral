@@ -293,7 +293,7 @@ export default function DsrPage() {
             >
               <div>
                 <strong>
-                  {dsrTypeLabel(r.request_type)} · {r.subject_email || '—'}
+                  {dsrTypeLabel(r.request_type)} · {r.subject_email || '-'}
                 </strong>
                 <div style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>
                   {r.status}

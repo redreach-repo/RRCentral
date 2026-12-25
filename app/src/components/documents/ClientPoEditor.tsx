@@ -676,7 +676,7 @@ export default function ClientPoEditor(props: {
                                 {bal ? bal.invoiced : 0}
                               </td>
                               <td style={{ padding: '3px 6px', textAlign: 'right', fontWeight: 600, color: bal && bal.balance < 0 ? colors.danger : undefined }}>
-                                {bal ? bal.balance : poNumber(l.quantity) ?? '—'}
+                                {bal ? bal.balance : poNumber(l.quantity) ?? '-'}
                               </td>
                             </>
                           ) : null}

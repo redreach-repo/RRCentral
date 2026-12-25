@@ -99,6 +99,6 @@ Deno.serve(withErrorLog("create-checkout-session", async (req: Request) => {
     return json(req, 200, { url: session.url, id: session.id, demo: false })
   } catch (e) {
     console.error("stripe checkout failed", e)
-    return json(req, 502, { error: "Payment provider error — please try again." })
+    return json(req, 502, { error: "Payment provider error - please try again." })
   }
 }, { secrets: ["STRIPE_SECRET_KEY|STRIPE_RESTRICTED_KEY"] }))

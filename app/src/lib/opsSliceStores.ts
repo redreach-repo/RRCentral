@@ -43,7 +43,7 @@ export async function listCountryPacks(): Promise<CountryPack[]> {
 export async function activateCountryPack(packKey: string): Promise<void> {
   const { data: pack, error: pErr } = await db.from('country_packs').select('id').eq('pack_key', packKey).maybeSingle()
   if (pErr) throw pErr
-  if (!pack) throw new Error('Country pack not found — apply the country_packs migration')
+  if (!pack) throw new Error('Country pack not found - apply the country_packs migration')
   const { data: existing } = await db.from('tenant_country_packs').select('id').eq('pack_id', pack.id).maybeSingle()
   if (existing) {
     const { error } = await db
@@ -66,7 +66,7 @@ export async function activateCountryPack(packKey: string): Promise<void> {
 export async function retireCountryPack(packKey: string): Promise<void> {
   const { data: pack, error: pErr } = await db.from('country_packs').select('id').eq('pack_key', packKey).maybeSingle()
   if (pErr) throw pErr
-  if (!pack) throw new Error('Country pack not found — apply the country_packs migration')
+  if (!pack) throw new Error('Country pack not found - apply the country_packs migration')
   const { data: existing } = await db
     .from('tenant_country_packs')
     .select('id, status')

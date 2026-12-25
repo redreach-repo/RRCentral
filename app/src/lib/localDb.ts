@@ -185,7 +185,7 @@ const DEFAULT_SETTINGS: { key: string; value: string }[] = [
   { key: 'wandersRegistrationNumber', value: 'TBC' },
   { key: 'wandersRegisteredAddress', value: 'TBC' },
   { key: 'wandersTaxRegistration', value: 'TBC' },
-  { key: 'wandersTaxRules', value: 'TBC — do not assume UAE VAT 5%' },
+  { key: 'wandersTaxRules', value: 'TBC - do not assume UAE VAT 5%' },
   { key: 'wandersGoverningLaw', value: 'TBC' },
   { key: 'wandersDisputeJurisdiction', value: 'TBC' },
   { key: 'wandersComplaintsContact', value: 'TBC' },
@@ -202,7 +202,7 @@ const DEFAULT_SETTINGS: { key: string; value: string }[] = [
   { key: 'wandersVatRate', value: 'TBC' },
   {
     key: 'emailQuoteSubject',
-    value: '{{title}} {{ref}} — {{company}}',
+    value: '{{title}} {{ref}} - {{company}}',
   },
   {
     key: 'emailQuoteBody',
@@ -211,7 +211,7 @@ const DEFAULT_SETTINGS: { key: string; value: string }[] = [
   },
   {
     key: 'emailCrmSubject',
-    value: 'Follow-up — {{client}}',
+    value: 'Follow-up - {{client}}',
   },
   {
     key: 'emailCrmBody',

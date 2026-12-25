@@ -70,7 +70,7 @@ export function invoiceToDraftLines(input: InvoiceAutoPostInput): AutoPostLine[]
 }
 
 export function autoPostMemo(input: InvoiceAutoPostInput): string {
-  return `Auto draft from invoice ${input.invoiceNumber} (Unverified — not tax advice)`
+  return `Auto draft from invoice ${input.invoiceNumber} (Unverified - not tax advice)`
 }
 
 export function autoPostSourceId(invoiceId: string): string {
@@ -109,7 +109,7 @@ export function expenseToDraftLines(input: ExpenseAutoPostInput): AutoPostLine[]
 }
 
 export function expenseAutoPostMemo(input: ExpenseAutoPostInput): string {
-  return `Auto draft from expense ${input.label} (Unverified — not tax advice)`
+  return `Auto draft from expense ${input.label} (Unverified - not tax advice)`
 }
 
 export function expenseAutoPostSourceId(expenseId: string): string {

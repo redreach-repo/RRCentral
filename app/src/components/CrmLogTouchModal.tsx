@@ -176,7 +176,7 @@ export default function CrmLogTouchModal({
   return (
     <Modal
       open={open && !!entry}
-      title={entry ? `Log touch — ${entry.company_name}` : 'Log touch'}
+      title={entry ? `Log touch - ${entry.company_name}` : 'Log touch'}
       onClose={onClose}
       width={520}
     >
@@ -187,7 +187,7 @@ export default function CrmLogTouchModal({
             style={{ ...inputStyle, minHeight: 96, resize: 'vertical' }}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Called — left voicemail / Sent quote / Meeting notes…"
+            placeholder="Called - left voicemail / Sent quote / Meeting notes…"
             required
             autoFocus
           />
@@ -218,7 +218,7 @@ export default function CrmLogTouchModal({
               onChange={(e) => setNextAction(e.target.value)}
               disabled={clearDate}
             >
-              <option value="">—</option>
+              <option value="">-</option>
               {NEXT_ACTIONS.map((a) => (
                 <option key={a} value={a}>
                   {a}

@@ -53,7 +53,7 @@ export default function StatusPill({ status }: StatusPillProps) {
 
   return (
     <span style={{ ...pillStyle, background: colors.bg, color: colors.color }}>
-      {status || '—'}
+      {status || '-'}
     </span>
   )
 }

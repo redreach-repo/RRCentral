@@ -359,7 +359,7 @@ export default function PurchaseOrdersPage() {
                   return (
                     <div key={l.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
                       <span style={{ fontSize: 13 }}>
-                        {l.sku || '—'} {l.description} · ordered {l.qty_ordered} · received {l.qty_received}
+                        {l.sku || '-'} {l.description} · ordered {l.qty_ordered} · received {l.qty_received}
                         {l.landed_unit_cost ? ` · landed unit ${formatMoneyAmount(Number(l.landed_unit_cost), 'AED')}` : ''}
                       </span>
                       {rem > 0 && selected.status !== 'canceled' ? (

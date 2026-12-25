@@ -141,7 +141,7 @@ export function buildTenantWebManifest(input: TenantAppIdentityInput): WebAppMan
     id: tenantManifestId(input.tenantId, input.companyId),
     name,
     short_name: short,
-    description: `${name} — workspace on ${PRODUCT.name}`,
+    description: `${name} - workspace on ${PRODUCT.name}`,
     start_url: startUrl,
     scope,
     display: 'standalone',

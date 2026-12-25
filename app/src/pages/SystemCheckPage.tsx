@@ -143,7 +143,7 @@ export default function SystemCheckPage() {
           fn: {
             name: name || `import-${idx}`,
             feature: feature || name || `Imported ${idx + 1}`,
-            liveTest: String(row.live_test || '—').trim() || '—',
+            liveTest: String(row.live_test || '-').trim() || '-',
           },
           state,
           reason,
@@ -319,7 +319,7 @@ export default function SystemCheckPage() {
 
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 12px', lineHeight: 1.45 }}>
-          Showing {boardChecks.length} function{boardChecks.length === 1 ? '' : 's'} from CSV (session only — Clear CSV
+          Showing {boardChecks.length} function{boardChecks.length === 1 ? '' : 's'} from CSV (session only - Clear CSV
           filter resets).
         </p>
       ) : null}

@@ -366,7 +366,7 @@ export function clientPoSetupNotes(setup: { reader: boolean; drive: boolean; rea
 
 /** Money with its currency, e.g. "4,410.00 AED". */
 export function formatPoMoney(amount: number | null | undefined, currency: string | null | undefined): string {
-  if (amount == null || !Number.isFinite(Number(amount))) return '—'
+  if (amount == null || !Number.isFinite(Number(amount))) return '-'
   const n = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return `${n} ${String(currency || 'AED').toUpperCase()}`
 }

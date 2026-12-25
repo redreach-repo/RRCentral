@@ -267,7 +267,7 @@ export default function HubSpotCard() {
           </div>
           {csvFiltered ? (
             <p style={{ fontSize: 13, color: colors.muted, margin: '10px 0 0' }}>
-              Showing {runs.length} sync run{runs.length === 1 ? '' : 's'} from CSV (session only — Sync now or refresh
+              Showing {runs.length} sync run{runs.length === 1 ? '' : 's'} from CSV (session only - Sync now or refresh
               clears).
             </p>
           ) : null}

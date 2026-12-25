@@ -205,7 +205,7 @@ async function refreshTokenDirect(settings: ZohoSettings): Promise<{
 
 export async function getZohoAccessToken(settings: ZohoSettings): Promise<string> {
   if (!isZohoConfigured(settings)) {
-    throw new Error('Zoho is not configured — add Client ID, Secret, and Refresh Token in Settings')
+    throw new Error('Zoho is not configured - add Client ID, Secret, and Refresh Token in Settings')
   }
 
   const cached = readTokenCache(settings)
@@ -313,7 +313,7 @@ export async function testZohoConnection(settings: ZohoSettings): Promise<string
       const msg = errorMessage(e, 'failed')
       const scopeHint =
         /\b401\b/.test(msg) || /unauthorized/i.test(msg)
-          ? ' — re-generate the refresh token with ZohoCalendar.calendar.ALL and ZohoCalendar.event.ALL'
+          ? ' - re-generate the refresh token with ZohoCalendar.calendar.ALL and ZohoCalendar.event.ALL'
           : ''
       parts.push(`Calendar: ${msg}${scopeHint}`)
     }
@@ -329,7 +329,7 @@ export async function testZohoConnection(settings: ZohoSettings): Promise<string
         parts.push(`Inbox OK (${inbox.length ? 'readable' : 'empty'})`)
       } catch (inboxErr) {
         parts.push(
-          `Inbox: ${inboxErr instanceof Error ? inboxErr.message : 'read failed — add ZohoMail.messages.READ scope'}`,
+          `Inbox: ${inboxErr instanceof Error ? inboxErr.message : 'read failed - add ZohoMail.messages.READ scope'}`,
         )
       }
     } catch (e) {
@@ -775,7 +775,7 @@ export type ZohoInboxMessage = {
 
 export async function listZohoMailFolders(settings: ZohoSettings): Promise<ZohoMailFolder[]> {
   if (!isZohoMailEnabled(settings)) {
-    throw new Error('Zoho Mail is disabled in Settings — set Mail to yes')
+    throw new Error('Zoho Mail is disabled in Settings - set Mail to yes')
   }
   const account = await resolveMailAccount(settings)
   const res = await zohoFetch(
@@ -849,7 +849,7 @@ export async function listZohoFolderMessages(
   opts: { folderId: string; limit?: number; status?: 'all' | 'read' | 'unread' },
 ): Promise<ZohoInboxMessage[]> {
   if (!isZohoMailEnabled(settings)) {
-    throw new Error('Zoho Mail is disabled in Settings — set Mail to yes')
+    throw new Error('Zoho Mail is disabled in Settings - set Mail to yes')
   }
   const account = await resolveMailAccount(settings)
   const limit = Math.min(Math.max(opts.limit || 25, 1), 50)

@@ -213,6 +213,6 @@ describe('setup notes', () => {
 
   it('shows money with its currency', () => {
     expect(formatPoMoney(4410, 'aed')).toBe('4,410.00 AED')
-    expect(formatPoMoney(null, 'USD')).toBe('—')
+    expect(formatPoMoney(null, 'USD')).toBe('-')
   })
 })

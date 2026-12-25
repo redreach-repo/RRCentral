@@ -140,10 +140,10 @@ export default function DeletionLogPage() {
                 <tr key={r.id}>
                   <td style={tdStyle}>{whenLabel(r.created_at)}</td>
                   <td style={tdStyle}>{r.entity === 'invoice' ? 'Invoice' : 'Quotation'}</td>
-                  <td style={tdStyle}>{r.reference || '—'}</td>
-                  <td style={tdStyle}>{r.client_name || '—'}</td>
+                  <td style={tdStyle}>{r.reference || '-'}</td>
+                  <td style={tdStyle}>{r.client_name || '-'}</td>
                   <td style={{ ...tdStyle, maxWidth: 320, whiteSpace: 'normal' }}>{r.reason}</td>
-                  <td style={tdStyle}>{r.deleted_by || '—'}</td>
+                  <td style={tdStyle}>{r.deleted_by || '-'}</td>
                   <td style={tdStyle}>
                     {r.restored_at ? (
                       <span title={r.restored_by || ''}>{whenLabel(r.restored_at)}</span>

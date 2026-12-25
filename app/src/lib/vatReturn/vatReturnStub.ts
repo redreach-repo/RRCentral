@@ -37,7 +37,7 @@ export function buildVatReturnBoxes(t: VatReturnTotals): VatReturnBox[] {
   if (t.glVatPayable != null && Number.isFinite(Number(t.glVatPayable))) {
     boxes.push({
       box: 'GL',
-      label: 'VAT payable balance peek (GL — informational)',
+      label: 'VAT payable balance peek (GL - informational)',
       amount: round2(t.glVatPayable),
     })
   }
@@ -54,8 +54,8 @@ export function vatPeriodLabel(from: Date | string = new Date()): string {
 
 export function vatReturnCsv(periodLabel: string, boxes: VatReturnBox[]): string {
   const lines = [
-    'HighMast VAT return stub — DRAFT / Unverified — not for FTA filing',
-    'See docs/COMPLIANCE_NOTES.md — counsel must verify before any live use',
+    'HighMast VAT return stub - DRAFT / Unverified - not for FTA filing',
+    'See docs/COMPLIANCE_NOTES.md - counsel must verify before any live use',
     `Period,${csv(periodLabel)}`,
     'Box,Label,Amount AED',
     ...boxes.map((b) => `${csv(b.box)},${csv(b.label)},${b.amount.toFixed(2)}`),

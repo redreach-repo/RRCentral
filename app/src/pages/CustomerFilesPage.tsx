@@ -539,7 +539,7 @@ export default function CustomerFilesPage() {
             <EmptyState
               icon={<FolderOpen size={22} />}
               title="Open a customer folder"
-              subtitle="Pick a company to see quotations, invoices, delivery notes, communications, and purchasing — and attach Google Drive share links."
+              subtitle="Pick a company to see quotations, invoices, delivery notes, communications, and purchasing - and attach Google Drive share links."
             />
           ) : loadingFolder ? (
             <div style={{ ...cardStyle, color: colors.muted }}>Opening folder…</div>
@@ -769,7 +769,7 @@ export default function CustomerFilesPage() {
                           ? 'No matches in this section.'
                           : (
                             <>
-                              Nothing here yet —{' '}
+                              Nothing here yet -{' '}
                               <button
                                 type="button"
                                 style={{

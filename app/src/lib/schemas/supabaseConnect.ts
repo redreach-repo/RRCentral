@@ -30,7 +30,7 @@ export const supabaseConnectFormSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['anonKey'],
-        message: 'Anon key looks wrong — paste the anon/public key',
+        message: 'Anon key looks wrong - paste the anon/public key',
       })
     }
   })

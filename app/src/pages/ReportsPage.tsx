@@ -635,7 +635,7 @@ export default function ReportsPage() {
             cashOut += Math.abs(amountRaw)
           }
           nextLines.push({
-            date: date || '—',
+            date: date || '-',
             kind,
             label: label || typeRaw || 'Item',
             amount: Math.abs(amountRaw),
@@ -832,7 +832,7 @@ export default function ReportsPage() {
         incomeHeader.join(','),
         ...incomeRows,
         '',
-        'EXPENSES (Input VAT — amounts treated as VAT-inclusive)',
+        'EXPENSES (Input VAT - amounts treated as VAT-inclusive)',
         expenseHeader.join(','),
         ...expenseRows,
       ].join('\n')
@@ -923,7 +923,7 @@ export default function ReportsPage() {
 
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 12px', lineHeight: 1.45 }}>
-          Showing report from CSV (session only — Clear CSV filter resets). Supports Aging, Win rate, P&amp;L, and
+          Showing report from CSV (session only - Clear CSV filter resets). Supports Aging, Win rate, P&amp;L, and
           Cash flow exports.
         </p>
       ) : null}
@@ -1053,8 +1053,8 @@ export default function ReportsPage() {
                     <tr key={r.key}>
                       <td style={tdStyle}>{r.label}</td>
                       <td style={tdStyle}>{r.count}</td>
-                      <td style={tdStyle}>{r.avgDays == null ? '—' : `${r.avgDays} days`}</td>
-                      <td style={tdStyle}>{r.medianDays == null ? '—' : `${r.medianDays} days`}</td>
+                      <td style={tdStyle}>{r.avgDays == null ? '-' : `${r.avgDays} days`}</td>
+                      <td style={tdStyle}>{r.medianDays == null ? '-' : `${r.medianDays} days`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1149,7 +1149,7 @@ export default function ReportsPage() {
       ) : tab === 'fx' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <p style={{ margin: 0, fontSize: 12, color: colors.muted }}>
-            Amounts stay in their original currencies — never cross-added. Base currency is {BASE_CURRENCY}.
+            Amounts stay in their original currencies - never cross-added. Base currency is {BASE_CURRENCY}.
           </p>
           <div
             style={{
@@ -1350,9 +1350,9 @@ export default function ReportsPage() {
                       return (
                         <tr key={r.id}>
                           <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{format(parseISO(r.date), 'dd MMM yyyy')}</td>
-                          <td style={tdStyle}>{r.party || '—'}</td>
-                          <td style={tdStyle}>{r.description || r.category || '—'}</td>
-                          <td style={tdStyle}>{r.reference || '—'}</td>
+                          <td style={tdStyle}>{r.party || '-'}</td>
+                          <td style={tdStyle}>{r.description || r.category || '-'}</td>
+                          <td style={tdStyle}>{r.reference || '-'}</td>
                           <td style={{ ...tdStyle, textAlign: 'right', color, whiteSpace: 'nowrap' }}>
                             {signedVat(r.vat, r.kind).replace('-', '−')}
                           </td>
@@ -1423,7 +1423,7 @@ export default function ReportsPage() {
           <div style={cardStyle}>
             <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>VAT return boxes (stub)</h2>
             <p style={{ margin: '0 0 12px', fontSize: 13, color: colors.muted }}>
-              Draft / Unverified — not for FTA filing. Export CSV also writes <code>vat-return-stub-…</code>.
+              Draft / Unverified - not for FTA filing. Export CSV also writes <code>vat-return-stub-…</code>.
             </p>
             <div style={tableWrapStyle}>
               <table style={tableStyle}>
@@ -1517,9 +1517,9 @@ export default function ReportsPage() {
                   <tbody>
                     {vatReport.incomeRows.map((r) => (
                       <tr key={r.id}>
-                        <td style={tdStyle}>{r.date || '—'}</td>
-                        <td style={tdStyle}>{r.client || '—'}</td>
-                        <td style={tdStyle}>{r.reference || '—'}</td>
+                        <td style={tdStyle}>{r.date || '-'}</td>
+                        <td style={tdStyle}>{r.client || '-'}</td>
+                        <td style={tdStyle}>{r.reference || '-'}</td>
                         <td style={tdStyle}>{formatAED(r.exclusive)}</td>
                         <td style={tdStyle}>{formatAED(r.vat)}</td>
                         <td style={tdStyle}>{formatAED(r.inclusive)}</td>
@@ -1556,9 +1556,9 @@ export default function ReportsPage() {
                   <tbody>
                     {vatReport.expenseRows.map((r) => (
                       <tr key={r.id}>
-                        <td style={tdStyle}>{r.date || '—'}</td>
-                        <td style={tdStyle}>{r.description || r.vendor || '—'}</td>
-                        <td style={tdStyle}>{r.category || '—'}</td>
+                        <td style={tdStyle}>{r.date || '-'}</td>
+                        <td style={tdStyle}>{r.description || r.vendor || '-'}</td>
+                        <td style={tdStyle}>{r.category || '-'}</td>
                         <td style={tdStyle}>{formatAED(r.exclusive)}</td>
                         <td style={tdStyle}>{formatAED(r.vat)}</td>
                         <td style={tdStyle}>{formatAED(r.inclusive)}</td>
@@ -1587,7 +1587,7 @@ export default function ReportsPage() {
               <tbody>
                 {boardWinRate.map((r) => (
                   <tr key={r.code}>
-                    <td style={tdStyle}>{r.code} — {r.brand}</td>
+                    <td style={tdStyle}>{r.code} - {r.brand}</td>
                     <td style={tdStyle}>{r.total}</td>
                     <td style={tdStyle}>{r.awarded}</td>
                     <td style={tdStyle}>{r.notAwarded}</td>
@@ -1629,7 +1629,7 @@ export default function ReportsPage() {
       ) : (
         <div style={cardStyle}>
           <p style={{ margin: '0 0 14px', fontSize: 12, color: colors.muted }}>
-            Income includes paid / awarded entries only — not awarded quotes are excluded.
+            Income includes paid / awarded entries only - not awarded quotes are excluded.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {boardMonthlyPnl.map((m) => (
@@ -1701,7 +1701,7 @@ function WinRateTable({ title, first, rows }: { title: string; first: string; ro
                   <td style={tdStyle}>{r.open}</td>
                   <td style={tdStyle}>{r.won}</td>
                   <td style={tdStyle}>{r.lost}</td>
-                  <td style={tdStyle}>{r.winPct == null ? '—' : `${r.winPct}%`}</td>
+                  <td style={tdStyle}>{r.winPct == null ? '-' : `${r.winPct}%`}</td>
                 </tr>
               ))}
             </tbody>

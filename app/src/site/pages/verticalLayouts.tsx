@@ -214,7 +214,7 @@ export function ApparelLayout({ vertical, playbook, onOpenShot }: LayoutProps) {
             </h2>
             <p className="site-lede">
               Christian tees, one-liners, minimalist marks and secular city shirts. Same floor as the
-              uniforms. Shop it like Namshi — search, filter, bag, pay with Stripe.
+              uniforms. Shop it like Namshi - search, filter, bag, pay with Stripe.
             </p>
           </div>
           <Link to="/shop" className="site-btn site-btn-primary">

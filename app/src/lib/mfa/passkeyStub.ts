@@ -10,5 +10,5 @@ export function passkeyStubStatus(input: {
 }): { label: string; ready: boolean } {
   if (!input.supported) return { label: 'Passkeys not supported in this browser', ready: false }
   if (input.enrolledCount > 0) return { label: `${input.enrolledCount} passkey(s) enrolled`, ready: true }
-  return { label: 'Passkeys supported — enroll coming soon (TOTP remains available)', ready: true }
+  return { label: 'Passkeys supported - enroll coming soon (TOTP remains available)', ready: true }
 }

@@ -140,7 +140,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.hr.leave.link': 'Open Leave',
     'guide.hr.attendance.title': 'Attendance',
     'guide.hr.attendance.body':
-      'Daily attendance rows for the HR stub — not a live biometric feed.',
+      'Daily attendance rows for the HR stub - not a live biometric feed.',
     'guide.hr.attendance.link': 'Open Attendance',
     'guide.hr.payroll.title': 'Payroll',
     'guide.hr.payroll.body':
@@ -244,7 +244,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.admin.publicApi.link': 'Open Public API',
     'guide.ops.wanders.title': 'Wanders',
     'guide.ops.wanders.body':
-      'Travel leads, packages, partners, departures and bookings for RR Wanders — kept separate from RR Threads deals.',
+      'Travel leads, packages, partners, departures and bookings for RR Wanders - kept separate from RR Threads deals.',
     'guide.ops.wanders.link': 'Open Wanders',
     'guide.ops.catalog.title': 'Catalog',
     'guide.ops.catalog.body':
@@ -268,7 +268,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.ops.purchaseOrders.link': 'Open Purchase orders',
     'guide.ops.clientPos.title': 'Client POs',
     'guide.ops.clientPos.body':
-      'Customer purchase orders received against quotes — receipt and match without touching supplier POs.',
+      'Customer purchase orders received against quotes - receipt and match without touching supplier POs.',
     'guide.ops.clientPos.link': 'Open Client POs',
     'guide.finance.vendors.title': 'Vendors',
     'guide.finance.vendors.body':
@@ -276,7 +276,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.finance.vendors.link': 'Open Vendors',
     'guide.finance.reports.title': 'Reports',
     'guide.finance.reports.body':
-      'Income, expenses, and VAT-style summaries for the period you pick — use paid invoices, not drafts.',
+      'Income, expenses, and VAT-style summaries for the period you pick - use paid invoices, not drafts.',
     'guide.finance.reports.link': 'Open Reports',
     'guide.finance.mrr.title': 'MRR',
     'guide.finance.mrr.body':
@@ -363,7 +363,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ctrmDetail.new': 'New deal',
     'page.customerFiles.title': 'Google Drive',
     'page.customerFiles.subtitle':
-      'Every customer document lives in Google Drive. HighMast keeps the folder links — quotes, invoices, delivery notes, communications, purchasing, and signed copies.',
+      'Every customer document lives in Google Drive. HighMast keeps the folder links - quotes, invoices, delivery notes, communications, purchasing, and signed copies.',
     'page.customerFiles.openDrive': 'Open in Drive',
     'page.login.title': 'HighMast',
     'page.login.endorsement': 'by Red Reach',
@@ -408,7 +408,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.finance.kicker': 'Finance',
     'page.payments.title': 'Payments',
     'page.payments.subtitle':
-      'RR Wanders multi-currency bookings — quotation, payment and supplier currencies may differ. Original FC amounts are never overwritten.',
+      'RR Wanders multi-currency bookings - quotation, payment and supplier currencies may differ. Original FC amounts are never overwritten.',
     'page.payments.new': 'Record payment',
     'page.expenses.title': 'Expenses',
     'page.expenses.subtitle':
@@ -486,7 +486,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.receipt.colMethod': 'Method',
     'page.receipt.colReference': 'Reference',
     'page.receipt.colAmount': 'Amount',
-    'page.receipt.noPaymentRows': 'Marked paid with no payment log rows — amount below matches the invoice total.',
+    'page.receipt.noPaymentRows': 'Marked paid with no payment log rows - amount below matches the invoice total.',
     'page.receipt.amountReceived': 'Amount received',
     'page.receipt.ack':
       'We acknowledge receipt of {amount} from {client} against invoice {ref}. Thank you for your payment.',
@@ -672,11 +672,11 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.followups.calendar': 'Calendar',
     'page.vendors.title': 'Vendors',
     'page.vendors.subtitle':
-      'Register suppliers you buy from. Pick them when saving a supplier invoice — no vendor number needed.',
+      'Register suppliers you buy from. Pick them when saving a supplier invoice - no vendor number needed.',
     'page.vendors.new': 'Register vendor',
     'page.reports.title': 'Reports',
     'page.reports.subtitle':
-      'VAT, sales answers, cash flow, aging, multi-currency, and P&L — income excludes not-awarded quotes',
+      'VAT, sales answers, cash flow, aging, multi-currency, and P&L - income excludes not-awarded quotes',
     'page.mrr.title': 'Monthly recurring revenue',
     'page.mrr.titleShort': 'MRR',
     'page.mrr.subtitle':
@@ -756,7 +756,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.settings.section.divisionFormats':
       'Division quotation formats (editable titles, closings, Connect partner name)',
     'page.settings.section.wanders':
-      'RR Wanders (TBC legal / tax / currency — not for live customer docs until confirmed)',
+      'RR Wanders (TBC legal / tax / currency - not for live customer docs until confirmed)',
     'page.settings.section.system': 'System',
     'page.settings.section.ctrmLists': 'CTRM Next lists',
     'page.settings.section.googleDrive': 'Google Drive',
@@ -858,13 +858,13 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.buildTemplates.detailOptional': 'Detail (optional)',
     'page.ndaTemplate.title': 'NDA template',
     'page.ndaTemplate.subtitle':
-      'Lawyer-approved wording for NDAs sent from the CRM contracts vault. Clients capture assent via a private link (electronic signing record — not a UAE Qualified E-Signature). The signed PDF is filed to Google Drive when Drive is connected.',
+      'Lawyer-approved wording for NDAs sent from the CRM contracts vault. Clients capture assent via a private link (electronic signing record - not a UAE Qualified E-Signature). The signed PDF is filed to Google Drive when Drive is connected.',
     'page.ndaTemplate.missingTable':
       'Run supabase/migrations/20261206120000_legal_documents.sql in Supabase to save and approve templates.',
     'page.ndaTemplate.inUseNow': 'In use now',
     'page.ndaTemplate.approvedLine': 'Version {version}, approved by {by}{onPart}.',
     'page.ndaTemplate.approvedOn': ' on {date}',
-    'page.ndaTemplate.noApproved': 'No approved NDA yet — sent PDFs will say DRAFT.',
+    'page.ndaTemplate.noApproved': 'No approved NDA yet - sent PDFs will say DRAFT.',
     'page.ndaTemplate.versions': 'Versions',
     'page.ndaTemplate.leaveUnsaved': 'Leave without saving?',
     'page.ndaTemplate.versionStatus': 'v{version} · {status}',
@@ -875,7 +875,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ndaTemplate.wording': 'Wording',
     'page.ndaTemplate.insertClause': 'Insert clause',
     'page.ndaTemplate.manageLibrary': 'Manage library',
-    'page.ndaTemplate.noActiveClauses': 'No active clauses — add some in the clause library.',
+    'page.ndaTemplate.noActiveClauses': 'No active clauses - add some in the clause library.',
     'page.ndaTemplate.unknownPlaceholders': 'Unknown placeholders: {list}',
     'page.ndaTemplate.saveDraft': 'Save draft',
     'page.ndaTemplate.samplePdf': 'Sample PDF',
@@ -889,7 +889,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ndaTemplate.approve': 'Approve',
     'page.clauseLibrary.title': 'Clause library',
     'page.clauseLibrary.subtitle':
-      'Reusable contract / NDA wording blocks for M5. Compose into templates later. This is a wording library — not a UAE Qualified E-Signature.',
+      'Reusable contract / NDA wording blocks for M5. Compose into templates later. This is a wording library - not a UAE Qualified E-Signature.',
     'page.clauseLibrary.missingTable':
       'Run supabase/migrations/20261214090000_contract_clauses.sql to enable the clause library.',
     'page.clauseLibrary.list': 'Clauses',
@@ -1011,7 +1011,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ctrmIssues.noClient': 'No client yet',
     'page.wanders.title': 'RR Wanders CRM',
     'page.wanders.subtitleLead':
-      'Travel deals, packages, partners, departures and bookings — separate from RR Threads. Base currency:',
+      'Travel deals, packages, partners, departures and bookings - separate from RR Threads. Base currency:',
     'page.wanders.tbcHint': ' (confirm in Settings before production)',
     'page.wanders.subtitleTrail': '.',
     'page.wanders.leads': 'Customer leads',
@@ -1020,7 +1020,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.wandersOps.loading': 'Loading tour operations…',
     'page.wandersOps.title': 'Tour products & operations',
     'page.wandersOps.subtitle':
-      'Packages, partners, departures and bookings are first-class records — not Zoho Lead description text. Customer leads remain on the Leads tab.',
+      'Packages, partners, departures and bookings are first-class records - not Zoho Lead description text. Customer leads remain on the Leads tab.',
     'page.wandersOps.activePackage': 'Active package',
     'page.wandersOps.tabPackages': 'Packages',
     'page.wandersOps.tabPartners': 'Suppliers & coordinators',
@@ -1049,7 +1049,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.inventory.syncSkus': 'Sync catalogue SKUs',
     'page.domains.title': 'Domains',
     'page.domains.subtitle':
-      'Track every domain you own — registrar, renewals, DNS, and hosting. Renewal alerts show on the dashboard when expiry is within 90 days.',
+      'Track every domain you own - registrar, renewals, DNS, and hosting. Renewal alerts show on the dashboard when expiry is within 90 days.',
     'page.domains.add': 'Add domain',
     'page.domains.missingTable':
       'The owned_domains table is not on this database yet. Run supabase/migrations/20261008120000_owned_domains.sql in the Supabase SQL editor, then refresh. Local mode creates the store automatically after a reload.',
@@ -1078,7 +1078,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.domains.registrar': 'Registrar',
     'page.domains.registrarPlaceholder': 'GoDaddy, Namecheap, Cloudflare…',
     'page.domains.registrarAccount': 'Registrar account hint',
-    'page.domains.registrarAccountPlaceholder': 'Login email / team account — not the password',
+    'page.domains.registrarAccountPlaceholder': 'Login email / team account - not the password',
     'page.domains.registeredOn': 'Registered on',
     'page.domains.expiresOn': 'Expires on',
     'page.domains.autoRenewEnabled': 'Auto-renew enabled at registrar',
@@ -1262,7 +1262,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.hr.leave.link': 'فتح الإجازات',
     'guide.hr.attendance.title': 'الحضور',
     'guide.hr.attendance.body':
-      'صفوف حضور يومية لنموذج الموارد البشرية — ليست تغذية بيومترية حية.',
+      'صفوف حضور يومية لنموذج الموارد البشرية - ليست تغذية بيومترية حية.',
     'guide.hr.attendance.link': 'فتح الحضور',
     'guide.hr.payroll.title': 'الرواتب',
     'guide.hr.payroll.body':
@@ -1366,7 +1366,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.admin.publicApi.link': 'فتح الواجهة العامة',
     'guide.ops.wanders.title': 'Wanders',
     'guide.ops.wanders.body':
-      'عملاء محتملون وباقات وشركاء ومغادرات وحجوزات لـ RR Wanders — منفصلة عن صفقات RR Threads.',
+      'عملاء محتملون وباقات وشركاء ومغادرات وحجوزات لـ RR Wanders - منفصلة عن صفقات RR Threads.',
     'guide.ops.wanders.link': 'فتح Wanders',
     'guide.ops.catalog.title': 'الكتالوج',
     'guide.ops.catalog.body':
@@ -1390,7 +1390,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.ops.purchaseOrders.link': 'فتح أوامر الشراء',
     'guide.ops.clientPos.title': 'أوامر شراء العميل',
     'guide.ops.clientPos.body':
-      'أوامر شراء العملاء المستلمة مقابل عروض الأسعار — استلام ومطابقة دون المساس بأوامر الموردين.',
+      'أوامر شراء العملاء المستلمة مقابل عروض الأسعار - استلام ومطابقة دون المساس بأوامر الموردين.',
     'guide.ops.clientPos.link': 'فتح أوامر شراء العميل',
     'guide.finance.vendors.title': 'الموردون',
     'guide.finance.vendors.body':
@@ -1398,7 +1398,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'guide.finance.vendors.link': 'فتح الموردين',
     'guide.finance.reports.title': 'التقارير',
     'guide.finance.reports.body':
-      'ملخصات الدخل والمصروفات وضريبة القيمة المضافة للفترة التي تختارها — استخدم الفواتير المدفوعة لا المسودات.',
+      'ملخصات الدخل والمصروفات وضريبة القيمة المضافة للفترة التي تختارها - استخدم الفواتير المدفوعة لا المسودات.',
     'guide.finance.reports.link': 'فتح التقارير',
     'guide.finance.mrr.title': 'MRR',
     'guide.finance.mrr.body':
@@ -1485,7 +1485,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ctrmDetail.new': 'صفقة جديدة',
     'page.customerFiles.title': 'Google Drive',
     'page.customerFiles.subtitle':
-      'كل مستند عميل يعيش في Google Drive. HighMast يحتفظ بروابط المجلدات — العروض والفواتير وإشعارات التسليم والمراسلات والمشتريات والنسخ الموقّعة.',
+      'كل مستند عميل يعيش في Google Drive. HighMast يحتفظ بروابط المجلدات - العروض والفواتير وإشعارات التسليم والمراسلات والمشتريات والنسخ الموقّعة.',
     'page.customerFiles.openDrive': 'فتح في Drive',
     'page.login.title': 'HighMast',
     'page.login.endorsement': 'من Red Reach',
@@ -1530,7 +1530,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.finance.kicker': 'المالية',
     'page.payments.title': 'المدفوعات',
     'page.payments.subtitle':
-      'حجوزات RR Wanders متعددة العملات — قد تختلف عملات العرض والدفع والمورد. مبالغ العملة الأجنبية الأصلية لا تُستبدل.',
+      'حجوزات RR Wanders متعددة العملات - قد تختلف عملات العرض والدفع والمورد. مبالغ العملة الأجنبية الأصلية لا تُستبدل.',
     'page.payments.new': 'تسجيل دفعة',
     'page.expenses.title': 'المصروفات',
     'page.expenses.subtitle':
@@ -1608,7 +1608,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.receipt.colMethod': 'الطريقة',
     'page.receipt.colReference': 'المرجع',
     'page.receipt.colAmount': 'المبلغ',
-    'page.receipt.noPaymentRows': 'عُلّمت مدفوعة دون صفوف في سجل الدفع — المبلغ أدناه يطابق إجمالي الفاتورة.',
+    'page.receipt.noPaymentRows': 'عُلّمت مدفوعة دون صفوف في سجل الدفع - المبلغ أدناه يطابق إجمالي الفاتورة.',
     'page.receipt.amountReceived': 'المبلغ المستلم',
     'page.receipt.ack':
       'نؤكد استلام {amount} من {client} مقابل الفاتورة {ref}. شكرًا على الدفع.',
@@ -1793,11 +1793,11 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.followups.calendar': 'التقويم',
     'page.vendors.title': 'الموردون',
     'page.vendors.subtitle':
-      'سجّل الموردين الذين تشتري منهم. اخترهم عند حفظ فاتورة مورد — بلا رقم مورد.',
+      'سجّل الموردين الذين تشتري منهم. اخترهم عند حفظ فاتورة مورد - بلا رقم مورد.',
     'page.vendors.new': 'تسجيل مورد',
     'page.reports.title': 'التقارير',
     'page.reports.subtitle':
-      'ضريبة القيمة المضافة وإجابات المبيعات والتدفق النقدي والتقادم والعملات المتعددة وبيان الدخل — الدخل يستثني العروض غير الممنوحة',
+      'ضريبة القيمة المضافة وإجابات المبيعات والتدفق النقدي والتقادم والعملات المتعددة وبيان الدخل - الدخل يستثني العروض غير الممنوحة',
     'page.mrr.title': 'الإيراد الشهري المتكرر',
     'page.mrr.titleShort': 'MRR',
     'page.mrr.subtitle':
@@ -1877,7 +1877,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.settings.section.divisionFormats':
       'صيغ عروض الأقسام (عناوين وخواتم قابلة للتعديل، واسم شريك Connect)',
     'page.settings.section.wanders':
-      'RR Wanders (قانون / ضريبة / عملة قيد التأكيد — ليس لمستندات العملاء الحية بعد)',
+      'RR Wanders (قانون / ضريبة / عملة قيد التأكيد - ليس لمستندات العملاء الحية بعد)',
     'page.settings.section.system': 'النظام',
     'page.settings.section.ctrmLists': 'قوائم CTRM Next',
     'page.settings.section.googleDrive': 'Google Drive',
@@ -1979,13 +1979,13 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.buildTemplates.detailOptional': 'التفاصيل (اختياري)',
     'page.ndaTemplate.title': 'قالب اتفاقية عدم الإفصاح',
     'page.ndaTemplate.subtitle':
-      'صياغة معتمدة من المحامي لاتفاقيات عدم الإفصاح من خزنة عقود CRM. يوافق العملاء عبر رابط خاص (سجل توقيع إلكتروني — ليس توقيعاً مؤهلاً إماراتياً). يُحفظ PDF الموقّع في Google Drive عند الاتصال.',
+      'صياغة معتمدة من المحامي لاتفاقيات عدم الإفصاح من خزنة عقود CRM. يوافق العملاء عبر رابط خاص (سجل توقيع إلكتروني - ليس توقيعاً مؤهلاً إماراتياً). يُحفظ PDF الموقّع في Google Drive عند الاتصال.',
     'page.ndaTemplate.missingTable':
       'نفّذ supabase/migrations/20261206120000_legal_documents.sql في Supabase لحفظ القوالب واعتمادها.',
     'page.ndaTemplate.inUseNow': 'قيد الاستخدام الآن',
     'page.ndaTemplate.approvedLine': 'الإصدار {version}، اعتمده {by}{onPart}.',
     'page.ndaTemplate.approvedOn': ' في {date}',
-    'page.ndaTemplate.noApproved': 'لا اتفاقية عدم إفصاح معتمدة بعد — ستظهر PDFs المرسلة كمسودة.',
+    'page.ndaTemplate.noApproved': 'لا اتفاقية عدم إفصاح معتمدة بعد - ستظهر PDFs المرسلة كمسودة.',
     'page.ndaTemplate.versions': 'الإصدارات',
     'page.ndaTemplate.leaveUnsaved': 'المغادرة دون حفظ؟',
     'page.ndaTemplate.versionStatus': 'v{version} · {status}',
@@ -1996,7 +1996,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ndaTemplate.wording': 'الصياغة',
     'page.ndaTemplate.insertClause': 'إدراج بند',
     'page.ndaTemplate.manageLibrary': 'إدارة المكتبة',
-    'page.ndaTemplate.noActiveClauses': 'لا بنود نشطة — أضف بعضها في مكتبة البنود.',
+    'page.ndaTemplate.noActiveClauses': 'لا بنود نشطة - أضف بعضها في مكتبة البنود.',
     'page.ndaTemplate.unknownPlaceholders': 'عناصر نائبة غير معروفة: {list}',
     'page.ndaTemplate.saveDraft': 'حفظ المسودة',
     'page.ndaTemplate.samplePdf': 'PDF نموذجي',
@@ -2010,7 +2010,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ndaTemplate.approve': 'اعتماد',
     'page.clauseLibrary.title': 'مكتبة البنود',
     'page.clauseLibrary.subtitle':
-      'كتل صياغة قابلة لإعادة الاستخدام للعقود واتفاقيات عدم الإفصاح لـ M5. تُركَّب في القوالب لاحقاً. هذه مكتبة صياغة — ليست توقيعاً مؤهلاً إماراتياً.',
+      'كتل صياغة قابلة لإعادة الاستخدام للعقود واتفاقيات عدم الإفصاح لـ M5. تُركَّب في القوالب لاحقاً. هذه مكتبة صياغة - ليست توقيعاً مؤهلاً إماراتياً.',
     'page.clauseLibrary.missingTable':
       'نفّذ supabase/migrations/20261214090000_contract_clauses.sql لتفعيل مكتبة البنود.',
     'page.clauseLibrary.list': 'البنود',
@@ -2132,7 +2132,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ctrmIssues.noClient': 'لا عميل بعد',
     'page.wanders.title': 'CRM لـ RR Wanders',
     'page.wanders.subtitleLead':
-      'صفقات سفر وباقات وشركاء ومغادرات وحجوزات — منفصلة عن RR Threads. العملة الأساسية:',
+      'صفقات سفر وباقات وشركاء ومغادرات وحجوزات - منفصلة عن RR Threads. العملة الأساسية:',
     'page.wanders.tbcHint': ' (أكّد في الإعدادات قبل الإنتاج)',
     'page.wanders.subtitleTrail': '.',
     'page.wanders.leads': 'عملاء محتملون',
@@ -2141,7 +2141,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.wandersOps.loading': 'جارٍ تحميل عمليات الجولات…',
     'page.wandersOps.title': 'منتجات وعمليات الجولات',
     'page.wandersOps.subtitle':
-      'الباقات والشركاء والمغادرات والحجوزات سجلات مستقلة — وليست نص وصف عميل محتمل في Zoho. يبقى العملاء المحتملون في تبويب العملاء المحتملين.',
+      'الباقات والشركاء والمغادرات والحجوزات سجلات مستقلة - وليست نص وصف عميل محتمل في Zoho. يبقى العملاء المحتملون في تبويب العملاء المحتملين.',
     'page.wandersOps.activePackage': 'الباقة النشطة',
     'page.wandersOps.tabPackages': 'الباقات',
     'page.wandersOps.tabPartners': 'الموردون والمنسقون',
@@ -2170,7 +2170,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.inventory.syncSkus': 'مزامنة SKU الكتالوج',
     'page.domains.title': 'النطاقات',
     'page.domains.subtitle':
-      'تتبّع كل نطاق تملكه — المسجّل والتجديدات وDNS والاستضافة. تنبيهات التجديد تظهر على لوحة التحكم قبل 90 يوماً من الانتهاء.',
+      'تتبّع كل نطاق تملكه - المسجّل والتجديدات وDNS والاستضافة. تنبيهات التجديد تظهر على لوحة التحكم قبل 90 يوماً من الانتهاء.',
     'page.domains.add': 'إضافة نطاق',
     'page.domains.missingTable':
       'جدول owned_domains غير موجود على هذه القاعدة بعد. نفّذ supabase/migrations/20261008120000_owned_domains.sql في محرر SQL في Supabase ثم حدّث. الوضع المحلي ينشئ المخزن تلقائياً بعد إعادة التحميل.',
@@ -2199,7 +2199,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.domains.registrar': 'المسجّل',
     'page.domains.registrarPlaceholder': 'GoDaddy، Namecheap، Cloudflare…',
     'page.domains.registrarAccount': 'تلميح حساب المسجّل',
-    'page.domains.registrarAccountPlaceholder': 'بريد الدخول / حساب الفريق — ليس كلمة المرور',
+    'page.domains.registrarAccountPlaceholder': 'بريد الدخول / حساب الفريق - ليس كلمة المرور',
     'page.domains.registeredOn': 'تاريخ التسجيل',
     'page.domains.expiresOn': 'تاريخ الانتهاء',
     'page.domains.autoRenewEnabled': 'التجديد التلقائي مفعّل عند المسجّل',

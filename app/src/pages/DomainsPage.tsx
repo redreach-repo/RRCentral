@@ -84,7 +84,7 @@ function isHttpUrl(url: string): boolean {
 }
 
 function formatDate(value: string | null | undefined): string {
-  if (!value) return '—'
+  if (!value) return '-'
   try {
     return format(parseISO(String(value).slice(0, 10)), 'dd MMM yyyy')
   } catch {
@@ -551,7 +551,7 @@ export default function DomainsPage() {
                       </td>
                       <td style={tdStyle}>{domainStatusLabel(d.status)}</td>
                       <td style={tdStyle}>
-                        {d.registrar || '—'}
+                        {d.registrar || '-'}
                         {d.auto_renew ? (
                           <div style={{ fontSize: 11, color: colors.muted2 }}>{t('page.domains.autoRenew')}</div>
                         ) : null}
@@ -577,7 +577,7 @@ export default function DomainsPage() {
                         ) : null}
                       </td>
                       <td style={tdStyle}>
-                        {d.dns_provider || '—'}
+                        {d.dns_provider || '-'}
                         {d.hosting_provider ? (
                           <div style={{ fontSize: 11, color: colors.muted2 }}>
                             {d.hosting_provider}

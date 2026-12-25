@@ -250,7 +250,7 @@ export default function ScheduleMeetingModal({
         <div style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
           <label style={labelStyle}>Link to CRM company (optional)</label>
           <select style={inputStyle} value={crmId} onChange={(e) => setCrmId(e.target.value)}>
-            <option value="">— None —</option>
+            <option value="">- None -</option>
             {crmEntries.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.company_name}

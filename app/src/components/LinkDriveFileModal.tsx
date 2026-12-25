@@ -245,7 +245,7 @@ export default function LinkDriveFileModal({
   return (
     <Modal open={open} title={modalTitle} onClose={onClose} width={520}>
       <p style={{ color: colors.muted, fontSize: 14, marginTop: 0, lineHeight: 1.5 }}>
-        {modalHint} The CRM only stores the link — not the file bytes.
+        {modalHint} The CRM only stores the link - not the file bytes.
       </p>
       {mode === 'communication' ? (
         <div style={fieldStyle}>

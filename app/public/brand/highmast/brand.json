@@ -1,7 +1,7 @@
 {
   "product": "HighMast",
   "endorsement": "by Red Reach",
-  "route": "A — H with rising mast and light",
+  "route": "A - H with rising mast and light",
   "colors": {
     "highmastRed": "#CB292C",
     "highmastOrange": "#E8872A",
@@ -25,7 +25,7 @@
   "notes": [
     "PNG exports supplied 14 November 2026 (symbol 59×72, stacked lockup 329×210), both with transparent backgrounds.",
     "Not SVG yet. Prefer SVG sources with text outlined to paths (Master Spec Appendix C.1).",
-    "Derived marks are cropped and placed on a transparent square canvas for favicon / PWA use. Source resolution is low — upscales look soft.",
+    "Derived marks are cropped and placed on a transparent square canvas for favicon / PWA use. Source resolution is low - upscales look soft.",
     "Wordmark in stacked lockup is charcoal grey. Endorsement line 'by Red Reach' is not in these files.",
     "Known review points from the spec: the light can make the right stroke read as an i ('Hi'); orange light is soft on white at 16 px."
   ],

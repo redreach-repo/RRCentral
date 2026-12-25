@@ -160,7 +160,7 @@ async function fileOneMatchedEmail(opts: {
         messageId: row.messageId,
       })
     } catch {
-      bodyHtml = `<p>${escapeHtml(row.summary || '(body unavailable — check ZohoMail.messages.READ)')}</p>`
+      bodyHtml = `<p>${escapeHtml(row.summary || '(body unavailable - check ZohoMail.messages.READ)')}</p>`
     }
 
     const when = row.receivedTime

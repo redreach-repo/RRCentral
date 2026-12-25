@@ -11,7 +11,7 @@ export const DOMAIN_STATUSES: OwnedDomainStatus[] = [
 ]
 
 export const DOMAIN_BILLING_CYCLES: { value: OwnedDomainBillingCycle; label: string }[] = [
-  { value: '', label: '—' },
+  { value: '', label: '-' },
   { value: 'annual', label: 'Annual' },
   { value: 'biennial', label: 'Biennial' },
   { value: 'other', label: 'Other' },
@@ -61,7 +61,7 @@ export function domainStatusLabel(status: string): string {
     case 'parked':
       return 'Parked'
     default:
-      return status || '—'
+      return status || '-'
   }
 }
 

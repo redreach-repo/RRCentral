@@ -96,9 +96,9 @@ export function contactEmails(contacts: CrmContact[]): string[] {
 
 export function contactDisplay(contacts: CrmContact[]): { label: string; extra: number } {
   const list = normalizeContacts(contacts)
-  if (!list.length) return { label: '—', extra: 0 }
+  if (!list.length) return { label: '-', extra: 0 }
   const p = primaryContact(list)!
-  return { label: p.name || p.email || p.phone || '—', extra: Math.max(0, list.length - 1) }
+  return { label: p.name || p.email || p.phone || '-', extra: Math.max(0, list.length - 1) }
 }
 
 function looksLikeEmail(value: string): boolean {

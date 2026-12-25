@@ -168,7 +168,7 @@ export default function RecordRulesSettingsCard() {
         </div>
       </div>
       <p style={{ color: colors.muted, fontSize: 13, margin: '12px 0 12px', lineHeight: 1.5 }}>
-        Visibility scopes evaluated in the app only — RLS is not rewritten yet. Admin viewers bypass
+        Visibility scopes evaluated in the app only - RLS is not rewritten yet. Admin viewers bypass
         owner/team filters.
       </p>
       {manage ? (

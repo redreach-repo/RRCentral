@@ -90,7 +90,7 @@ export function gateMoneyAction(input: {
     return { ok: false, reason: 'Waiting on maker-checker approval' }
   }
   if (input.existingStatus === 'rejected' || input.existingStatus === 'canceled') {
-    return { ok: false, reason: 'Prior approval was not approved — request again' }
+    return { ok: false, reason: 'Prior approval was not approved - request again' }
   }
   return {
     ok: true,

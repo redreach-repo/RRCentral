@@ -83,7 +83,7 @@ export default function LineItemImageField({ value, disabled, onChange }: Props)
       {error ? <span style={{ fontSize: 11, color: colors.danger }}>{error}</span> : null}
       {!hasImage && !busy && !error ? (
         <span style={{ fontSize: 11, color: colors.muted2 }}>
-          Optional — if empty, no image appears on the quotation.
+          Optional - if empty, no image appears on the quotation.
         </span>
       ) : null}
     </div>

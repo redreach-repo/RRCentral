@@ -100,7 +100,7 @@ function fill(body: string, values: Record<string, string>): string {
 export function ndaValues(input: NdaFillInput): Record<string, string> {
   const email = (input.partyEmail || '').trim()
   return {
-    effective_date: input.effectiveDate.slice(0, 10) || '—',
+    effective_date: input.effectiveDate.slice(0, 10) || '-',
     provider_name: input.providerName.trim() || 'Red Reach Middle East FZE',
     provider_address: input.providerAddress.trim() || 'Umm Al Quwain, UAE',
     party_company: input.partyCompany.trim() || 'the Recipient',

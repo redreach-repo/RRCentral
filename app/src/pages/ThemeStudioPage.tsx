@@ -480,7 +480,7 @@ export default function ThemeStudioPage() {
           </select>
         </label>
         {isLocalMode ? (
-          <span style={{ fontSize: 12, color: colors.muted }}>Local mode — BU list unavailable from DB</span>
+          <span style={{ fontSize: 12, color: colors.muted }}>Local mode - BU list unavailable from DB</span>
         ) : null}
       </div>
 

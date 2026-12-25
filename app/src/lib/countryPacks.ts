@@ -30,7 +30,7 @@ export const BUILTIN_COUNTRY_PACKS: CountryPack[] = [
       taxIdLabel: 'TRN',
       vatRateHint: 0.05,
       leaveTypes: ['annual', 'sick', 'unpaid'],
-      payrollHints: ['WPS SIF draft only — not bank-certified'],
+      payrollHints: ['WPS SIF draft only - not bank-certified'],
       verification: 'Unverified',
     },
   },

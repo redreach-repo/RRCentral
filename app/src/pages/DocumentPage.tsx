@@ -923,7 +923,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   const letterheadHeader = (
     <>
       {isDraft && (
-        <div className={styles.draftBanner}>DRAFT — reference not finalized</div>
+        <div className={styles.draftBanner}>DRAFT - reference not finalized</div>
       )}
 
       <div className={styles.top}>
@@ -960,7 +960,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           <div className={styles.metaGrid}>
             <div>
               <span style={{ color: '#555' }}><Bi en="Date" />: </span>
-              {doc.date ? format(new Date(doc.date), 'dd MMM yyyy') : '—'}
+              {doc.date ? format(new Date(doc.date), 'dd MMM yyyy') : '-'}
             </div>
             {docType === 'quote' && validUntil ? (
               <div>
@@ -1060,7 +1060,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           >
             <Bi en={isDeliveryNote ? 'Against quotation' : quoteFormat.sectionHeadings.scope} />
           </h3>
-          <p style={{ margin: 0, lineHeight: 1.5, fontSize: 14 }}>{doc.description || '—'}</p>
+          <p style={{ margin: 0, lineHeight: 1.5, fontSize: 14 }}>{doc.description || '-'}</p>
           {isDeliveryNote && deliveryNote?.quote_ref ? (
             <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#444', lineHeight: 1.45 }}>
               <strong>Quotation:</strong> {deliveryNote.quote_ref}
@@ -1080,7 +1080,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           ) : null}
           {docType === 'quote' && quoteFormat.showTripSummary && quote ? (
             <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#444', lineHeight: 1.45 }}>
-              Travel proposal format — passenger counts, dates and inclusions as listed below.
+              Travel proposal format - passenger counts, dates and inclusions as listed below.
               Flights and visa assistance only when stated.
             </p>
           ) : null}
@@ -1294,7 +1294,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         {isDeliveryNote ? (
           <>
             <div>This document is a delivery note, not a tax invoice.</div>
-            <div><Bi en="Delivery" />: {doc.delivery_terms || settings.deliveryTerms || '—'}</div>
+            <div><Bi en="Delivery" />: {doc.delivery_terms || settings.deliveryTerms || '-'}</div>
             {deliveryNote?.vehicle_notes ? (
               <div>Vehicle / driver: {deliveryNote.vehicle_notes}</div>
             ) : null}
@@ -1307,8 +1307,8 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         <div>
           <Bi en="Payment terms" />:{' '}
           {'payment_terms' in doc
-            ? doc.payment_terms || quoteFormat.defaultPaymentTerms || settings.paymentTerms || '—'
-            : quoteFormat.defaultPaymentTerms || settings.paymentTerms || '—'}
+            ? doc.payment_terms || quoteFormat.defaultPaymentTerms || settings.paymentTerms || '-'
+            : quoteFormat.defaultPaymentTerms || settings.paymentTerms || '-'}
         </div>
         {invoiceDueDate ? (
           <div>
@@ -1316,7 +1316,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           </div>
         ) : null}
         {quoteFormat.showDelivery ? (
-          <div><Bi en="Delivery" />: {doc.delivery_terms || settings.deliveryTerms || '—'}</div>
+          <div><Bi en="Delivery" />: {doc.delivery_terms || settings.deliveryTerms || '-'}</div>
         ) : null}
         {quoteFormat.showMoq &&
         'moq' in doc &&
@@ -1393,7 +1393,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
             </div>
           ) : (
             <div style={{ marginBottom: 10, fontStyle: 'italic', color: '#666' }}>
-              Contracting legal-entity details will appear here once confirmed (currently TBC —
+              Contracting legal-entity details will appear here once confirmed (currently TBC -
               not published as UAE or any assumed jurisdiction).
             </div>
           )}
@@ -1733,7 +1733,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
             <Link2 size={16} /> Customer folder · Google Drive
           </div>
           <p style={{ margin: '0 0 10px', fontSize: 13, color: '#555', lineHeight: 1.45 }}>
-            Keep signed copies and chat exports on Google Drive. Paste the share link here — the CRM
+            Keep signed copies and chat exports on Google Drive. Paste the share link here - the CRM
             only stores the URL (not file bytes).
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
@@ -2035,15 +2035,15 @@ const totalRow: CSSProperties = {
 }
 
 function formatSizes(raw: LineItem['sizes_json']): string {
-  if (!raw) return '—'
+  if (!raw) return '-'
   try {
     const obj = typeof raw === 'string' ? (JSON.parse(raw) as Record<string, number>) : raw
     const parts = Object.entries(obj || {})
       .filter(([, n]) => Number(n) > 0)
       .map(([k, n]) => `${k}:${n}`)
-    return parts.length ? parts.join(' ') : '—'
+    return parts.length ? parts.join(' ') : '-'
   } catch {
-    return '—'
+    return '-'
   }
 }
 
@@ -2052,7 +2052,7 @@ function renderLineCell(col: QuoteColumnId, it: LineItem, showSku: boolean): Rea
     case 'line':
       return it.line_no
     case 'sku':
-      return showSku ? it.sku || '—' : '—'
+      return showSku ? it.sku || '-' : '-'
     case 'description': {
       const image = String(it.image_data || '').trim()
       if (!image) return it.description
@@ -2091,7 +2091,7 @@ function renderLineCell(col: QuoteColumnId, it: LineItem, showSku: boolean): Rea
     case 'hours':
       return it.qty
     case 'unit':
-      return '—'
+      return '-'
     case 'unit_price':
     case 'rate':
       return Number(it.unit_price).toFixed(2)
@@ -2102,9 +2102,9 @@ function renderLineCell(col: QuoteColumnId, it: LineItem, showSku: boolean): Rea
     case 'total':
       return Number(it.line_total).toFixed(2)
     case 'period':
-      return '—'
+      return '-'
     default:
-      return '—'
+      return '-'
   }
 }
 

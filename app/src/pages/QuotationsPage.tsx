@@ -863,7 +863,7 @@ export default function QuotationsPage() {
       }
       if (lineSave.imagesDropped) {
         showToast(
-          'Draft saved, but product images were dropped — apply the line_item_image DB migration, then re-save.',
+          'Draft saved, but product images were dropped - apply the line_item_image DB migration, then re-save.',
           'error',
         )
       } else {
@@ -978,7 +978,7 @@ export default function QuotationsPage() {
         .eq('reference_number', q.reference_number)
         .maybeSingle()
       if (inv?.id) {
-        showToast('Cannot undo — invoice exists for this reference', 'error')
+        showToast('Cannot undo - invoice exists for this reference', 'error')
         return
       }
       const { error } = await db
@@ -1098,7 +1098,7 @@ export default function QuotationsPage() {
 
       const items = await loadLineItems('Quote', q.quote_id)
       const newQuoteId = makeQuoteId()
-      const branchNote = `Branch of ${q.reference_number || q.quote_id} — keep only the lines still to deliver. Same supplier invoice / deal ${dealRef}.`
+      const branchNote = `Branch of ${q.reference_number || q.quote_id} - keep only the lines still to deliver. Same supplier invoice / deal ${dealRef}.`
       const payload = {
         client: q.client,
         vertical: q.vertical,
@@ -1731,12 +1731,12 @@ export default function QuotationsPage() {
                           {q.client || 'Client'}
                         </Link>
                       ) : (
-                        q.client || '—'
+                        q.client || '-'
                       )}
                     </td>
                     <td className={qStyles.colDivision}>{q.vertical || divisionBrand(q.division_code)}</td>
                     <td className={qStyles.colDate}>
-                      {q.date ? format(new Date(q.date), 'dd MMM yyyy') : '—'}
+                      {q.date ? format(new Date(q.date), 'dd MMM yyyy') : '-'}
                     </td>
                     <td className={`${qStyles.colAmount} ${qStyles.amount}`}>{formatAED(q.amount)}</td>
                     <td className={qStyles.colStatus}>
@@ -1744,7 +1744,7 @@ export default function QuotationsPage() {
                     </td>
                     {customDefs.map((d) => (
                       <td key={d.id} className={`${qStyles.colCustom} ${qStyles.customCell}`}>
-                        {displayFieldValue(d, customValues[q.id]?.[d.id]) || '—'}
+                        {displayFieldValue(d, customValues[q.id]?.[d.id]) || '-'}
                       </td>
                     ))}
                     <td className={`${qStyles.colActions} ${qStyles.actionsCell}`}>
@@ -1848,7 +1848,7 @@ export default function QuotationsPage() {
                 ))}
               </select>
               <p style={{ margin: '6px 0 0', fontSize: 12, color: colors.muted }}>
-                This company has {companyContacts.length} contacts — choose who this quotation is for.
+                This company has {companyContacts.length} contacts - choose who this quotation is for.
               </p>
             </div>
           ) : companyContacts.length === 1 ? (
@@ -1879,7 +1879,7 @@ export default function QuotationsPage() {
             >
               {DIVISIONS.map((d) => (
                 <option key={d.code} value={d.code}>
-                  {d.code} — {d.brand}
+                  {d.code} - {d.brand}
                 </option>
               ))}
             </select>
@@ -1913,7 +1913,7 @@ export default function QuotationsPage() {
               value={form.payment_terms}
               onChange={(e) => setForm((f) => ({ ...f, payment_terms: e.target.value }))}
             >
-              <option value="">—</option>
+              <option value="">-</option>
               {PAYMENT_TERMS.map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}
@@ -1926,7 +1926,7 @@ export default function QuotationsPage() {
               value={form.delivery_terms}
               onChange={(e) => setForm((f) => ({ ...f, delivery_terms: e.target.value }))}
             >
-              <option value="">—</option>
+              <option value="">-</option>
               {DELIVERY_TERMS.map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}
@@ -1981,7 +1981,7 @@ export default function QuotationsPage() {
                       newDraftLine({
                         description: [p.sku, `${p.name}${p.fabric ? ` (${p.fabric})` : ''}`]
                           .filter(Boolean)
-                          .join(' — '),
+                          .join(' - '),
                         qty: p.moq || 1,
                         unit_price: Number(p.unit_price) || 0,
                         unit_cost: Number(p.unit_cost) || 0,
@@ -1996,7 +1996,7 @@ export default function QuotationsPage() {
                 <option value="">Add from {activeFormat.brand} catalog…</option>
                 {divisionProducts.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.sku ? `${p.sku} — ` : ''}{p.name}
+                    {p.sku ? `${p.sku} - ` : ''}{p.name}
                   </option>
                 ))}
               </select>
@@ -2335,7 +2335,7 @@ export default function QuotationsPage() {
               Include VAT in this total
             </button>
             <p style={{ margin: '6px 0 0', fontSize: 12, color: colors.muted, lineHeight: 1.45 }}>
-              Rewrites unit prices so they pay a VAT-inclusive total you choose — keep{' '}
+              Rewrites unit prices so they pay a VAT-inclusive total you choose - keep{' '}
               {form.quotation_currency}{' '}
               {totals.subtotal.toLocaleString('en-AE', { minimumFractionDigits: 2 })} or round it.
               You still remit 5% to the FTA. Use this instead of a discount line.
@@ -2451,7 +2451,7 @@ export default function QuotationsPage() {
               >
                 {SUPPORTED_CURRENCIES.map((c) => (
                   <option key={c} value={c}>
-                    {c} — {CURRENCY_LABELS[c]}
+                    {c} - {CURRENCY_LABELS[c]}
                   </option>
                 ))}
               </select>

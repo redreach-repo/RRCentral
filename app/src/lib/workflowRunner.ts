@@ -612,7 +612,7 @@ export async function resolveWorkflowApproval(input: {
 }
 
 export function summarizeRun(run: WorkflowRun): string {
-  const label = String(run.context.record_label || run.context.record_id || '—')
+  const label = String(run.context.record_label || run.context.record_id || '-')
   const name = run.definition?.name || 'Workflow'
   if (run.status === 'awaiting_approval') return `${name} · ${label} · waiting for approval`
   if (run.status === 'completed') return `${name} · ${label} · done`

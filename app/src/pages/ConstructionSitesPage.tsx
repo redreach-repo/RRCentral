@@ -363,7 +363,7 @@ export default function ConstructionSitesPage() {
                   <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
                     {assignments.map((a) => (
                       <li key={a.id} style={{ fontSize: 13 }}>
-                        {a.hr_employees?.full_name || 'Unnamed'} · {a.role_label || '—'} ·{' '}
+                        {a.hr_employees?.full_name || 'Unnamed'} · {a.role_label || '-'} ·{' '}
                         {assignmentWindow(a.starts_on, a.ends_on)}
                       </li>
                     ))}

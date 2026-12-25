@@ -88,7 +88,7 @@ export const DIVISION_QUOTE_FORMATS: Record<DivisionCode, DivisionQuoteFormat> =
     documentTitle: 'QUOTATION',
     formatLabel: 'Uniforms / inventory quotation',
     introEyebrow: 'RR Threads · Uniforms & workwear',
-    defaultDescriptionHint: 'Uniform supply — styles, fabrics, size runs and MOQ as listed',
+    defaultDescriptionHint: 'Uniform supply - styles, fabrics, size runs and MOQ as listed',
     showMoq: true,
     showDelivery: true,
     showFabricHint: true,
@@ -144,7 +144,7 @@ export const DIVISION_QUOTE_FORMATS: Record<DivisionCode, DivisionQuoteFormat> =
     documentTitle: 'MARKETING PROPOSAL',
     formatLabel: 'Marketing / SEO / retainers proposal',
     introEyebrow: 'RR Marketing · SEO & growth',
-    defaultDescriptionHint: 'Marketing services proposal — retainers and projects (editable per client)',
+    defaultDescriptionHint: 'Marketing services proposal - retainers and projects (editable per client)',
     showMoq: false,
     showDelivery: false,
     showFabricHint: false,
@@ -164,7 +164,7 @@ export const DIVISION_QUOTE_FORMATS: Record<DivisionCode, DivisionQuoteFormat> =
     defaultPaymentTerms: 'Monthly retainer in advance · projects as agreed',
     defaultScopeNotes:
       'Deliverables, channels and KPIs are agreed per client and remain editable. This proposal does not include ad media spend unless listed.',
-    closingNote: 'Ready when you are — we will tailor this proposal to your goals.',
+    closingNote: 'Ready when you are - we will tailor this proposal to your goals.',
   },
   '04': {
     code: '04',
@@ -227,7 +227,7 @@ export const DIVISION_QUOTE_FORMATS: Record<DivisionCode, DivisionQuoteFormat> =
     documentTitle: 'TRADING QUOTATION',
     formatLabel: 'Sourcing / trading quotation',
     introEyebrow: 'RR Trading · Sourcing & supply',
-    defaultDescriptionHint: 'Trading / sourcing — we help you get what you need',
+    defaultDescriptionHint: 'Trading / sourcing - we help you get what you need',
     showMoq: false,
     showDelivery: true,
     showFabricHint: false,
@@ -247,7 +247,7 @@ export const DIVISION_QUOTE_FORMATS: Record<DivisionCode, DivisionQuoteFormat> =
     defaultPaymentTerms: 'As agreed per deal',
     defaultScopeNotes:
       'RR Trading sources goods or arrangements to customer specification. Specs, quantities and Incoterms are editable per order. Availability and price subject to confirmation.',
-    closingNote: 'Tell us what you need — we will help you get it.',
+    closingNote: 'Tell us what you need - we will help you get it.',
   },
 }
 

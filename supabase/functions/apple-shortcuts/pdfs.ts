@@ -147,7 +147,7 @@ export async function getDocumentPdf(
   // Draft quotes have a PDF too (filed under their Q- draft number), like the AI connector.
   const draft = kind === "quote" && String(row.status || "") === "Draft"
   if (!number || (!draft && (/^Q-/i.test(number) || /DRAFT/i.test(number)))) {
-    throw new Error(`This ${k.label} has no customer-facing number yet — finalize it in HighMast first, then Download PDF once.`)
+    throw new Error(`This ${k.label} has no customer-facing number yet - finalize it in HighMast first, then Download PDF once.`)
   }
   const path = generatedPdfPath(kind, number)
   if (!path) throw new Error(`No PDF path for ${k.label} ${number}.`)
@@ -189,7 +189,7 @@ export async function getDocumentPdf(
     fresh: rendered,
     render_error: renderError || null,
     source: rendered ? "made just now with HighMast Download PDF" : "saved by HighMast Download PDF",
-    note: "Private short-lived URL — not a permanent public link.",
+    note: "Private short-lived URL - not a permanent public link.",
   }
 }
 

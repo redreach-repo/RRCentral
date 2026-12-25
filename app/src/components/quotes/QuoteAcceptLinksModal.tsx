@@ -355,7 +355,7 @@ export default function QuoteAcceptLinksModal({
 
           {csvFiltered ? (
             <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 8px', lineHeight: 1.45 }}>
-              Showing {shown.length} accept link{shown.length === 1 ? '' : 's'} from CSV (session only — Clear CSV
+              Showing {shown.length} accept link{shown.length === 1 ? '' : 's'} from CSV (session only - Clear CSV
               filter resets). Soft-loaded rows cannot turn off until matched to a live link.
             </p>
           ) : null}

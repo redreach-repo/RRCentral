@@ -286,7 +286,7 @@ export default function ApprovalsPage() {
                     <div style={{ color: colors.muted2, fontSize: 12, marginTop: 4 }}>Note: {r.decision_note}</div>
                   ) : null}
                   {isMaker && r.status === 'pending' ? (
-                    <div style={{ color: colors.warn, fontSize: 12, marginTop: 4 }}>You requested this — another user must decide.</div>
+                    <div style={{ color: colors.warn, fontSize: 12, marginTop: 4 }}>You requested this - another user must decide.</div>
                   ) : null}
                 </div>
                 {r.status === 'pending' ? (

@@ -335,7 +335,7 @@ export default function WorkflowsSettingsCard() {
       </div>
       <p style={{ margin: '8px 0 14px', fontSize: 13, color: colors.muted, lineHeight: 1.45 }}>
         Define triggers and steps (approval → notify). Dry-run starts a workflow run without outbound
-        webhook or ask_ai calls — step logs stay on the run context.
+        webhook or ask_ai calls - step logs stay on the run context.
       </p>
       {loading ? (
         <p style={{ margin: 0, fontSize: 13, color: colors.muted }}>Loading…</p>
@@ -368,7 +368,7 @@ export default function WorkflowsSettingsCard() {
                   </td>
                   <td style={tdStyle}>{describeWorkflowTrigger(row)}</td>
                   <td style={tdStyle}>
-                    {row.steps.map((s) => s.name || s.type).join(' → ') || '—'}
+                    {row.steps.map((s) => s.name || s.type).join(' → ') || '-'}
                   </td>
                   <td style={tdStyle}>{row.active ? 'Active' : 'Off'}</td>
                   <td style={tdStyle}>

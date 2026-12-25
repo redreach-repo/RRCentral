@@ -71,7 +71,7 @@ Deno.serve(withErrorLog("hm-ai-gateway", async (req) => {
       answer = `No knowledge docs matched “${query}”.`
     } else {
       answer =
-        `Retrieved ${rows.length} snippet(s) (draft — not model output):\n` +
+        `Retrieved ${rows.length} snippet(s) (draft - not model output):\n` +
         rows.slice(0, 3).map((h, i) => `${i + 1}. ${h.title || "Untitled"}: ${String(h.body || "").slice(0, 160)}`).join("\n")
     }
   }

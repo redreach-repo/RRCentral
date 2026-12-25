@@ -105,10 +105,10 @@ export function coerceFieldValue(fieldType: CustomFieldType, raw: unknown): unkn
 }
 
 export function displayFieldValue(def: CustomFieldDefinition, value: unknown): string {
-  if (value == null || value === '') return '—'
+  if (value == null || value === '') return '-'
   if (def.field_type === 'boolean') return value ? 'Yes' : 'No'
   if (def.field_type === 'multiselect' && Array.isArray(value)) {
-    return value.length ? value.join(', ') : '—'
+    return value.length ? value.join(', ') : '-'
   }
   return String(value)
 }

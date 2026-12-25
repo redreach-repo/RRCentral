@@ -449,8 +449,8 @@ export default function FollowupsPage() {
     const phone = p?.phone || entry.mobile_number || entry.office_number || ''
     const contactLabel =
       contacts.length > 1
-        ? `${p?.name || '—'} +${contacts.length - 1}`
-        : p?.name || entry.primary_contact || '—'
+        ? `${p?.name || '-'} +${contacts.length - 1}`
+        : p?.name || entry.primary_contact || '-'
 
     const openUpdate = () => {
       setUpdateTarget(entry)
@@ -532,7 +532,7 @@ export default function FollowupsPage() {
               <div style={{ fontSize: 13, fontWeight: 700, color: accent }}>
                 {entry.follow_up_date
                   ? format(parseISO(entry.follow_up_date.slice(0, 10)), 'dd MMM')
-                  : '—'}
+                  : '-'}
               </div>
               <div className={resp.cardMeta}>
                 {entry.follow_up_date ? daysLabel(entry.follow_up_date, today) : ''}
@@ -574,7 +574,7 @@ export default function FollowupsPage() {
             <div style={{ fontSize: 13, fontWeight: 700, color: accent }}>
               {entry.follow_up_date
                 ? format(parseISO(entry.follow_up_date.slice(0, 10)), 'dd MMM yyyy')
-                : '—'}
+                : '-'}
             </div>
             <div style={{ fontSize: 12, color: colors.muted2 }}>
               {entry.follow_up_date ? daysLabel(entry.follow_up_date, today) : ''}
@@ -752,7 +752,7 @@ export default function FollowupsPage() {
 
       <Modal
         open={!!updateTarget}
-        title={`Update — ${updateTarget?.company_name || ''}`}
+        title={`Update - ${updateTarget?.company_name || ''}`}
         onClose={() => setUpdateTarget(null)}
         width={520}
       >
@@ -792,7 +792,7 @@ export default function FollowupsPage() {
               value={updateNextAction}
               onChange={(e) => setUpdateNextAction(e.target.value)}
             >
-              <option value="">—</option>
+              <option value="">-</option>
               {NEXT_ACTIONS.map((a) => (
                 <option key={a} value={a}>
                   {a}

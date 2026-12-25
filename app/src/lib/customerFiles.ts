@@ -284,7 +284,7 @@ export function buildFolderChecklist(folder: CustomerFolder): FolderChecklistIte
       id: 'no-folder',
       level: 'warn',
       message:
-        'No Google Drive folder linked yet — click Create folder in Google Drive above, or paste a folder link.',
+        'No Google Drive folder linked yet - click Create folder in Google Drive above, or paste a folder link.',
     })
   }
 
@@ -313,7 +313,7 @@ export function buildFolderChecklist(folder: CustomerFolder): FolderChecklistIte
       items.push({
         id: `signed-missing-${ref}`,
         level: 'info',
-        message: `${ref} is ${q.status} — link the signed quote from Google Drive when you have it.`,
+        message: `${ref} is ${q.status} - link the signed quote from Google Drive when you have it.`,
       })
     }
   }

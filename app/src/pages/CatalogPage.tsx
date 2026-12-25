@@ -558,13 +558,13 @@ export default function CatalogPage() {
               <tbody>
                 {filtered.map((p) => (
                   <tr key={p.id}>
-                    <td style={tdStyle}>{p.sku || '—'}</td>
+                    <td style={tdStyle}>{p.sku || '-'}</td>
                     <td style={tdStyle}>{p.name}</td>
                     <td style={tdStyle}>{brand(p.division_code)}</td>
                     <td style={tdStyle}>{formatAED(p.unit_price)}</td>
                     <td style={tdStyle}>{formatAED(Number(p.unit_cost) || 0)}</td>
                     <td style={tdStyle}>{p.moq}</td>
-                    <td style={tdStyle}>{p.fabric || '—'}</td>
+                    <td style={tdStyle}>{p.fabric || '-'}</td>
                     <td style={tdStyle}>
                       <button
                         type="button"
@@ -634,7 +634,7 @@ export default function CatalogPage() {
             <label style={labelStyle}>Fabric</label>
             <select style={selectStyle} value={form.fabric} onChange={(e) => setForm((f) => ({ ...f, fabric: e.target.value }))}>
               {FABRIC_OPTIONS.map((f) => (
-                <option key={f || 'none'} value={f}>{f || '—'}</option>
+                <option key={f || 'none'} value={f}>{f || '-'}</option>
               ))}
             </select>
           </div>

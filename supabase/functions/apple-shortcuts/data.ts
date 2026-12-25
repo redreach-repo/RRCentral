@@ -237,13 +237,13 @@ export async function briefing(ctx: ShortcutsContext): Promise<Row> {
       .map((q) => ({
         kind: "quote_valid_until",
         id: q.id,
-        label: `${q.reference_number || "Quote"} — ${q.client}`,
+        label: `${q.reference_number || "Quote"} - ${q.client}`,
         date: q.valid_until,
       })),
     ...overdue.slice(0, 10).map((inv) => ({
       kind: "invoice_overdue",
       id: inv.id,
-      label: `${inv.reference_number || "Invoice"} — ${inv.client}`,
+      label: `${inv.reference_number || "Invoice"} - ${inv.client}`,
       date: inv.due_date,
       days_overdue: inv.days_overdue,
     })),

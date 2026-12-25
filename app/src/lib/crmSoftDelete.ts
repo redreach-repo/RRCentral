@@ -13,7 +13,7 @@ export async function softDeleteCrmEntry(id: string): Promise<void> {
     .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq('id', id)
   if (error) {
-    if (isMissingRelationError(error)) throw new Error('CRM soft-delete column missing — apply migrations')
+    if (isMissingRelationError(error)) throw new Error('CRM soft-delete column missing - apply migrations')
     throw error
   }
 }

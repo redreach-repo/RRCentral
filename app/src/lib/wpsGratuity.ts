@@ -136,7 +136,7 @@ export function buildWpsSifDraft(
     csv(employer.bankLabel || 'DRAFT'),
   ].join(',')
   const banner = [
-    '# HighMast WPS SIF DRAFT — not bank-certified — not legal advice',
+    '# HighMast WPS SIF DRAFT - not bank-certified - not legal advice',
     `# Generated ${createdAtIso}`,
     '# Have counsel and your bank validate before live upload',
   ].join('\n')

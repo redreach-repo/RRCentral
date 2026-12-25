@@ -182,7 +182,7 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
       } else {
         showToast(
           summary.matched
-            ? 'Nothing new to file — matches already archived'
+            ? 'Nothing new to file - matches already archived'
             : 'No inbox/sent emails matched CRM contact emails',
           'success',
         )
@@ -261,7 +261,7 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
         const matchedEmail = String(row.matched_email || '').trim()
         next.push({
           messageId: `import-${idx}`,
-          subject: subject || '—',
+          subject: subject || '-',
           fromAddress: from,
           toAddress: to || undefined,
           sender: String(row.sender || '').trim() || from,
@@ -450,7 +450,7 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
 
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 12px', lineHeight: 1.45 }}>
-          Showing {boardRows.length} mail row{boardRows.length === 1 ? '' : 's'} from CSV (session only —
+          Showing {boardRows.length} mail row{boardRows.length === 1 ? '' : 's'} from CSV (session only -
           Refresh clears).
         </p>
       ) : null}
@@ -544,7 +544,7 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
             ? 'No recent emails match CRM contact addresses yet. Add the contact email on the company card.'
             : mailbox === 'sent'
               ? 'No sent messages yet. After you email a quote/invoice via Zoho, open Sent and hit Refresh.'
-              : 'Inbox is empty here. Quotes you send appear under Sent — not Inbox.'}
+              : 'Inbox is empty here. Quotes you send appear under Sent - not Inbox.'}
         </p>
       ) : compact ? (
         <div className={resp.listStack} style={{ marginTop: 4 }}>
@@ -567,16 +567,16 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
               {visible.map((m) => (
                 <tr key={m.messageId} style={m.status === 'unread' ? { fontWeight: 650 } : undefined}>
                   <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: colors.muted2 }}>
-                    {m.receivedTime ? format(new Date(m.receivedTime), 'dd MMM HH:mm') : '—'}
+                    {m.receivedTime ? format(new Date(m.receivedTime), 'dd MMM HH:mm') : '-'}
                   </td>
                   <td style={tdStyle}>
                     {mailbox === 'sent' ? (
                       <>
-                        <div>{m.toAddress || '—'}</div>
+                        <div>{m.toAddress || '-'}</div>
                       </>
                     ) : (
                       <>
-                        <div>{m.sender || m.fromAddress || '—'}</div>
+                        <div>{m.sender || m.fromAddress || '-'}</div>
                         {m.sender && m.fromAddress ? (
                           <div style={{ fontSize: 11, color: colors.muted2 }}>{m.fromAddress}</div>
                         ) : null}
@@ -610,7 +610,7 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
                         {m.crm.companyName}
                       </Link>
                     ) : (
-                      <span style={{ color: colors.muted2 }}>—</span>
+                      <span style={{ color: colors.muted2 }}>-</span>
                     )}
                   </td>
                 </tr>
@@ -632,7 +632,7 @@ function InboxCard({ message: m, mailbox }: { message: InboxRow; mailbox: Mailbo
             {m.subject}
           </div>
           <div className={resp.cardMeta}>
-            {mailbox === 'sent' ? m.toAddress || '—' : m.sender || m.fromAddress}
+            {mailbox === 'sent' ? m.toAddress || '-' : m.sender || m.fromAddress}
             {m.receivedTime ? ` · ${format(new Date(m.receivedTime), 'dd MMM HH:mm')}` : ''}
           </div>
           {m.crm ? (

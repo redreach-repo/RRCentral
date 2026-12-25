@@ -687,7 +687,7 @@ export default function HrPeoplePage() {
               onChange={(e) => setReportsToId(e.target.value)}
               aria-label="Reports to"
             >
-              <option value="">—</option>
+              <option value="">-</option>
               {directory
                 .filter((r) => r.id !== editing?.id)
                 .map((r) => (

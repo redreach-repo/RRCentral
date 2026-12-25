@@ -200,7 +200,7 @@ export const WANDERS_SETTINGS_DEFAULTS: Record<string, string> = {
   wandersRegistrationNumber: 'TBC',
   wandersRegisteredAddress: 'TBC',
   wandersTaxRegistration: 'TBC',
-  wandersTaxRules: 'TBC — do not assume UAE VAT 5%',
+  wandersTaxRules: 'TBC - do not assume UAE VAT 5%',
   wandersGoverningLaw: 'TBC',
   wandersDisputeJurisdiction: 'TBC',
   wandersComplaintsContact: 'TBC',

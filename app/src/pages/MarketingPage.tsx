@@ -223,7 +223,7 @@ export default function MarketingPage() {
                 </div>
                 {(r.starts_on || r.ends_on) && (
                   <div style={{ color: colors.muted2, fontSize: 12, marginTop: 4 }}>
-                    {r.starts_on || '—'} → {r.ends_on || '—'}
+                    {r.starts_on || '-'} → {r.ends_on || '-'}
                   </div>
                 )}
               </div>

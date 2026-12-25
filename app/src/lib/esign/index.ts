@@ -76,7 +76,7 @@ export async function createQtspSigningSession(
   const provider = getQtspProvider(settings)
   if (!provider.isConfigured(settings)) {
     throw new Error(
-      'No TDRA-licensed QTSP is connected. Canvas assent remains Phase A only — ask Alfred before a paid trust-service vendor.',
+      'No TDRA-licensed QTSP is connected. Canvas assent remains Phase A only - ask Alfred before a paid trust-service vendor.',
     )
   }
   return provider.createSigningSession(settings, req)

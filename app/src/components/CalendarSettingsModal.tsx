@@ -244,8 +244,8 @@ export default function CalendarSettingsModal({ open, onClose, onSaved }: Props)
         <div style={fieldStyle}>
           <label style={labelStyle}>Calendar sync</label>
           <select style={inputStyle} value={enabled} onChange={(e) => setEnabled(e.target.value)}>
-            <option value="yes">yes — show meetings &amp; sync follow-ups</option>
-            <option value="no">no — CRM follow-ups only</option>
+            <option value="yes">yes - show meetings &amp; sync follow-ups</option>
+            <option value="no">no - CRM follow-ups only</option>
           </select>
         </div>
         <div style={fieldStyle}>

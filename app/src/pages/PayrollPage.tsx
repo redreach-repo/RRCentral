@@ -232,7 +232,7 @@ export default function PayrollPage() {
       /* ignore */
     }
     if (!check.ready) {
-      showToast(`SIF draft has ${check.issues.length} issue(s) — file still downloads as DRAFT`, 'info')
+      showToast(`SIF draft has ${check.issues.length} issue(s) - file still downloads as DRAFT`, 'info')
     }
     const body = buildWpsSifDraft(employer, bounds, wpsLines)
     const blob = new Blob([body], { type: 'text/plain;charset=utf-8' })
@@ -268,7 +268,7 @@ export default function PayrollPage() {
           <h1 className={docsStyles.title}>Payroll runs</h1>
           <p className={docsStyles.subtitle}>
             Generate lines from HR, export WPS CSV / SIF drafts, and route large runs through Approvals. SIF is a draft
-            scaffold — not bank-certified and not legal advice.
+            scaffold - not bank-certified and not legal advice.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -414,7 +414,7 @@ export default function PayrollPage() {
           {linesLoading ? (
             <p style={{ color: colors.muted, margin: 0 }}>Loading lines…</p>
           ) : lines.length === 0 ? (
-            <p style={{ color: colors.muted, margin: 0 }}>No lines yet — generate from active people.</p>
+            <p style={{ color: colors.muted, margin: 0 }}>No lines yet - generate from active people.</p>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
@@ -441,7 +441,7 @@ export default function PayrollPage() {
                       <td style={{ padding: '6px 8px' }}>{toDecimalString(moneyOrZero(l.deductions_aed, 'AED'))}</td>
                       <td style={{ padding: '6px 8px' }}>{toDecimalString(moneyOrZero(l.net_aed, 'AED'))}</td>
                       <td style={{ padding: '6px 8px' }}>{toDecimalString(moneyOrZero(l.gratuity_accrual_aed, 'AED'))}</td>
-                      <td style={{ padding: '6px 8px' }}>{l.wps_ready ? 'ready' : '—'}</td>
+                      <td style={{ padding: '6px 8px' }}>{l.wps_ready ? 'ready' : '-'}</td>
                     </tr>
                   ))}
                 </tbody>

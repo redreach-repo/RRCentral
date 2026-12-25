@@ -487,7 +487,7 @@ export default function WandersPage() {
             <EmptyState
               icon={<Plane size={22} />}
               title="No Wanders deals yet"
-              subtitle="Create an enquiry — Threads CRM stays unchanged."
+              subtitle="Create an enquiry - Threads CRM stays unchanged."
             />
           ) : (
             <div style={{ maxHeight: '70vh', overflow: 'auto' }}>
@@ -510,7 +510,7 @@ export default function WandersPage() {
                 >
                   <div style={{ fontWeight: 700, fontSize: 13 }}>{d.client_name || 'Untitled'}</div>
                   <div style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
-                    {d.destination_regions || '—'} · {d.sales_stage}
+                    {d.destination_regions || '-'} · {d.sales_stage}
                   </div>
                   <div style={{ marginTop: 6 }}>
                     <StatusPill status={d.booking_status} />
@@ -535,8 +535,8 @@ export default function WandersPage() {
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 18 }}>{form.client_name || 'New enquiry'}</div>
                     <div style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>
-                      Sales: {form.sales_owner || '—'} · Ops: {form.operations_owner || '—'} · Package{' '}
-                      {form.package_code || '—'}
+                      Sales: {form.sales_owner || '-'} · Ops: {form.operations_owner || '-'} · Package{' '}
+                      {form.package_code || '-'}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -857,7 +857,7 @@ export default function WandersPage() {
                         value={form.lost_reason}
                         onChange={(e) => setForm({ ...form, lost_reason: e.target.value })}
                       >
-                        <option value="">—</option>
+                        <option value="">-</option>
                         {WANDERS_LOST_REASONS.map((t) => (
                           <option key={t} value={t}>
                             {t}
@@ -874,7 +874,7 @@ export default function WandersPage() {
                     />
                   </Field>
                   <p style={{ fontSize: 12, color: colors.muted2, marginBottom: 0 }}>
-                    Visa service name: <em>Visa documentation/application assistance</em> — never “visa
+                    Visa service name: <em>Visa documentation/application assistance</em> - never “visa
                     provided/guaranteed”. Flights are excluded unless separately arranged and paid.
                   </p>
                 </div>
@@ -896,7 +896,7 @@ export default function WandersPage() {
                       <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Passengers</h2>
                       <div style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
                         <Shield size={12} style={{ verticalAlign: -1 }} /> Passport / medical fields are
-                        private — not for marketing or public views.
+                        private - not for marketing or public views.
                       </div>
                     </div>
                     <button type="button" style={buttonPrimaryStyle} onClick={openNewPassenger}>
@@ -923,11 +923,11 @@ export default function WandersPage() {
                         <tbody>
                           {passengers.map((p) => (
                             <tr key={p.id}>
-                              <td style={tdStyle}>{p.full_passport_name || '—'}</td>
+                              <td style={tdStyle}>{p.full_passport_name || '-'}</td>
                               <td style={tdStyle}>{p.passenger_class}</td>
                               <td style={tdStyle}>{p.is_lead ? 'Yes' : ''}</td>
                               <td style={tdStyle}>{maskPassport(p.passport_number)}</td>
-                              <td style={tdStyle}>{p.passport_expiry_date || '—'}</td>
+                              <td style={tdStyle}>{p.passport_expiry_date || '-'}</td>
                               <td style={tdStyle}>
                                 <button
                                   type="button"
@@ -1100,7 +1100,7 @@ export default function WandersPage() {
                   <h2 style={sectionTitleStyle}>Quotation terms</h2>
                   <p style={{ fontSize: 12, color: colors.muted }}>
                     Fill Settings → Wanders legal / tax / currency before publishing customer documents.
-                    Incomplete legal placeholders (still TBC) must stay internal — do not put them on live
+                    Incomplete legal placeholders (still TBC) must stay internal - do not put them on live
                     quotes.
                   </p>
                   {(String(settings.wandersTaxRules || '').toUpperCase().includes('TBC') ||
@@ -1136,11 +1136,11 @@ export default function WandersPage() {
                       <input
                         style={inputStyle}
                         readOnly
-                        value={form.terms_accepted_at ? format(new Date(form.terms_accepted_at), 'dd MMM yyyy HH:mm') : '—'}
+                        value={form.terms_accepted_at ? format(new Date(form.terms_accepted_at), 'dd MMM yyyy HH:mm') : '-'}
                       />
                     </Field>
                     <Field label="Accepted by">
-                      <input style={inputStyle} readOnly value={form.terms_accepted_by || '—'} />
+                      <input style={inputStyle} readOnly value={form.terms_accepted_by || '-'} />
                     </Field>
                   </div>
                   <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
@@ -1219,7 +1219,7 @@ export default function WandersPage() {
                 <div style={cardStyle}>
                   <h2 style={sectionTitleStyle}>Internal package catalogue</h2>
                   <p style={{ fontSize: 12, color: colors.muted }}>
-                    Inspiration/enquiry products only — internal costs, supplier details and fixed prices
+                    Inspiration/enquiry products only - internal costs, supplier details and fixed prices
                     are not published automatically.
                   </p>
                   <div style={tableWrapStyle}>
@@ -1239,7 +1239,7 @@ export default function WandersPage() {
                             <td style={tdStyle}>{p.code}</td>
                             <td style={tdStyle}>{p.name}</td>
                             <td style={tdStyle}>{p.destination}</td>
-                            <td style={tdStyle}>{p.nights || '—'}</td>
+                            <td style={tdStyle}>{p.nights || '-'}</td>
                             <td style={tdStyle}>
                               <button type="button" style={buttonSecondaryStyle} onClick={() => applyPackage(p)}>
                                 Use on deal
@@ -1393,7 +1393,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function maskPassport(n: string): string {
   const s = (n || '').trim()
-  if (!s) return '—'
+  if (!s) return '-'
   if (s.length <= 4) return '••••'
   return `${'•'.repeat(Math.max(0, s.length - 4))}${s.slice(-4)}`
 }

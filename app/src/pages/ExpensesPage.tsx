@@ -429,7 +429,7 @@ export default function ExpensesPage() {
           f.notes.trim(),
           parsed.trn ? `Supplier TRN ${parsed.trn}` : '',
           parsed.rawTextSample && !parsed.amountInclusive
-            ? 'PDF text extracted — check totals manually.'
+            ? 'PDF text extracted - check totals manually.'
             : '',
         ]
           .filter(Boolean)
@@ -462,7 +462,7 @@ export default function ExpensesPage() {
         const parsed = await parseSupplierInvoicePdf(pdf, vatRate)
         applyParsedInvoice(parsed)
         if (!driveLinkTitle.trim()) setDriveLinkTitle(pdf.name.replace(/\.pdf$/i, '') || 'Supplier invoice')
-        showToast('Supplier invoice PDF read — review the form, then paste the Google Drive link', 'success')
+        showToast('Supplier invoice PDF read - review the form, then paste the Google Drive link', 'success')
       } catch (e) {
         setParseHint('Could not read text from this PDF. Fill the form manually.')
         showToast(errorMessage(e, 'PDF parse failed'), 'error')
@@ -692,7 +692,7 @@ export default function ExpensesPage() {
       showToast(
         linkedQuote
           ? `Saved on quotation ${linkedQuote.reference_number || linkedQuote.quote_id} and in expenses${approvalNote}`
-          : `Expense saved — it will show in finance reports${approvalNote}`,
+          : `Expense saved - it will show in finance reports${approvalNote}`,
         'success',
       )
       setOpen(false)
@@ -904,7 +904,7 @@ export default function ExpensesPage() {
                   return (
                     <tr key={e.id}>
                       <td>
-                        {e.date ? format(parseISO(e.date.slice(0, 10)), 'dd MMM yyyy') : '—'}
+                        {e.date ? format(parseISO(e.date.slice(0, 10)), 'dd MMM yyyy') : '-'}
                       </td>
                       <td className={docsStyles.clientCell}>
                         <div className={docsStyles.ref}>{e.vendor}</div>
@@ -923,12 +923,12 @@ export default function ExpensesPage() {
                           <div className={docsStyles.meta}>{expenseReportDescription(e)}</div>
                         ) : null}
                       </td>
-                      <td>{e.category || '—'}</td>
+                      <td>{e.category || '-'}</td>
                       <td>{e.status || 'Recorded'}</td>
                       <td className={docsStyles.amount}>{formatAED(parts.exclusive)}</td>
                       <td className={docsStyles.amount}>{formatAED(parts.vat)}</td>
                       <td className={docsStyles.amount}>{formatAED(parts.inclusive)}</td>
-                      <td>{e.quote_ref || e.references_text || '—'}</td>
+                      <td>{e.quote_ref || e.references_text || '-'}</td>
                       <td className={docsStyles.actionsCell}>
                         <ExpenseRowActions
                           expense={e}
@@ -980,7 +980,7 @@ export default function ExpensesPage() {
             onChange={(e) => void onPickFiles(e.target.files)}
           />
           <p style={{ margin: '6px 0 0', fontSize: 12, color: colors.muted, lineHeight: 1.45 }}>
-            PDF text is copied into the form when possible. The file is not stored in the database — upload
+            PDF text is copied into the form when possible. The file is not stored in the database - upload
             it to Google Drive and paste the share link below.
           </p>
           {parsing ? (
@@ -1031,7 +1031,7 @@ export default function ExpensesPage() {
                 style={inputStyle}
                 value={form.supplier_invoice_no}
                 onChange={(e) => setForm((f) => ({ ...f, supplier_invoice_no: e.target.value }))}
-                placeholder="e.g. INV-8821 — not a vendor ID"
+                placeholder="e.g. INV-8821 - not a vendor ID"
               />
               <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
                 The number printed on the supplier’s tax invoice. You do not need a CRM vendor number.
@@ -1081,7 +1081,7 @@ export default function ExpensesPage() {
                 }}
                 onFocus={() => setVendorSuggest(true)}
                 onBlur={() => window.setTimeout(() => setVendorSuggest(false), 150)}
-                placeholder="Company name — pick a registered vendor or type a new one"
+                placeholder="Company name - pick a registered vendor or type a new one"
               />
               <datalist id="expense-vendor-suggestions">
                 {vendors.map((v) => (
@@ -1296,7 +1296,7 @@ export default function ExpensesPage() {
               value={form.quote_ref}
               onChange={(e) => setForm((f) => ({ ...f, quote_ref: e.target.value }))}
             >
-              <option value="">— None —</option>
+              <option value="">- None -</option>
               {quotes.map((q) => (
                 <option key={q.id} value={q.reference_number || q.quote_id}>
                   {(q.reference_number || q.quote_id) + ` · ${q.client} · ${formatAED(Number(q.amount) || 0)}`}

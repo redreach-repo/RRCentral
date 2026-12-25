@@ -53,7 +53,7 @@ describe('auditLog', () => {
       ),
     ).toEqual([
       { field: 'status', before: 'Draft', after: 'Sent' },
-      { field: 'notes', before: '—', after: 'Emailed' },
+      { field: 'notes', before: '-', after: 'Emailed' },
     ])
   })
 })

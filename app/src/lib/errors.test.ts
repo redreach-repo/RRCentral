@@ -17,7 +17,7 @@ describe('errorMessage', () => {
 
   it('joins message, details and hint', () => {
     expect(errorMessage({ message: 'Bad input', details: 'qty is null', hint: 'Fill qty' })).toBe(
-      'Bad input — qty is null — Fill qty',
+      'Bad input - qty is null - Fill qty',
     )
   })
 

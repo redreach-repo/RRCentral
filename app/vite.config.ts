@@ -1,9 +1,11 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { stripeCheckoutPlugin } from './vite-plugin-stripe-checkout.ts'
 import { SHOP_PAGES, type StaticPage } from './src/shop/staticPages.ts'
+import { buildSitemap, pageUrl } from './src/shop/sitemap.ts'
 
 const ORIGIN = 'https://highmast.redreach.ae'
 
@@ -14,7 +16,7 @@ const escapeHtml = (value: string) =>
 function shopHtml(shell: string, page: StaticPage): string {
   const title = escapeHtml(page.title)
   const description = escapeHtml(page.description)
-  const url = `${ORIGIN}/${page.path}`
+  const url = pageUrl(page.path, ORIGIN)
   const image = `${ORIGIN}/site/share-1200x630.jpg`
   const tags = [
     page.index ? '' : '<meta name="robots" content="noindex" />',
@@ -115,6 +117,9 @@ function spaFallback404(): Plugin {
         mkdirSync(destDir, { recursive: true })
         writeFileSync(join(destDir, 'index.html'), shopHtml(shell, staging ? { ...page, index: false } : page))
       }
+      // sitemap.xml from the same list: indexable pages only, addresses that answer 200
+      // (trailing slash). The staging copy lists nothing.
+      writeFileSync(join(outDir, 'sitemap.xml'), buildSitemap(staging ? [] : SHOP_PAGES, ORIGIN))
     },
   }
 }
@@ -142,15 +147,29 @@ export const CONTENT_SECURITY_POLICY = [
   'upgrade-insecure-requests',
 ].join('; ')
 
+/**
+ * The CSP with a sha256 hash for each inline <script> in index.html (the
+ * pre-paint colour mode script), so the browser runs it instead of blocking it.
+ * Nothing else inline is allowed.
+ */
+export function cspWithInlineHashes(html: string, csp = CONTENT_SECURITY_POLICY): string {
+  const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .map((m) => m[1])
+    .filter((body) => body.trim())
+    .map((body) => `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`)
+  if (!hashes.length) return csp
+  return csp.replace("script-src 'self'", `script-src 'self' ${hashes.join(' ')}`)
+}
+
 function securityMetaTags(): Plugin {
   return {
     name: 'security-meta-tags',
     apply: 'build',
-    transformIndexHtml() {
+    transformIndexHtml(html) {
       return [
         {
           tag: 'meta',
-          attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY },
+          attrs: { 'http-equiv': 'Content-Security-Policy', content: cspWithInlineHashes(html) },
           injectTo: 'head-prepend',
         },
         {

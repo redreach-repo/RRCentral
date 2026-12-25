@@ -492,7 +492,7 @@ function AgingTableRow({ row: r, onChase }: { row: AgingRow; onChase: () => void
         {r.reference}
         {r.division ? <div style={{ fontSize: 12, color: colors.muted2 }}>{divisionLabel(r.division)}</div> : null}
       </td>
-      <td style={tdStyle}>{r.due_date || '—'}</td>
+      <td style={tdStyle}>{r.due_date || '-'}</td>
       <td style={{ ...tdStyle, textAlign: 'right', color: r.days_overdue > 30 ? colors.danger : late ? colors.warn : colors.text }}>
         {late ? r.days_overdue : 'Not due'}
       </td>

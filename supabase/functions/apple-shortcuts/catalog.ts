@@ -155,7 +155,7 @@ export async function listProducts(ctx: Ctx, url: URL): Promise<Row> {
     return {
       count: Math.min(items.length, limit),
       items: items.slice(0, limit),
-      note: "List prices from the products catalogue. HighMast does not enforce a separate 'authorised price' lock server-side — quote/invoice lines may differ; confirm prices with Alfred before finalize.",
+      note: "List prices from the products catalogue. HighMast does not enforce a separate 'authorised price' lock server-side - quote/invoice lines may differ; confirm prices with Alfred before finalize.",
     }
   }
   let items = (res.data as Row[]) || []
@@ -203,7 +203,7 @@ export async function customerBilling(ctx: Ctx, url: URL): Promise<Row> {
         found: false,
         query: q,
         matches: rows.map((a) => ({ id: a.id, name: a.name, type: a.type, reference: a.reference })),
-        message: "Several matches — pass id= for billing details.",
+        message: "Several matches - pass id= for billing details.",
       }
     }
     account = rows[0]
@@ -262,7 +262,7 @@ export async function customerBilling(ctx: Ctx, url: URL): Promise<Row> {
       delivery_terms: latestTerms ? latestTerms.delivery_terms : null,
       source: client
         ? "clients row matched by company name (HighMast print lookup)"
-        : "account only — no clients TRN/address row matched",
+        : "account only - no clients TRN/address row matched",
     },
     recent_quotations: (quotes.data as Row[]) || [],
     recent_invoices: (invoices.data as Row[]) || [],

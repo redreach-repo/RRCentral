@@ -146,8 +146,8 @@ export function buildDocPdfBytes(opts: DocPdfInput): Uint8Array {
   y += 8
 
   line('Client', opts.company)
-  line('Date', opts.date || '—')
-  line('Status', opts.status || '—')
+  line('Date', opts.date || '-')
+  line('Status', opts.status || '-')
   if (opts.paymentStatus) line('Payment', opts.paymentStatus)
   if (opts.contactName) line('Contact', opts.contactName)
   if (opts.contactEmail) line('Email', opts.contactEmail)
@@ -183,11 +183,11 @@ export function buildDocPdfBytes(opts: DocPdfInput): Uint8Array {
 
   if (!opts.lines.length) {
     room(6)
-    pdf.text(`No line items — document total ${money(opts.total, opts.currency)}`, M, y)
+    pdf.text(`No line items - document total ${money(opts.total, opts.currency)}`, M, y)
     y += 6
   } else {
     for (const row of opts.lines) {
-      const descLines = pdf.splitTextToSize(row.description || '—', cols[1].w) as string[]
+      const descLines = pdf.splitTextToSize(row.description || '-', cols[1].w) as string[]
       const rowH = Math.max(5, descLines.length * 4)
       room(rowH + 2)
       pdf.text(String(row.line_no || ''), cols[0].x, y)
@@ -317,7 +317,7 @@ async function fileOne(opts: {
       ref,
       company,
       status: 'skipped',
-      detail: 'No matching CRM company — add or rename in CRM first',
+      detail: 'No matching CRM company - add or rename in CRM first',
     }
   }
 

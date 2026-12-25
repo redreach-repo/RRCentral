@@ -61,7 +61,7 @@ export function defaultStubWidgets(): DashboardWidget[] {
       id: cryptoRandomId(),
       type: 'static_note',
       title: 'Note',
-      body: 'Widget builder later — these slots are stubs.',
+      body: 'Widget builder later - these slots are stubs.',
     },
   ]
 }

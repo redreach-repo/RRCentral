@@ -19,7 +19,7 @@ function bySku(sku: string): SeedTemplateItem {
   const p = ALL_SEED_PRODUCTS.find((x) => x.sku === sku)
   return {
     sku,
-    description: p ? `${p.sku} — ${p.name}${p.fabric ? ` (${p.fabric})` : ''}` : sku,
+    description: p ? `${p.sku} - ${p.name}${p.fabric ? ` (${p.fabric})` : ''}` : sku,
     qty: p?.moq || 50,
     unit_price: p?.unit_price || 0,
     remarks: p?.fabric ? `Fabric ${p.fabric}` : '',
@@ -29,19 +29,19 @@ function bySku(sku: string): SeedTemplateItem {
 /** Ready-to-use quote templates built from catalogue SKUs. */
 export const SEED_QUOTE_TEMPLATES: SeedTemplate[] = [
   {
-    name: 'Corporate set — Gabardine (GB)',
+    name: 'Corporate set - Gabardine (GB)',
     division_code: '01',
     description: 'Oxford + Chinese collar + blazer ladder in Gabardine',
     items: [bySku('COR-003-OX-GB'), bySku('COR-003-CC-GB'), bySku('COR-004-GB')],
   },
   {
-    name: 'Corporate set — Poly Viscose (PV)',
+    name: 'Corporate set - Poly Viscose (PV)',
     division_code: '01',
     description: 'Oxford + Chinese collar + blazer ladder in Poly Viscose',
     items: [bySku('COR-003-OX-PV'), bySku('COR-003-CC-PV'), bySku('COR-004-PV')],
   },
   {
-    name: 'Corporate set — Twill (TW)',
+    name: 'Corporate set - Twill (TW)',
     division_code: '01',
     description: 'Oxford + Chinese collar + blazer ladder in Twill',
     items: [bySku('COR-003-OX-TW'), bySku('COR-003-CC-TW'), bySku('COR-004-TW')],

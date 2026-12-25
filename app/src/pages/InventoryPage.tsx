@@ -460,7 +460,7 @@ export default function InventoryPage() {
                   const low = avail <= Number(p.reorder_level || 0)
                   return (
                     <tr key={p.id} style={archived ? { opacity: 0.65 } : undefined}>
-                      <td style={{ ...tdStyle, fontWeight: 600 }}>{p.sku || '—'}</td>
+                      <td style={{ ...tdStyle, fontWeight: 600 }}>{p.sku || '-'}</td>
                       <td style={tdStyle}>
                         {p.name}
                         {archived ? (
@@ -519,7 +519,7 @@ export default function InventoryPage() {
 
       <Modal
         open={!!adjustTarget}
-        title={`Adjust stock — ${adjustTarget?.sku || ''}`}
+        title={`Adjust stock - ${adjustTarget?.sku || ''}`}
         onClose={() => setAdjustTarget(null)}
         width={420}
       >

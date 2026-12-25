@@ -279,7 +279,7 @@ export default function ClientHealthPage() {
 
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 12px', lineHeight: 1.45 }}>
-          Showing {boardRows?.length ?? 0} client{boardRows?.length === 1 ? '' : 's'} from CSV (session only — Clear CSV
+          Showing {boardRows?.length ?? 0} client{boardRows?.length === 1 ? '' : 's'} from CSV (session only - Clear CSV
           filter resets).
         </p>
       ) : null}
@@ -364,7 +364,7 @@ export default function ClientHealthPage() {
                     const part = health.parts.find((x) => x.key === p.key)
                     return (
                       <td key={p.key} style={tdStyle} title={part?.note}>
-                        {part ? part.points : '—'}
+                        {part ? part.points : '-'}
                         {part ? (
                           <div style={{ color: colors.muted, fontSize: 11, maxWidth: 180 }}>{part.note}</div>
                         ) : null}

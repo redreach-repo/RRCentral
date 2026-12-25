@@ -56,7 +56,7 @@ function formatWhen(row: ScheduleRow): string {
     const start = parseISO(row.whenLabel.slice(0, 19))
     return `${format(start, 'EEE d MMM')} · ${format(start, 'HH:mm')}`
   } catch {
-    return row.whenLabel || '—'
+    return row.whenLabel || '-'
   }
 }
 
@@ -212,10 +212,10 @@ export default function ZohoCalendarPanel({ crmEntries }: Props) {
           id: `import-${idx}`,
           kind,
           sortKey: when || `import-${idx}`,
-          whenLabel: when || '—',
-          title: title || '—',
+          whenLabel: when || '-',
+          title: title || '-',
           detail: String(row.detail || '').trim(),
-          owner: String(row.owner || '').trim() || '—',
+          owner: String(row.owner || '').trim() || '-',
           crmId: '',
           crmName: crm,
           quoteRef: String(row.quote_ref || '').trim(),
@@ -441,13 +441,13 @@ export default function ZohoCalendarPanel({ crmEntries }: Props) {
       <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.45 }}>
         CRM follow-ups and Zoho Calendar meetings in one place
         {!enabled
-          ? ' — turn on Calendar sync in Settings to pull Zoho meetings and schedule team invites.'
+          ? ' - turn on Calendar sync in Settings to pull Zoho meetings and schedule team invites.'
           : '.'}
       </p>
 
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 12px', lineHeight: 1.45 }}>
-          Showing {boardRows.length} schedule row{boardRows.length === 1 ? '' : 's'} from CSV (session only —
+          Showing {boardRows.length} schedule row{boardRows.length === 1 ? '' : 's'} from CSV (session only -
           Refresh clears).
         </p>
       ) : null}
@@ -533,13 +533,13 @@ export default function ZohoCalendarPanel({ crmEntries }: Props) {
                         {row.crmName}
                       </Link>
                     ) : (
-                      <span style={{ color: colors.muted2 }}>—</span>
+                      <span style={{ color: colors.muted2 }}>-</span>
                     )}
                     {contact ? <div className={resp.cardMeta}>{contact}</div> : null}
                   </div>
                   <div className={resp.cardField}>
                     <label>Owner</label>
-                    <div style={{ fontSize: 13 }}>{row.owner || '—'}</div>
+                    <div style={{ fontSize: 13 }}>{row.owner || '-'}</div>
                   </div>
                   {row.quoteRef ? (
                     <div className={resp.cardField}>
@@ -630,7 +630,7 @@ export default function ZohoCalendarPanel({ crmEntries }: Props) {
                           ) : null}
                         </>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </td>
                     <td style={tdStyle}>{row.owner}</td>
