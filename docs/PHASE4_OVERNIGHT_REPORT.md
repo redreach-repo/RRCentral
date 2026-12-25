@@ -14,6 +14,43 @@ One commit per sub-phase. Nothing merged, nothing deployed, no SQL run on live.
 | 4E Integrations Hub, presets, demo, onboarding | Done | see git log |
 | 4F Global tax and e-invoicing engine | Done | see git log |
 
+## Morning summary
+
+All six parts (4A to 4F) are built, tested and committed, one commit each, on `feat/highmast-phase-4-complete`.
+One draft PR against main. Nothing merged, nothing deployed, no SQL run on live.
+
+Final checks (from `app/`): typecheck, lint, 2233 unit tests in 400 files, build, bundle key scan, em-dash check,
+secret scan of the diff: all green. Local Postgres: every migration applied twice (idempotent) and the full SQL
+module suite passes, including the new Phase 4 tests (4B, 4C 17 checks, 4D 23, 4E 10, 4F 29). Deno: `deno check` on
+every new function, 8 Phase 4 function tests pass. Screenshots at 390, 768 and 1440 px (no phone overflow) are in
+the project files under `rr-central/highmast/phase-4/`.
+
+Migrations to run, in order (staging first):
+1. `20261366090000_ai_byok_vault.sql` (4B)
+2. `20261367090000_whatsapp_cloud.sql` (4C)
+3. `20261368090000_telegram_bot.sql` (4D)
+4. `20261369090000_tax_einvoicing.sql` (4F)
+5. `20261369090100_country_tax_profiles_seed.sql` (4F, the 196 countries)
+Optional, demo projects only: `supabase/seed/demo/gcc_group_seed.sql` (needs `set app.demo_seed = 'yes';`).
+
+Edge Functions to deploy (Actions, Deploy Edge Functions): `ai-provider-manage`, `ai-copilot`, `integration-manage`,
+`whatsapp-webhook`, `whatsapp-cloud-send`, `morning-briefing`, `telegram-webhook`, and `highmast-mcp` (new read
+tool `get_morning_briefing`).
+
+Secrets: new `HM_SECRET_BOX_KEY` (32 random bytes, base64) for sealing tenant keys; `MCP_JWT_SECRET` already exists
+and is reused by Telegram. Optional: `HIGHMAST_APP_URL`, `META_GRAPH_VERSION`.
+
+Set-up in the app after deploy: Settings > AI (own key), Settings > WhatsApp (Meta number and webhook), Settings >
+Telegram (BotFather token, then Test and register webhook), Settings > Tax and e-invoicing (home country, ASP in
+sandbox and dry run).
+
+Not finished or left as follow-ups:
+- Live per-line US sales tax quotes from Stripe Tax, Avalara or TaxJar (connection test only today; the engine uses
+  the state rate Finance sets).
+- E-invoice XML is not digitally signed in the app; ZATCA stamping, NIC IRN and BIR accreditation are the provider's.
+- Payment gateway keys per tenant (the Integrations card links to System check).
+- Screenshots were taken in local mode, so admin-only cards and live data are not shown.
+
 ## Verification checklist
 
 Run after every part, from `app/`: `npm ci && npm run typecheck && npm run lint && npm test && npm run build && npm run scan:bundle -- dist && npm run check:em-dashes`,
