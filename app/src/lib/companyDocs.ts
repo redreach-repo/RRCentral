@@ -1,24 +1,10 @@
 import { db } from './db'
 import { isMissingRelationError } from './errors'
 import type { CompanyDocument, CompanyDocumentCategory } from './types'
+import { companyDocCategoryLabel } from './companyDocCategories'
 import { DRIVE_STORAGE_PROVIDER } from './googleDrive'
 
-export const COMPANY_DOC_CATEGORIES: {
-  id: CompanyDocumentCategory
-  label: string
-  hint: string
-}[] = [
-  { id: 'trade_license', label: 'Trade license', hint: 'Commercial / trade licence' },
-  { id: 'vat_certificate', label: 'VAT certificate', hint: 'Tax registration certificate' },
-  { id: 'chamber_certificate', label: 'Chamber certificate', hint: 'Chamber of commerce' },
-  { id: 'insurance', label: 'Insurance', hint: 'Company insurance policies' },
-  { id: 'memorandum', label: 'MOA / AOA', hint: 'Memorandum or articles of association' },
-  { id: 'other', label: 'Other', hint: 'Other company papers' },
-]
-
-export function companyDocCategoryLabel(category: string): string {
-  return COMPANY_DOC_CATEGORIES.find((c) => c.id === category)?.label || category
-}
+export { COMPANY_DOC_CATEGORIES, companyDocCategoryLabel } from './companyDocCategories'
 
 function isHttpUrl(raw: string): boolean {
   try {

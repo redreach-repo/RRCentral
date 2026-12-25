@@ -3,6 +3,7 @@
  */
 import {
   Activity,
+  Archive,
   Banknote,
   BarChart3,
   BookOpen,
@@ -130,6 +131,7 @@ const CORE_MODULES: ModuleManifest[] = [
       { to: '/nda-template', label: 'NDA template', icon: FileSignature, forStaff: true, section: 'Contracts', flag: 'delivery' },
       { to: '/clause-library', label: 'Clause library', icon: ScrollText, forStaff: true, section: 'Contracts', flag: 'delivery' },
       { to: '/obligations', label: 'Obligations', icon: ClipboardList, forStaff: true, section: 'Contracts', flag: 'delivery' },
+      { to: '/vault', label: 'Vault and renewals', icon: Archive, minRole: 'sales', section: 'Contracts', flag: 'delivery' },
       { to: '/projects', label: 'Projects', icon: Briefcase, minRole: 'sales', section: 'Projects', flag: 'ops' },
       { to: '/construction-sites', label: 'Sites', icon: HardHat, minRole: 'manager', section: 'Projects', flag: 'ops' },
       { to: '/eng-register', label: 'Eng register', icon: DraftingCompass, minRole: 'manager', section: 'Projects', flag: 'ops' },
@@ -205,6 +207,7 @@ const PATH_TITLE_OVERRIDES: { match: (path: string) => boolean; title: string }[
   { match: (p) => p.startsWith('/delivery-settings'), title: 'Packages and rates' },
   { match: (p) => p.startsWith('/agreement-template'), title: 'Agreement template' },
   { match: (p) => p.startsWith('/clause-library'), title: 'Clause library' },
+  { match: (p) => p.startsWith('/vault'), title: 'Vault and renewals' },
   { match: (p) => p.startsWith('/obligations'), title: 'Obligations board' },
   { match: (p) => p.startsWith('/mrr'), title: 'Monthly recurring revenue' },
   { match: (p) => p.startsWith('/insights'), title: 'Utilisation and profit' },

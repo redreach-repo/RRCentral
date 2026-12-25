@@ -33,6 +33,7 @@ import {
   setObligationStatus,
 } from '../../lib/obligationBoardStore'
 import { parseObligationForm } from '../../lib/schemas/obligation'
+import { setLegalEndDate } from '../../lib/vaultStore'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows, type ColumnMap } from '../../lib/listIo'
 import { btn, btnGhost, btnPrimary, colors, input } from '../../lib/pageStyles'
 import type {
@@ -604,6 +605,25 @@ export default function ContractsVaultPanel({
                     ) : null}
                   </div>
                 </div>
+                {doc.status !== 'void' ? (
+                  <label style={{ fontSize: 12, color: colors.muted, display: 'flex', gap: 6, alignItems: 'center' }}>
+                    Ends on (renewals)
+                    <input
+                      type="date"
+                      style={{ ...input, width: 'auto', padding: '2px 6px', fontSize: 12 }}
+                      defaultValue={String((doc as { end_date?: string | null }).end_date || '').slice(0, 10)}
+                      onBlur={(e) => {
+                        const v = e.target.value || null
+                        const was = String((doc as { end_date?: string | null }).end_date || '').slice(0, 10) || null
+                        if (v === was) return
+                        void setLegalEndDate(doc.id, v)
+                          .then(() => showToast(v ? 'End date saved.' : 'End date cleared.', 'success'))
+                          .then(load)
+                          .catch((err) => showToast(errorMessage(err, 'Could not save the end date.'), 'error'))
+                      }}
+                    />
+                  </label>
+                ) : null}
                 {links.length ? (
                   <div style={{ fontSize: 12, color: colors.muted }}>
                     Links:{' '}

@@ -2060,6 +2060,163 @@ function digestDue(days) {
   return days < 0 && days >= -90 && (days === -1 || -days % 7 === 0);
 }
 
+// src/lib/companyDocCategories.ts
+var COMPANY_DOC_CATEGORIES = [
+  { id: "trade_license", label: "Trade licence", hint: "Commercial / trade licence" },
+  { id: "vat_certificate", label: "VAT certificate", hint: "Tax registration certificate" },
+  { id: "chamber_certificate", label: "Chamber certificate", hint: "Chamber of commerce" },
+  { id: "insurance", label: "Insurance", hint: "Company insurance policies" },
+  { id: "memorandum", label: "MOA / AOA", hint: "Memorandum or articles of association" },
+  { id: "other", label: "Other", hint: "Other company papers" }
+];
+function companyDocCategoryLabel(category) {
+  return COMPANY_DOC_CATEGORIES.find((c) => c.id === category)?.label || category;
+}
+
+// src/lib/delivery.ts
+var HOURS_ALERT_MESSAGE = "Reprice or move up a package at the next review";
+var HOURS_ALERT_THRESHOLD = 0.25;
+var RENEWAL_WINDOW_DAYS = 60;
+function round2(n) {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+function num(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+function monthKey(date) {
+  const d = typeof date === "string" ? parseISO(date.slice(0, 10)) : date;
+  return format(d, "yyyy-MM-01");
+}
+function hoursInMonth(entries, key) {
+  return round2(
+    entries.filter((e) => monthKey(e.date) === key).reduce((sum, e) => sum + num(e.hours), 0)
+  );
+}
+function hoursAlert(entries, targetHours, today = /* @__PURE__ */ new Date()) {
+  const target = num(targetHours);
+  const threshold = round2(target * (1 + HOURS_ALERT_THRESHOLD));
+  const months = [0, 1, 2].map((back) => {
+    const key = monthKey(subMonths(today, back));
+    const hours = hoursInMonth(entries, key);
+    return { month: key, hours, over: target > 0 && hours > threshold };
+  });
+  const flagged = months[0].over && months[1].over || months[1].over && months[2].over;
+  return { flagged, threshold, months, message: flagged ? HOURS_ALERT_MESSAGE : "" };
+}
+function currentContract(contracts) {
+  const sorted = [...contracts].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return sorted.find((c) => c.status === "active") ?? sorted[0] ?? null;
+}
+function renewalFlag(contract, today = /* @__PURE__ */ new Date()) {
+  if (!contract?.term_end || contract.status !== "active") return null;
+  const days = differenceInCalendarDays(parseISO(contract.term_end.slice(0, 10)), today);
+  if (days < 0) return { kind: "ended", days, termEnd: contract.term_end };
+  if (days <= RENEWAL_WINDOW_DAYS) return { kind: "due", days, termEnd: contract.term_end };
+  return null;
+}
+function renewalLabel(flag) {
+  if (flag.kind === "ended") return `Term ended ${Math.abs(flag.days)} days ago`;
+  if (flag.days === 0) return "Term ends today";
+  return `Renews in ${flag.days} days`;
+}
+
+// src/lib/clientPortal.ts
+var PORTAL_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+
+// src/lib/legalDocuments.ts
+function legalDocLabel(docType) {
+  if (docType === "nda") return "NDA";
+  if (docType === "service_agreement") return "Service agreement";
+  return "Document";
+}
+
+// src/lib/vaultRenewals.ts
+var RENEWAL_WINDOWS = [
+  { id: "overdue", label: "Overdue", max: -1 },
+  { id: "d14", label: "Next 14 days", max: 14 },
+  { id: "d30", label: "15 to 30 days", max: 30 },
+  { id: "d60", label: "31 to 60 days", max: 60 },
+  { id: "d90", label: "61 to 90 days", max: 90 },
+  { id: "later", label: "Later", max: Number.POSITIVE_INFINITY }
+];
+function renewalWindow(days) {
+  if (days < 0) return "overdue";
+  if (days <= 14) return "d14";
+  if (days <= 30) return "d30";
+  if (days <= 60) return "d60";
+  if (days <= 90) return "d90";
+  return "later";
+}
+function renewalText2(days) {
+  if (days < -1) return `Ended ${-days} days ago`;
+  if (days === -1) return "Ended yesterday";
+  if (days === 0) return "Ends today";
+  if (days === 1) return "Ends tomorrow";
+  return `Ends in ${days} days`;
+}
+var live = (r) => !r.deleted_at;
+function buildRenewals(src, today = /* @__PURE__ */ new Date()) {
+  const out = [];
+  const push = (it) => {
+    const days = daysUntil(it.date, today);
+    out.push({ ...it, date: it.date.slice(0, 10), days, window: renewalWindow(days) });
+  };
+  for (const d of (src.company || []).filter(live)) {
+    if (!d.expires_on) continue;
+    const kind = src.companyLabel ? src.companyLabel(d.category) : d.category;
+    push({ key: `company:${d.id}`, scope: "company", kind, name: d.title || kind, date: d.expires_on, href: "/settings", url: d.drive_url || void 0 });
+  }
+  const people = new Map(
+    (src.hrEmployees || []).filter((e) => e.employment_status !== "exited" && !e.deleted_at).map((e) => [e.id, e.full_name])
+  );
+  for (const d of src.hr || []) {
+    if (!d.expires_on || !people.has(d.employee_id)) continue;
+    push({
+      key: `hr:${d.id}`,
+      scope: "hr",
+      kind: src.hrLabel ? src.hrLabel(d) : d.doc_type,
+      name: people.get(d.employee_id) || "Employee",
+      date: d.expires_on,
+      href: "/hr/people"
+    });
+  }
+  for (const d of (src.legal || []).filter(live)) {
+    if (!d.end_date || d.status === "void") continue;
+    const kind = src.legalLabel ? src.legalLabel(d.doc_type) : d.doc_type;
+    push({
+      key: `legal:${d.id}`,
+      scope: "client",
+      kind,
+      name: d.party_company || d.company_name || d.title,
+      date: d.end_date,
+      href: d.crm_id ? `/crm?edit=${encodeURIComponent(d.crm_id)}` : "/crm",
+      url: d.drive_url || void 0
+    });
+  }
+  for (const c of (src.contracts || []).filter(live)) {
+    if (!c.end_date || c.status === "cancelled") continue;
+    push({
+      key: `contract:${c.id}`,
+      scope: "client",
+      kind: "Service contract",
+      name: src.clientNames?.[c.client_id] || c.title,
+      date: c.end_date,
+      href: "/service-contracts"
+    });
+  }
+  for (const c of (src.collateral || []).filter(live)) {
+    if (!c.review_on) continue;
+    push({ key: `collateral:${c.id}`, scope: "collateral", kind: "Review", name: c.title, date: c.review_on, href: "/vault?tab=collateral", url: c.file_url || void 0 });
+  }
+  return out.sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
+}
+function vaultDigestDue(days) {
+  if (days === 90 || days === 60 || days === 30 || days === 14) return true;
+  if (days >= 0 && days <= 7) return true;
+  return days < 0 && days >= -90 && (days === -1 || -days % 7 === 0);
+}
+
 // src/lib/leadIntake.ts
 var LEAD_CHANNEL_LABELS = {
   website_form: "Website form",
@@ -2129,54 +2286,6 @@ function quoteNudges(input) {
     });
   }
   return out.sort((a, b) => b.days - a.days || a.account.localeCompare(b.account));
-}
-
-// src/lib/delivery.ts
-var HOURS_ALERT_MESSAGE = "Reprice or move up a package at the next review";
-var HOURS_ALERT_THRESHOLD = 0.25;
-var RENEWAL_WINDOW_DAYS = 60;
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
-function num(v) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
-}
-function monthKey(date) {
-  const d = typeof date === "string" ? parseISO(date.slice(0, 10)) : date;
-  return format(d, "yyyy-MM-01");
-}
-function hoursInMonth(entries, key) {
-  return round2(
-    entries.filter((e) => monthKey(e.date) === key).reduce((sum, e) => sum + num(e.hours), 0)
-  );
-}
-function hoursAlert(entries, targetHours, today = /* @__PURE__ */ new Date()) {
-  const target = num(targetHours);
-  const threshold = round2(target * (1 + HOURS_ALERT_THRESHOLD));
-  const months = [0, 1, 2].map((back) => {
-    const key = monthKey(subMonths(today, back));
-    const hours = hoursInMonth(entries, key);
-    return { month: key, hours, over: target > 0 && hours > threshold };
-  });
-  const flagged = months[0].over && months[1].over || months[1].over && months[2].over;
-  return { flagged, threshold, months, message: flagged ? HOURS_ALERT_MESSAGE : "" };
-}
-function currentContract(contracts) {
-  const sorted = [...contracts].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  return sorted.find((c) => c.status === "active") ?? sorted[0] ?? null;
-}
-function renewalFlag(contract, today = /* @__PURE__ */ new Date()) {
-  if (!contract?.term_end || contract.status !== "active") return null;
-  const days = differenceInCalendarDays(parseISO(contract.term_end.slice(0, 10)), today);
-  if (days < 0) return { kind: "ended", days, termEnd: contract.term_end };
-  if (days <= RENEWAL_WINDOW_DAYS) return { kind: "due", days, termEnd: contract.term_end };
-  return null;
-}
-function renewalLabel(flag) {
-  if (flag.kind === "ended") return `Term ended ${Math.abs(flag.days)} days ago`;
-  if (flag.days === 0) return "Term ends today";
-  return `Renews in ${flag.days} days`;
 }
 
 // src/lib/timeTracking.ts
@@ -2355,8 +2464,27 @@ function buildDigest(input) {
       urgent: isUrgentRenewal(r)
     })),
     outboxSignals: parseDigestAttentionSignal(input.outboxSignalJson, now),
-    hrDocuments: hrDocumentItems(input.hrDocs || [], input.hrEmployees || [], now)
+    hrDocuments: hrDocumentItems(input.hrDocs || [], input.hrEmployees || [], now),
+    vaultDocuments: vaultDocumentItems(input, now)
   };
+}
+function vaultDocumentItems(input, now) {
+  return buildRenewals(
+    {
+      company: input.companyDocs || [],
+      companyLabel: companyDocCategoryLabel,
+      legal: (input.legalDocs || []).map((d) => ({ ...d, drive_url: "" })),
+      legalLabel: legalDocLabel,
+      contracts: input.serviceContracts || [],
+      clientNames: input.clientNames || {}
+    },
+    now
+  ).filter((x) => vaultDigestDue(x.days)).map((x) => ({
+    name: x.name,
+    detail: `${x.kind}, ${renewalText2(x.days).toLowerCase()}`,
+    path: x.scope === "company" ? "/vault?tab=company" : x.href,
+    urgent: x.days <= 14
+  }));
 }
 function hrDocumentItems(docs, employees, now) {
   return expiringDocs(docs, employees, now).filter((x) => digestDue(x.days)).map((x) => ({
@@ -2414,6 +2542,9 @@ function digestSections(d) {
   }
   if (d.hrDocuments?.length) {
     sections.push({ key: "hrDocuments", title: "Employee documents to renew", empty: "", items: d.hrDocuments });
+  }
+  if (d.vaultDocuments?.length) {
+    sections.push({ key: "vaultDocuments", title: "Company and client documents to renew", empty: "", items: d.vaultDocuments });
   }
   if (d.lateInvoices?.length) {
     sections.push({ key: "lateInvoices", title: "Invoices 3, 7 or 14 days late", empty: "", items: d.lateInvoices });
@@ -2502,5 +2633,6 @@ export {
   digestTargets,
   digestWhatsAppValues,
   hrDocumentItems,
-  parseDigestAttentionSignal
+  parseDigestAttentionSignal,
+  vaultDocumentItems
 };

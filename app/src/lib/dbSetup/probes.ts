@@ -156,6 +156,7 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261321090000_hr_payroll_manager_only', label: 'hr payroll manager only' },
   { migration: '20261321100000_api_keys_webhooks_approvals_access', label: 'api keys webhooks approvals access' },
   { migration: '20261358090000_a2_security_settings_maker_checker', label: 'Security settings: maker-checker (off by default), sensitive field scope, two step checked by the database', table: 'tenant_security_settings', column: 'require_aal2' },
+  { migration: '20261362090000_document_vault', label: 'Vault and renewals: sales collateral library, contract end dates, Sales see only their own clients\' contracts', table: 'sales_collateral', column: 'review_on' },
   { migration: '20261322090000_mail_accounts', label: 'mail accounts', table: 'mail_accounts' },
   { migration: '20261322100000_mail_links', label: 'mail links', table: 'mail_links' },
   { migration: '20261323090000_highmast_mcp', label: 'AI connector (MCP) keys', table: 'mcp_keys' },
