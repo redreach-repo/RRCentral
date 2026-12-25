@@ -54,6 +54,8 @@ import {
   Wallet,
   Wrench,
   CreditCard,
+  UserRound,
+  ListChecks,
 } from 'lucide-react'
 import { WorshipHubIcon } from '../components/worshiphub/WorshipHubIcon'
 import { shouldHidePipelineDetailNavItem } from '../lib/pipelineDetailNav'
@@ -82,6 +84,7 @@ const CORE_MODULES: ModuleManifest[] = [
     flat: true,
     items: [
       { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true, flag: 'overview' },
+      { to: '/my-space', label: 'My Space', icon: UserRound, flag: 'overview' },
       { to: '/guide', label: 'Guide', icon: BookOpen, flag: 'overview' },
     ],
   },
@@ -101,6 +104,7 @@ const CORE_MODULES: ModuleManifest[] = [
     icon: TrendingUp,
     items: [
       { to: '/quick-add', label: 'Quick add', icon: PhoneCall, minRole: 'sales', section: 'Work', flag: 'sales' },
+      { to: '/sales-desk', label: 'Sales Desk', icon: Target, minRole: 'sales', section: 'Work', flag: 'sales' },
       { to: '/deals', label: 'Pipeline', icon: Briefcase, forStaff: true, section: 'Work', flag: 'sales' },
       { to: '/crm', label: 'My Day', icon: Users, section: 'Work', flag: 'sales' },
       { to: '/sales', label: 'AI CRM detail', icon: TrendingUp, minRole: 'sales', section: 'Work', flag: 'sales' },
@@ -173,6 +177,7 @@ const CORE_MODULES: ModuleManifest[] = [
       { to: '/hr/people', label: 'People', icon: Users, minRole: 'manager', section: 'People', flag: 'hr' },
       { to: '/hr/leave', label: 'Leave', icon: CalendarDays, minRole: 'manager', section: 'People', flag: 'hr' },
       { to: '/hr/attendance', label: 'Attendance', icon: Clock, minRole: 'manager', section: 'People', flag: 'hr' },
+      { to: '/hr/requests', label: 'Team requests', icon: ListChecks, minRole: 'manager', section: 'People', flag: 'hr' },
       { to: '/payroll', label: 'Payroll runs', icon: Wallet, minRole: 'manager', section: 'People', flag: 'payroll' },
       { to: '/approvals', label: 'Approvals', icon: ShieldCheck, minRole: 'manager', section: 'Company' },
       // AI approvals joins Company from modules/extensions/ai-approvals.

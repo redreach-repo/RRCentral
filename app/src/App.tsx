@@ -96,6 +96,9 @@ const VendorsPage = lazy(() => import('./pages/VendorsPage'))
 const SupplierAdvancesPage = lazy(() => import('./pages/SupplierAdvancesPage'))
 const ServiceContractsPage = lazy(() => import('./pages/ServiceContractsPage'))
 const VaultPage = lazy(() => import('./pages/VaultPage'))
+const MySpacePage = lazy(() => import('./pages/MySpacePage'))
+const TeamRequestsPage = lazy(() => import('./pages/TeamRequestsPage'))
+const SalesDeskPage = lazy(() => import('./pages/SalesDeskPage'))
 const DomainsPage = lazy(() => import('./pages/DomainsPage'))
 const CustomerFilesPage = lazy(() => import('./pages/CustomerFilesPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
@@ -261,6 +264,9 @@ export default function App() {
               <Route path="supplier-advances" element={<SupplierAdvancesPage />} />
               <Route path="service-contracts" element={<ServiceContractsPage />} />
               <Route path="vault" element={<VaultPage />} />
+              <Route path="my-space" element={<MySpacePage />} />
+              <Route path="hr/requests" element={<TeamRequestsPage />} />
+              <Route path="sales-desk" element={<SalesDeskPage />} />
               <Route path="domains" element={<DomainsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="audit-log" element={<AuditLogPage />} />
