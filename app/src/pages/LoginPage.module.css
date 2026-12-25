@@ -107,14 +107,14 @@
   padding: 13px 18px;
   border: none;
   border-radius: 10px;
-  background: var(--primary, #c8321a);
+  background: var(--primary, #cb292c);
   color: var(--on-primary, #fff);
   font-size: 15px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
   transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary, #c8321a) 35%, transparent);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary, #cb292c) 35%, transparent);
 }
 
 .submitBtn:hover {
@@ -149,7 +149,7 @@
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--accent-muted);
-  border: 1px solid color-mix(in srgb, var(--primary, #c8321a) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary, #cb292c) 28%, transparent);
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;

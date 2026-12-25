@@ -54,7 +54,7 @@ export const REDREACH_DEFAULT_BRAND: BrandKit = {
   tenant_id: REDREACH_TENANT_ID,
   company_id: REDREACH_COMPANY_ID,
   business_unit_id: null,
-  primary_color: '#C8321A',
+  primary_color: '#CB292C',
   accent_color: '#E8872A',
   neutral_dark: '#1A1A1A',
   neutral_light: '#FFFFFF',
@@ -77,7 +77,7 @@ export const BRAND_PRESETS: Array<{
     key: 'highmast_red',
     name: 'HighMast red',
     kit: {
-      primary_color: '#C8321A',
+      primary_color: '#CB292C',
       accent_color: '#E8872A',
       neutral_dark: '#1A1A1A',
       neutral_light: '#FFFFFF',

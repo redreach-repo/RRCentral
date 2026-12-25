@@ -216,7 +216,7 @@ export async function upsertTenantAppIdentity(input: {
       host_slug: input.hostSlug.trim().toLowerCase(),
       display_name: input.displayName.trim(),
       short_name: input.shortName.trim(),
-      primary_color: input.primaryColor || '#c8321a',
+      primary_color: input.primaryColor || '#cb292c',
       company_id: input.companyId || null,
       active: true,
       updated_at: new Date().toISOString(),

@@ -87,12 +87,12 @@ describe('HighMast tokens are read from tokens.css', () => {
 
   it('keeps the exact brand values from the brief', () => {
     expect(TOKENS.light).toMatchObject({
-      bg: '#ffffff', surface: '#f7f4f1', text: '#1a1a1a', 'text-muted': '#6e6e6e', primary: '#c8321a',
-      'on-primary': '#ffffff', 'primary-text': '#c8321a', accent: '#e8872a', 'accent-text': '#a9540a',
-      'on-accent': '#1a1a1a', 'focus-ring': '#c8321a',
+      bg: '#ffffff', surface: '#f7f4f1', text: '#1a1a1a', 'text-muted': '#6e6e6e', primary: '#cb292c',
+      'on-primary': '#ffffff', 'primary-text': '#cb292c', accent: '#e8872a', 'accent-text': '#a9540a',
+      'on-accent': '#1a1a1a', 'focus-ring': '#cb292c',
     })
     expect(TOKENS.dark).toMatchObject({
-      bg: '#141414', surface: '#1a1a1a', text: '#f7f4f1', 'text-muted': '#b8b2ac', primary: '#c8321a',
+      bg: '#141414', surface: '#1a1a1a', text: '#f7f4f1', 'text-muted': '#b8b2ac', primary: '#cb292c',
       'on-primary': '#ffffff', 'primary-text': '#f0654a', accent: '#e8872a', 'accent-text': '#e8872a',
       'on-accent': '#1a1a1a', 'focus-ring': '#e8872a',
     })
@@ -113,8 +113,8 @@ describe('HighMast token contrast (WCAG 2.1 AA)', () => {
   }
 
   it('brand red is never the small text token on dark', () => {
-    // #C8321A on #141414 is about 3.4:1, so dark mode must lift --primary-text.
-    expect(TOKENS.dark['primary-text']).not.toBe('#c8321a')
+    // #CB292C on #141414 is about 3.4:1, so dark mode must lift --primary-text.
+    expect(TOKENS.dark['primary-text']).not.toBe('#cb292c')
     expect(contrast(TOKENS.dark['primary-text'], TOKENS.dark.bg)).toBeGreaterThanOrEqual(TEXT)
   })
 

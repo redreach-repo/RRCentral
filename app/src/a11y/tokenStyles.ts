@@ -7,13 +7,13 @@ export const TOKEN_STYLE = `
   --surface: #f7f4f1;
   --text: #1a1a1a;
   --text-muted: #6e6e6e;
-  --primary: #c8321a;
+  --primary: #cb292c;
   --on-primary: #ffffff;
-  --primary-text: #c8321a;
+  --primary-text: #cb292c;
   --accent: #e8872a;
   --accent-text: #a9540a;
   --on-accent: #1a1a1a;
-  --focus-ring: #c8321a;
+  --focus-ring: #cb292c;
   --border: rgba(26, 26, 26, 0.12);
   --danger: #b42318;
   --success: #1f7a4d;
@@ -27,7 +27,7 @@ export const TOKEN_STYLE = `
   --surface: #1a1a1a;
   --text: #f7f4f1;
   --text-muted: #b8b2ac;
-  --primary: #c8321a;
+  --primary: #cb292c;
   --on-primary: #ffffff;
   --primary-text: #f0654a;
   --accent: #e8872a;
