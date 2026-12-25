@@ -951,7 +951,7 @@ export default function InvoicesPage() {
         `${amount} · ${payment_status} · bal ${balanceAfter}`,
         who,
       )
-      showToast(`Payment recorded — ${payment_status}`, 'success')
+      showToast(`Payment recorded - ${payment_status}`, 'success')
       setPayTarget(null)
       await load()
     } catch (e) {
@@ -1031,7 +1031,7 @@ export default function InvoicesPage() {
       return
     }
     const ok = window.confirm(
-      `Clear all payment records for ${inv.reference_number || 'this invoice'} and set it back to unpaid? This does not refund card charges — it only corrects the CRM records.`,
+      `Clear all payment records for ${inv.reference_number || 'this invoice'} and set it back to unpaid? This does not refund card charges - it only corrects the CRM records.`,
     )
     if (!ok) return
     setSaving(true)
@@ -1073,7 +1073,7 @@ export default function InvoicesPage() {
         { subtotal: t.subtotal || inv.amount / (1 + invRate), vat: t.vat, total: t.total || inv.amount },
       )
       await logActivity('unmark_paid', 'invoice', inv.reference_number, inv.client, who)
-      showToast('Payment cleared — invoice set to unpaid', 'success')
+      showToast('Payment cleared - invoice set to unpaid', 'success')
       await load()
     } catch (e) {
       showToast(errorMessage(e, 'Failed to unmark paid'), 'error')
@@ -1260,7 +1260,7 @@ export default function InvoicesPage() {
   function clientName(inv: Invoice) {
     const account = inv.account_id ? accountById.get(inv.account_id) : undefined
     if (!account) {
-      if (!inv.client_id) return inv.client || '—'
+      if (!inv.client_id) return inv.client || '-'
       return (
         <Link to={`/clients/${inv.client_id}`} style={{ color: 'inherit' }} onClick={(e) => e.stopPropagation()}>
           {inv.client || 'Client'}
@@ -1437,7 +1437,7 @@ export default function InvoicesPage() {
                     className={actionsOpenId === inv.id ? docsStyles.rowExpanded : undefined}
                   >
                     <td className={docsStyles.colRef}>
-                      <div className={docsStyles.ref}>{inv.reference_number || '—'}</div>
+                      <div className={docsStyles.ref}>{inv.reference_number || '-'}</div>
                       <div className={docsStyles.meta}>
                         {isCreditNote(inv)
                           ? `Credit note for ${invoices.find((x) => x.id === inv.credits_invoice_id)?.reference_number || 'an invoice'}`
@@ -1448,7 +1448,7 @@ export default function InvoicesPage() {
                       {clientCell(inv)}
                     </td>
                     <td className={docsStyles.colDate}>
-                      {inv.date ? format(new Date(inv.date), 'dd MMM yyyy') : '—'}
+                      {inv.date ? format(new Date(inv.date), 'dd MMM yyyy') : '-'}
                     </td>
                     <td className={`${docsStyles.colAmount} ${docsStyles.amount}`}>
                       {formatMoneyAmount(inv.amount, inv.currency || 'AED')}
@@ -1584,7 +1584,7 @@ export default function InvoicesPage() {
               }}
             >
               {DIVISIONS.map((d) => (
-                <option key={d.code} value={d.code}>{d.code} — {d.brand}</option>
+                <option key={d.code} value={d.code}>{d.code} - {d.brand}</option>
               ))}
             </select>
           </div>
@@ -1799,7 +1799,7 @@ export default function InvoicesPage() {
               }}
             >
               <option value="standard">Standard {vatRateToPercent(vatRate)}%</option>
-              <option value="zero">No VAT (0%) — e.g. outside the UAE</option>
+              <option value="zero">No VAT (0%) - e.g. outside the UAE</option>
               <option value="custom">Custom rate…</option>
             </select>
           </div>
@@ -1831,7 +1831,7 @@ export default function InvoicesPage() {
                 value={form.payment_terms}
                 onChange={(e) => setForm((f) => ({ ...f, payment_terms: e.target.value }))}
               >
-                <option value="">—</option>
+                <option value="">-</option>
                 {PAYMENT_TERMS.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
@@ -1871,7 +1871,7 @@ export default function InvoicesPage() {
         </div>
       </Modal>
 
-      <Modal open={!!payTarget} title={`Record payment — ${payTarget?.reference_number || ''}`} onClose={() => setPayTarget(null)} width={480}>
+      <Modal open={!!payTarget} title={`Record payment - ${payTarget?.reference_number || ''}`} onClose={() => setPayTarget(null)} width={480}>
         <div style={fieldStyle}>
           <label style={labelStyle}>Date received</label>
           <input type="date" style={inputStyle} value={payDate} onChange={(e) => setPayDate(e.target.value)} aria-label="Date received" />

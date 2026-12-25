@@ -167,7 +167,7 @@ export default function WandersTourOpsPanel({ deals }: { deals: WandersDeal[] })
 
   async function importTourOpsCsv(file: File) {
     if (tab === 'packages' || tab === 'partners') {
-      showToast('Import CSV updates costs, prices, departures, or bookings — switch tab first', 'error')
+      showToast('Import CSV updates costs, prices, departures, or bookings - switch tab first', 'error')
       if (importInputRef.current) importInputRef.current.value = ''
       return
     }
@@ -381,7 +381,7 @@ export default function WandersTourOpsPanel({ deals }: { deals: WandersDeal[] })
     }
     const matched = deals.find((d) => d.id === parsed.data.dealId)
     if (!matched) {
-      showToast('Deal not found — leads stay separate from packages', 'error')
+      showToast('Deal not found - leads stay separate from packages', 'error')
       return
     }
     if (!selectedPkg) {
@@ -408,7 +408,7 @@ export default function WandersTourOpsPanel({ deals }: { deals: WandersDeal[] })
       deposit_status: 'Expected',
       payment_status: 'Expected',
       status: 'Enquiry linked',
-      notes: 'Linked from lead — package/partner data lives on ops records, not in lead description.',
+      notes: 'Linked from lead - package/partner data lives on ops records, not in lead description.',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
@@ -448,7 +448,7 @@ export default function WandersTourOpsPanel({ deals }: { deals: WandersDeal[] })
         >
           {packages.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.code} — {p.name}
+              {p.code} - {p.name}
             </option>
           ))}
         </select>
@@ -659,7 +659,7 @@ export default function WandersTourOpsPanel({ deals }: { deals: WandersDeal[] })
             Costing method: add component costs. Totals by currency:{' '}
             {Object.entries(costSum.byCurrency)
               .map(([c, a]) => `${c} ${a}`)
-              .join(' · ') || '—'}
+              .join(' · ') || '-'}
             {costSum.totalIfSingleCurrency == null
               ? ' (currencies not cross-added)'
               : ''}
@@ -716,7 +716,7 @@ export default function WandersTourOpsPanel({ deals }: { deals: WandersDeal[] })
       {tab === 'prices' ? (
         <div style={cardStyle}>
           <p style={{ fontSize: 13, color: colors.muted }}>
-            Kerala selling prices in INR — leave at 0 until finalized. Enter FX (PHP→INR) to compute
+            Kerala selling prices in INR - leave at 0 until finalized. Enter FX (PHP→INR) to compute
             margin; do not invent rates.
           </p>
           {prices.map((p) => (
@@ -958,7 +958,7 @@ function Info({ label, value }: { label: string; value: string }) {
   return (
     <div style={fieldStyle}>
       <div style={labelStyle}>{label}</div>
-      <div style={{ fontSize: 13 }}>{value || '—'}</div>
+      <div style={{ fontSize: 13 }}>{value || '-'}</div>
     </div>
   )
 }

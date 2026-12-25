@@ -173,7 +173,7 @@ export async function handler(req: Request): Promise<Response> {
       auth_notes: [
         "verify_jwt is false on this function; auth is the hashed hmk_ key via rr_mcp_resolve_key (same as highmast-mcp).",
         "401 unauthorized usually means missing Authorization header, key not shaped hmk_+43 chars, revoked/wrong key, or gateway stripping Bearer.",
-        "Do not send Supabase anon JWT as the Bearer — only the AI connector hmk_ key.",
+        "Do not send Supabase anon JWT as the Bearer - only the AI connector hmk_ key.",
       ],
       exclusions: ["ctrm_next", "worship_church", "personal_brand_default", "auto_email", "auto_whatsapp"],
       test_mode: "Send header X-Shortcuts-Test: true, or use a key marked Test mode. Writes then go to the Shortcuts sandbox only.",

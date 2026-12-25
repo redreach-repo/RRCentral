@@ -34,7 +34,7 @@ export const PDF_PAGE_LAYOUTS: { value: PdfPageLayout; label: string; hint: stri
   {
     value: 'flow',
     label: 'Natural length',
-    hint: 'No compression — long documents continue onto extra A4 pages.',
+    hint: 'No compression - long documents continue onto extra A4 pages.',
   },
 ]
 

@@ -369,9 +369,9 @@ export default function ClientPosPage() {
                         {clientPoPartyName(r)}
                         {r.notes ? <div className={docsStyles.meta}>{r.notes}</div> : null}
                       </td>
-                      <td className={docsStyles.colDivision}>{clientPoDepartmentLabel(r.division_code) || '—'}</td>
+                      <td className={docsStyles.colDivision}>{clientPoDepartmentLabel(r.division_code) || '-'}</td>
                       <td className={docsStyles.colDate}>
-                        {r.issued_on ? format(new Date(r.issued_on), 'dd MMM yyyy') : '—'}
+                        {r.issued_on ? format(new Date(r.issued_on), 'dd MMM yyyy') : '-'}
                       </td>
                       <td className={`${docsStyles.colAmount} ${docsStyles.amount}`}>
                         {formatPoMoney(Number(r.amount), r.currency)}

@@ -17,8 +17,8 @@ export const QTSP_PROVIDER_SETTING = 'esignQtspProvider'
 
 /** Known vendor slots — none ship credentials until Alfred approves a paid QTSP. */
 export const QTSP_PROVIDER_OPTIONS = [
-  { value: '', label: 'None — canvas assent only (Phase A)' },
-  { value: 'pending_vendor', label: 'Reserved — TDRA-licensed QTSP (not connected)' },
+  { value: '', label: 'None - canvas assent only (Phase A)' },
+  { value: 'pending_vendor', label: 'Reserved - TDRA-licensed QTSP (not connected)' },
 ] as const
 
 export type QtspProviderId = (typeof QTSP_PROVIDER_OPTIONS)[number]['value']

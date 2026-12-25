@@ -512,7 +512,7 @@ function FollowUpRow({ row: r, onLog }: { row: QuoteChaseRow; onLog: () => void 
       </td>
       <td style={{ ...tdStyle, textAlign: 'right', whiteSpace: 'nowrap' }}>{money(r.amount, r.currency)}</td>
       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
-        {r.valid_until || '—'}
+        {r.valid_until || '-'}
         {expiry ? <div style={{ fontSize: 12, fontWeight: 600, color: expiry.color }}>{expiry.text}</div> : null}
       </td>
       <td style={{ ...tdStyle, fontSize: 13 }}>

@@ -116,10 +116,10 @@ export default function ClientPoDeliveriesModal(props: {
                   {data.lines.map((l) => (
                     <tr key={l.line.id}>
                       <td style={{ ...td, textAlign: 'left' }}>{l.line.description || 'Line'}</td>
-                      <td style={td}>{l.ordered || '—'}</td>
+                      <td style={td}>{l.ordered || '-'}</td>
                       <td style={td}>{l.delivered}</td>
                       <td style={{ ...td, fontWeight: 600, color: l.toDeliver < 0 ? colors.danger : undefined }}>
-                        {l.ordered ? l.toDeliver : '—'}
+                        {l.ordered ? l.toDeliver : '-'}
                       </td>
                       <td style={td}>{l.invoiced}</td>
                       <td style={{ ...td, fontWeight: l.toInvoice > 0 ? 600 : undefined }}>{l.toInvoice}</td>

@@ -39,7 +39,7 @@ import {
   pageTitleStyle,
 } from '../../../lib/uiStyles'
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—')
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '-')
 
 /**
  * Admin > AI connector: keys for the HighMast MCP server (Grok Bot and other
@@ -344,7 +344,7 @@ export default function AiConnectorPage() {
                           <code>{k.key_prefix}…</code>
                         </td>
                         <td>{nameOf(k.acts_as_user_id)}</td>
-                        <td>{assistantLabel(k.assistant) || '—'}</td>
+                        <td>{assistantLabel(k.assistant) || '-'}</td>
                         <td>
                           {k.scope === 'admin'
                             ? departmentsLabel(k.departments?.length ? k.departments : ['admin'])

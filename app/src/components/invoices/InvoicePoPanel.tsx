@@ -195,7 +195,7 @@ export default function InvoicePoPanel(props: {
                   return (
                     <tr key={b.line.id} style={{ borderTop: `1px solid ${colors.border}` }}>
                       <td style={td}>
-                        {b.line.description || '—'}
+                        {b.line.description || '-'}
                         {b.line.staff_group ? <div style={{ fontSize: 12, color: colors.muted }}>For {b.line.staff_group}</div> : null}
                       </td>
                       <td style={num}>

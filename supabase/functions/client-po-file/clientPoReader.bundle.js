@@ -366,7 +366,7 @@ function clientPoSetupNotes(setup, detailsReady) {
   return out;
 }
 function formatPoMoney(amount, currency) {
-  if (amount == null || !Number.isFinite(Number(amount))) return "\u2014";
+  if (amount == null || !Number.isFinite(Number(amount))) return "-";
   const n = Number(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${n} ${String(currency || "AED").toUpperCase()}`;
 }

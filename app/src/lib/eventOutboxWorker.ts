@@ -209,7 +209,7 @@ export function summarizeOutboxHealth(input: {
   if (waiting >= 50) {
     return {
       state: 'amber',
-      reason: `${waiting} events waiting — worker may be behind or not scheduled`,
+      reason: `${waiting} events waiting - worker may be behind or not scheduled`,
       counts,
       hubspotNudgeAt,
       digestSignalAt,

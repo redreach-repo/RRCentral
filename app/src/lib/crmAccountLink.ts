@@ -195,7 +195,7 @@ export async function createAccountFromCrm(
     return existing.account
   }
   if (existing.status === 'ambiguous') {
-    throw new Error('Several accounts match this company — open one from Clients → Accounts')
+    throw new Error('Several accounts match this company - open one from Clients → Accounts')
   }
 
   const contacts = hydrateContacts(entry)

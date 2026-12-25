@@ -455,10 +455,10 @@ export default function VendorsPage() {
                       <div className={docsStyles.ref}>{v.company_name}</div>
                       {v.address ? <div className={docsStyles.meta}>{v.address}</div> : null}
                     </td>
-                    <td>{v.primary_contact || '—'}</td>
-                    {showTrn ? <td>{v.trn || '—'}</td> : null}
+                    <td>{v.primary_contact || '-'}</td>
+                    {showTrn ? <td>{v.trn || '-'}</td> : null}
                     <td>
-                      {v.mobile || v.office || '—'}
+                      {v.mobile || v.office || '-'}
                       {v.email ? <div className={docsStyles.meta}>{v.email}</div> : null}
                     </td>
                     <td className={docsStyles.actionsCell}>
@@ -492,7 +492,7 @@ export default function VendorsPage() {
         <div style={editorPanelStyle(editorSection === 'basics')}>
         <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.45 }}>
           Enter the supplier’s <strong style={{ color: colors.text }}>company name</strong> as it
-          appears on their tax invoice. There is no separate vendor number — the invoice number
+          appears on their tax invoice. There is no separate vendor number - the invoice number
           belongs on the supplier invoice form.
         </p>
         <div style={formGridStyle}>
@@ -627,7 +627,7 @@ export default function VendorsPage() {
                 }}
               >
                 No supplier invoices linked to this company name yet. Save one from a quotation or
-                Expenses — match the vendor name exactly.
+                Expenses - match the vendor name exactly.
               </div>
             ) : (
               <div style={{ ...tableWrapStyle, maxHeight: 280, overflow: 'auto', borderRadius: 8 }}>
@@ -649,9 +649,9 @@ export default function VendorsPage() {
                       return (
                         <tr key={e.id}>
                           <td style={tdStyle}>
-                            {e.date ? format(parseISO(e.date.slice(0, 10)), 'dd MMM yyyy') : '—'}
+                            {e.date ? format(parseISO(e.date.slice(0, 10)), 'dd MMM yyyy') : '-'}
                           </td>
-                          <td style={tdStyle}>{e.supplier_invoice_no || '—'}</td>
+                          <td style={tdStyle}>{e.supplier_invoice_no || '-'}</td>
                           <td style={tdStyle}>
                             {formatAED(parts.inclusive)}
                             {parts.vat > 0 ? (
@@ -660,10 +660,10 @@ export default function VendorsPage() {
                               </div>
                             ) : null}
                           </td>
-                          <td style={tdStyle}>{e.quote_ref || e.references_text || '—'}</td>
+                          <td style={tdStyle}>{e.quote_ref || e.references_text || '-'}</td>
                           <td style={tdStyle}>
                             {links.length === 0 ? (
-                              <span style={{ color: colors.muted2 }}>—</span>
+                              <span style={{ color: colors.muted2 }}>-</span>
                             ) : (
                               links.map((a) => (
                                 <a

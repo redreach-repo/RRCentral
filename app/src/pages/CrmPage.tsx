@@ -672,7 +672,7 @@ export default function CrmPage() {
         'crm',
         entry.company_name,
         Object.entries(patch)
-          .map(([k, v]) => `${k}=${v ?? '—'}`)
+          .map(([k, v]) => `${k}=${v ?? '-'}`)
           .join(' · '),
         user?.email || '',
         entry.id,
@@ -1573,7 +1573,7 @@ export default function CrmPage() {
                       value={row.next_action || ''}
                       onChange={(e) => void quickPatch(row, { next_action: e.target.value })}
                     >
-                      <option value="">—</option>
+                      <option value="">-</option>
                       {NEXT_ACTIONS.map((a) => (
                         <option key={a} value={a}>
                           {a}
@@ -1592,7 +1592,7 @@ export default function CrmPage() {
                           {p?.phone || row.mobile_number || row.office_number}
                         </a>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </div>
                   </div>
@@ -1665,7 +1665,7 @@ export default function CrmPage() {
                         </span>
                       ) : null}
                     </td>
-                    <td style={td}>{row.company_owner || '—'}</td>
+                    <td style={td}>{row.company_owner || '-'}</td>
                     <td style={td}>
                       <select
                         style={compactSelect}
@@ -1680,7 +1680,7 @@ export default function CrmPage() {
                         ))}
                       </select>
                     </td>
-                    <td style={td}>{p?.phone || row.mobile_number || row.office_number || '—'}</td>
+                    <td style={td}>{p?.phone || row.mobile_number || row.office_number || '-'}</td>
                     <td style={{ ...td, color: followUpColor(row.follow_up_date), fontWeight: 600 }}>
                       <input
                         type="date"
@@ -1699,7 +1699,7 @@ export default function CrmPage() {
                         value={row.next_action || ''}
                         onChange={(e) => void quickPatch(row, { next_action: e.target.value })}
                       >
-                        <option value="">—</option>
+                        <option value="">-</option>
                         {NEXT_ACTIONS.map((a) => (
                           <option key={a} value={a}>
                             {a}
@@ -1707,7 +1707,7 @@ export default function CrmPage() {
                         ))}
                       </select>
                     </td>
-                    <td style={td}>{row.owner || '—'}</td>
+                    <td style={td}>{row.owner || '-'}</td>
                     <td style={td}>
                       {row.quote_ref ? (
                         <Link
@@ -1723,7 +1723,7 @@ export default function CrmPage() {
                           {row.quote_ref} <ExternalLink size={12} />
                         </Link>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </td>
                     {customDefs.map((d) => (
@@ -1845,7 +1845,7 @@ export default function CrmPage() {
                     {accountLink?.status === 'ambiguous' ? (
                       <>
                         <span style={{ flex: '1 1 160px' }}>
-                          Several accounts match this name — pick one in Clients → Accounts.
+                          Several accounts match this name - pick one in Clients → Accounts.
                         </span>
                         <Link
                           to={`/accounts?q=${encodeURIComponent(editing.company_name)}`}
@@ -1927,7 +1927,7 @@ export default function CrmPage() {
                           disabled={!canReassign && Boolean(editing)}
                           onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
                         >
-                          <option value="">—</option>
+                          <option value="">-</option>
                           {owners.map((o) => (
                             <option key={o.id} value={o.name || o.email}>
                               {o.name || o.email}
@@ -1984,7 +1984,7 @@ export default function CrmPage() {
                             value={form.outcome_reason}
                             onChange={(e) => setForm((f) => ({ ...f, outcome_reason: e.target.value }))}
                           >
-                            <option value="">—</option>
+                            <option value="">-</option>
                             {CRM_OUTCOME_REASONS.map((r) => (
                               <option key={r} value={r}>
                                 {r}
@@ -2377,13 +2377,13 @@ export default function CrmPage() {
                             <div style={{ color: colors.muted2 }}>
                               {a.created_at
                                 ? format(parseISO(String(a.created_at).slice(0, 19)), 'dd MMM yyyy HH:mm')
-                                : '—'}
+                                : '-'}
                               {a.user_email ? ` · ${a.user_email}` : ''}
                               {` · ${a.action}`}
                             </div>
                             <div style={{ color: colors.text, marginTop: 2 }}>
                               {a.reference ? <strong>{a.reference}</strong> : null}
-                              {a.reference && a.details ? ' — ' : ''}
+                              {a.reference && a.details ? ' - ' : ''}
                               {a.details}
                             </div>
                           </div>
@@ -2420,7 +2420,7 @@ export default function CrmPage() {
           <div style={{ ...modal, maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <div style={modalHeader}>
               <h3 style={{ margin: 0, fontSize: 16 }}>
-                Mark {outcomeStage} — {outcomeTarget.company_name}
+                Mark {outcomeStage} - {outcomeTarget.company_name}
               </h3>
               <button type="button" style={btnGhost} onClick={() => setOutcomeTarget(null)}>
                 <X size={18} />

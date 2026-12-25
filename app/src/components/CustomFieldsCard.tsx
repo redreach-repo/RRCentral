@@ -319,7 +319,7 @@ function FieldInput({
         value={value == null ? '' : String(value)}
         onChange={(e) => onChange(e.target.value || null)}
       >
-        <option value="">—</option>
+        <option value="">-</option>
         {options.map((o) => (
           <option key={o} value={o}>
             {o}

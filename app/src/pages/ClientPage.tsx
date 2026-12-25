@@ -303,7 +303,7 @@ function Section({ k, view, filter }: { k: ClientSectionKey; view: Client360; fi
                   <td>{r.valid_until ?? ''}</td>
                   <td className={styles.num}>{money(r.amount, r.currency)}</td>
                   {view.margin_visible ? (
-                    <td className={styles.num}>{r.margin == null ? '—' : `${money(r.margin, 'AED')}${r.margin_pct == null ? '' : ` (${r.margin_pct}%)`}`}</td>
+                    <td className={styles.num}>{r.margin == null ? '-' : `${money(r.margin, 'AED')}${r.margin_pct == null ? '' : ` (${r.margin_pct}%)`}`}</td>
                   ) : null}
                 </tr>
               ))}
@@ -330,7 +330,7 @@ function Section({ k, view, filter }: { k: ClientSectionKey; view: Client360; fi
               <td>{ref(`/client-pos?ref=${q(p.po_number)}`, p.po_number)}</td>
               <td>{p.date ?? ''}</td>
               <td>{p.status}</td>
-              <td>{p.quote_reference ? ref(`/quotations?ref=${q(p.quote_reference)}`, p.quote_reference) : '—'}</td>
+              <td>{p.quote_reference ? ref(`/quotations?ref=${q(p.quote_reference)}`, p.quote_reference) : '-'}</td>
               {view.money_visible ? <td className={styles.num}>{money(p.amount, p.currency)}</td> : null}
             </tr>
           ))}
@@ -385,7 +385,7 @@ function Section({ k, view, filter }: { k: ClientSectionKey; view: Client360; fi
           {filterClientRows(view.payments, filter).map((p) => (
             <tr key={p.id}>
               <td>{p.date ?? ''}</td>
-              <td>{p.invoice_ref ? ref(`/invoices?ref=${q(p.invoice_ref)}`, p.invoice_ref) : '—'}</td>
+              <td>{p.invoice_ref ? ref(`/invoices?ref=${q(p.invoice_ref)}`, p.invoice_ref) : '-'}</td>
               <td>{p.method}</td>
               <td className={styles.num}>{money(p.amount, p.currency)}</td>
             </tr>
@@ -411,8 +411,8 @@ function Section({ k, view, filter }: { k: ClientSectionKey; view: Client360; fi
               <td>{ref(`/delivery-notes?ref=${q(d.reference)}`, d.reference)}</td>
               <td>{d.date ?? ''}</td>
               <td>{d.status}</td>
-              <td>{d.quote_ref || '—'}</td>
-              <td>{d.invoice_ref || '—'}</td>
+              <td>{d.quote_ref || '-'}</td>
+              <td>{d.invoice_ref || '-'}</td>
             </tr>
           ))}
         </Table>
@@ -432,7 +432,7 @@ function Section({ k, view, filter }: { k: ClientSectionKey; view: Client360; fi
         >
           {view.contacts.map((c, i) => (
             <tr key={`${c.email}-${c.phone}-${i}`}>
-              <td>{c.name || '—'}</td>
+              <td>{c.name || '-'}</td>
               <td>{c.role}</td>
               <td>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : ''}</td>
               <td>{c.phone}</td>

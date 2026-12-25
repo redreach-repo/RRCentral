@@ -694,8 +694,8 @@ export default function PaymentsPage() {
                 </div>
                 <div style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>
                   Quote {selected.quotation_currency || 'AED'} · Pay{' '}
-                  {selected.payment_currency || '—'} · Supplier{' '}
-                  {selected.supplier_currency || '—'} · Booking{' '}
+                  {selected.payment_currency || '-'} · Supplier{' '}
+                  {selected.supplier_currency || '-'} · Booking{' '}
                   {selected.booking_currency || BASE_CURRENCY}
                   {selected.fx_rate ? ` · Rate ${selected.fx_rate}` : ''}
                   {selected.rate_valid_until ? ` · Rate valid until ${selected.rate_valid_until}` : ''}
@@ -786,7 +786,7 @@ export default function PaymentsPage() {
                   <tbody>
                     {payments.map((p) => (
                       <tr key={p.id}>
-                        <td style={tdStyle}>{p.payment_date || '—'}</td>
+                        <td style={tdStyle}>{p.payment_date || '-'}</td>
                         <td style={tdStyle}>{p.payment_type}</td>
                         <td style={tdStyle}>
                           {formatMoneyAmount(p.amount_received, p.currency)}
@@ -801,7 +801,7 @@ export default function PaymentsPage() {
                         <td style={tdStyle}>
                           <StatusPill status={p.status} />
                         </td>
-                        <td style={tdStyle}>{p.transaction_ref || '—'}</td>
+                        <td style={tdStyle}>{p.transaction_ref || '-'}</td>
                         <td style={{ ...tdStyle, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           {!p.deleted_at ? (
                             <button
@@ -853,7 +853,7 @@ export default function PaymentsPage() {
                   <tbody>
                     {refunds.map((r) => (
                       <tr key={r.id}>
-                        <td style={tdStyle}>{r.refund_date || '—'}</td>
+                        <td style={tdStyle}>{r.refund_date || '-'}</td>
                         <td style={tdStyle}>
                           {formatMoneyAmount(r.original_amount_received, r.original_currency)}
                         </td>
@@ -863,8 +863,8 @@ export default function PaymentsPage() {
                         <td style={tdStyle}>
                           {formatMoneyAmount(r.base_amount, BASE_CURRENCY)}
                         </td>
-                        <td style={tdStyle}>{r.reason || '—'}</td>
-                        <td style={tdStyle}>{r.approved_by || '—'}</td>
+                        <td style={tdStyle}>{r.reason || '-'}</td>
+                        <td style={tdStyle}>{r.approved_by || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -897,14 +897,14 @@ export default function PaymentsPage() {
                     {suppliers.map((s) => (
                       <tr key={s.id}>
                         <td style={tdStyle}>{s.supplier_name}</td>
-                        <td style={tdStyle}>{s.description || '—'}</td>
+                        <td style={tdStyle}>{s.description || '-'}</td>
                         <td style={tdStyle}>{formatMoneyAmount(s.amount, s.currency)}</td>
                         <td style={tdStyle}>{s.fx_rate}</td>
                         <td style={tdStyle}>{formatMoneyAmount(s.base_amount, BASE_CURRENCY)}</td>
                         <td style={tdStyle}>
                           <StatusPill status={s.status} />
                         </td>
-                        <td style={tdStyle}>{s.due_date || '—'}</td>
+                        <td style={tdStyle}>{s.due_date || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -963,7 +963,7 @@ export default function PaymentsPage() {
             >
               {SUPPORTED_CURRENCIES.map((c) => (
                 <option key={c} value={c}>
-                  {c} — {CURRENCY_LABELS[c]}
+                  {c} - {CURRENCY_LABELS[c]}
                 </option>
               ))}
               <option value="OTHER">Other</option>
@@ -1084,7 +1084,7 @@ export default function PaymentsPage() {
           Original:{' '}
           {refundPayment
             ? formatMoneyAmount(refundPayment.amount_received, refundPayment.currency)
-            : '—'}
+            : '-'}
         </p>
         <Field label="Amount refunded (same currency)">
           <input

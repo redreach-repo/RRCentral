@@ -42,7 +42,7 @@ Best regards,
 {{company}}`
 
 function formatDocDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—'
+  if (!dateStr) return '-'
   try {
     return format(parseISO(String(dateStr).slice(0, 10)), 'dd MMM yyyy')
   } catch {

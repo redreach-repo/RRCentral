@@ -94,7 +94,7 @@ function WidgetCard({ w }: { w: DashboardWidget }) {
         </Link>
       ) : null}
       {w.type === 'static_note' ? (
-        <p style={{ margin: '8px 0 0', fontSize: 13, color: colors.muted, lineHeight: 1.45 }}>{w.body || '—'}</p>
+        <p style={{ margin: '8px 0 0', fontSize: 13, color: colors.muted, lineHeight: 1.45 }}>{w.body || '-'}</p>
       ) : null}
     </div>
   )

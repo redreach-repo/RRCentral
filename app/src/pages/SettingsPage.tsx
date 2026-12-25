@@ -167,7 +167,7 @@ const WANDERS_KEYS = [
   { key: 'wandersRegistrationNumber', label: 'Registration / licence no. (TBC)' },
   { key: 'wandersRegisteredAddress', label: 'Registered address (TBC)' },
   { key: 'wandersTaxRegistration', label: 'Tax registration (TBC)' },
-  { key: 'wandersTaxRules', label: 'Tax rules (TBC — do not assume UAE VAT)' },
+  { key: 'wandersTaxRules', label: 'Tax rules (TBC - do not assume UAE VAT)' },
   { key: 'wandersGoverningLaw', label: 'Governing law (TBC)' },
   { key: 'wandersDisputeJurisdiction', label: 'Courts / dispute jurisdiction (TBC)' },
   { key: 'wandersComplaintsContact', label: 'Complaints contact (TBC)' },
@@ -314,13 +314,13 @@ export default function SettingsPage() {
       return
     }
     saveSupabaseRuntimeConfig(parsed.data.url, parsed.data.anonKey)
-    showToast('Cloud credentials saved — reloading…', 'success')
+    showToast('Cloud credentials saved - reloading…', 'success')
     window.setTimeout(() => window.location.reload(), 600)
   }
 
   function disconnectSupabase() {
     clearSupabaseRuntimeConfig()
-    showToast('Disconnected from Supabase — reloading…', 'success')
+    showToast('Disconnected from Supabase - reloading…', 'success')
     window.setTimeout(() => window.location.reload(), 600)
   }
 
@@ -722,7 +722,7 @@ export default function SettingsPage() {
     try {
       resetSheetsImportFlag()
       await clearLocalData()
-      showToast('Local data cleared — defaults restored', 'success')
+      showToast('Local data cleared - defaults restored', 'success')
       window.location.reload()
     } catch (e) {
       showToast(errorMessage(e, 'Clear failed'), 'error')
@@ -1038,7 +1038,7 @@ export default function SettingsPage() {
               <br />
               CRM, quotes, invoices, expenses, and settings stay on this device. They are{' '}
               <strong style={{ color: colors.text }}>not</strong> synced to the cloud. Clearing browser
-              site data deletes everything — download a backup regularly.
+              site data deletes everything - download a backup regularly.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
               <button
@@ -1200,7 +1200,7 @@ export default function SettingsPage() {
             <h2 style={{ ...sectionTitleStyle, margin: 0 }}>{t('page.settings.section.companyDocuments')}</h2>
             <p style={{ color: colors.muted2, fontSize: 12, margin: '6px 0 0', maxWidth: 560, lineHeight: 1.5 }}>
               Trade license, VAT certificate, and other company papers. Upload files to Google Drive,
-              then paste the share link here. Central stores links only — not the files.
+              then paste the share link here. Central stores links only - not the files.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1284,13 +1284,13 @@ export default function SettingsPage() {
                   <tr key={doc.id} style={doc.deleted_at ? { opacity: 0.65 } : undefined}>
                     <td style={tdStyle}>{companyDocCategoryLabel(doc.category)}</td>
                     <td style={tdStyle}>
-                      {doc.title || '—'}
+                      {doc.title || '-'}
                       {doc.deleted_at ? (
                         <span style={{ marginLeft: 6, fontSize: 11, color: colors.muted2 }}>archived</span>
                       ) : null}
                     </td>
                     <td style={tdStyle}>
-                      {doc.expires_on ? String(doc.expires_on).slice(0, 10) : '—'}
+                      {doc.expires_on ? String(doc.expires_on).slice(0, 10) : '-'}
                     </td>
                     <td style={tdStyle}>
                       {doc.drive_url ? (
@@ -1303,7 +1303,7 @@ export default function SettingsPage() {
                           Open
                         </a>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </td>
                     <td style={tdStyle}>
@@ -1350,7 +1350,7 @@ export default function SettingsPage() {
           <p style={{ margin: 0, fontSize: 13, color: colors.muted }}>
             {numberingLoading
               ? 'Loading sequences…'
-              : 'No sequences yet — apply the M2 migration, or finalize a document to create one.'}
+              : 'No sequences yet - apply the M2 migration, or finalize a document to create one.'}
           </p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -1620,13 +1620,13 @@ export default function SettingsPage() {
               <option key={opt.id} value={opt.id} disabled={!opt.available}>
                 {opt.available
                   ? opt.label
-                  : `${opt.label} — ${opt.unavailableReason || 'Coming later'}`}
+                  : `${opt.label} - ${opt.unavailableReason || 'Coming later'}`}
               </option>
             ))}
           </select>
           <p style={{ margin: '6px 0 0', fontSize: 12, color: colors.muted2, lineHeight: 1.45 }}>
             Zoho, Gmail, or Microsoft 365. Connect the provider below before selecting it. M365
-            includes inbox (Phase B). Gmail inbox still Phase B (CASA). IMAP deferred — see
+            includes inbox (Phase B). Gmail inbox still Phase B (CASA). IMAP deferred - see
             COMPLIANCE_NOTES.
           </p>
         </div>
@@ -1647,7 +1647,7 @@ export default function SettingsPage() {
               color: colors.muted,
             }}
           >
-            <strong style={{ color: colors.warn }}>Rotate Zoho credentials</strong> — before RLS
+            <strong style={{ color: colors.warn }}>Rotate Zoho credentials</strong> - before RLS
             hardening, any signed-in user could read client secret and refresh token. Regenerate them
             in the Zoho API Console, paste the new values below, save, then confirm here.
             <div style={{ marginTop: 10 }}>
@@ -1694,7 +1694,7 @@ export default function SettingsPage() {
           <code style={{ color: '#ff9f4a' }}>ZohoMail.accounts.READ</code>, then paste credentials
           below. Set Calendar sync / Mail to <strong>yes</strong> to enable. Use regional domains if
           your org is on .eu / .in (e.g. <code>https://accounts.zoho.eu</code>). Calendar needs both
-          calendar + event scopes — event alone returns 401 when listing calendars.
+          calendar + event scopes - event alone returns 401 when listing calendars.
         </p>
         <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.55 }}>
           <strong style={{ color: colors.text }}>Safari tip:</strong> Zoho blocks direct browser
@@ -1705,7 +1705,7 @@ export default function SettingsPage() {
           </code>
           <br />
           Or in Supabase Dashboard → Edge Functions → Create: function name{' '}
-          <code>zoho-proxy</code>, file name <code>index.ts</code> (required — not the
+          <code>zoho-proxy</code>, file name <code>index.ts</code> (required - not the
           function name), paste the full repo file{' '}
           <code>supabase/functions/zoho-proxy/index.ts</code>. If you already deployed as{' '}
           <code>bright-function</code>, that also works. Also confirm{' '}
@@ -1781,7 +1781,7 @@ export default function SettingsPage() {
           <h2 style={sectionTitleStyle}>{t('page.settings.section.sheetsImport')}</h2>
           <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.5 }}>
             Pull your existing CRM, quotes, invoices, and catalog from an Apps Script migration
-            export into this browser. This replaces local data — download a backup first. Never
+            export into this browser. This replaces local data - download a backup first. Never
             put export files in <code>app/public</code>: everything there is published online.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -1815,7 +1815,7 @@ export default function SettingsPage() {
         <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.5 }}>
           Change the password you use to sign in to Central. Minimum {MIN_PASSWORD_LENGTH} characters.
           {isLocalMode
-            ? ' Local mode does not store passwords — this only applies after you connect Supabase.'
+            ? ' Local mode does not store passwords - this only applies after you connect Supabase.'
             : ''}
         </p>
         <div style={{ display: 'grid', gap: 10, maxWidth: 360, marginBottom: 12 }}>
@@ -1878,7 +1878,7 @@ export default function SettingsPage() {
             <tbody>
               {users.map((u) => (
                 <tr key={u.id}>
-                  <td style={tdStyle}>{u.name || '—'}</td>
+                  <td style={tdStyle}>{u.name || '-'}</td>
                   <td style={tdStyle}>{u.email}</td>
                   <td style={tdStyle}>{u.role}</td>
                   <td style={tdStyle}>{u.active ? 'Yes' : 'No'}</td>
@@ -1924,7 +1924,7 @@ export default function SettingsPage() {
           >
             {USER_ROLES.map((role) => (
               <option key={role} value={role}>
-                {ROLE_LABELS[role]} — {ROLE_DESCRIPTIONS[role]}
+                {ROLE_LABELS[role]} - {ROLE_DESCRIPTIONS[role]}
               </option>
             ))}
           </select>

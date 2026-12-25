@@ -73,7 +73,7 @@ export default function ClientsPage() {
                     <Link to={`/clients/${c.id}`}>{c.company_name || 'No name'}</Link>
                     {c.short_name && c.short_name !== c.company_name ? <span className={styles.sub}> · {c.short_name}</span> : null}
                   </td>
-                  <td>{c.trn || '—'}</td>
+                  <td>{c.trn || '-'}</td>
                   <td>{c.email}</td>
                 </tr>
               ))}

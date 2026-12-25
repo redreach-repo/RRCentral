@@ -29,7 +29,7 @@ export function stubAnswerFromHits(query: string, hits: AiKnowledgeHit[]): strin
   }
   const top = hits.slice(0, 3)
   const lines = top.map((h, i) => `${i + 1}. ${h.title || 'Untitled'}: ${h.body.slice(0, 160)}`)
-  return `Retrieved ${hits.length} snippet(s) for “${query.trim()}” (draft — not model output):\n${lines.join('\n')}`
+  return `Retrieved ${hits.length} snippet(s) for “${query.trim()}” (draft - not model output):\n${lines.join('\n')}`
 }
 
 export async function invokeAiGateway(input: {

@@ -101,7 +101,7 @@ export default function TwoStepCard() {
         }
         next.push({
           email,
-          role: String(row.role || '').trim() || '—',
+          role: String(row.role || '').trim() || '-',
           active: true,
           has_two_step: parseYesNo(String(row.has_two_step ?? '')),
         })
@@ -194,7 +194,7 @@ export default function TwoStepCard() {
       </p>
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 8px', lineHeight: 1.45 }}>
-          Showing {shown.length} team row{shown.length === 1 ? '' : 's'} from CSV (session only — Clear CSV filter
+          Showing {shown.length} team row{shown.length === 1 ? '' : 's'} from CSV (session only - Clear CSV filter
           resets).
         </p>
       ) : null}

@@ -136,7 +136,7 @@ export async function submitWebsiteInquiry(input: WebsiteInquiryInput): Promise<
 
 export function mailtoForInquiry(input: WebsiteInquiryInput): string {
   const brand = verticalBrandForInquiry(input.vertical)
-  const subject = encodeURIComponent(`Red Reach enquiry${brand ? ` — ${brand}` : ''}`)
+  const subject = encodeURIComponent(`Red Reach enquiry${brand ? ` - ${brand}` : ''}`)
   const body = encodeURIComponent(
     [`Name: ${input.name}`, `Email: ${input.email}`, `Phone: ${input.phone}`, `Vertical: ${brand}`, '', input.message].join(
       '\n',

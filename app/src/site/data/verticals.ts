@@ -85,7 +85,7 @@ export const VERTICALS: Vertical[] = [
       {
         step: '02',
         title: 'Tailored strategy',
-        body: 'Bespoke, actionable roadmaps designed for your goals — not a template deck.',
+        body: 'Bespoke, actionable roadmaps designed for your goals - not a template deck.',
       },
       {
         step: '03',
@@ -181,7 +181,7 @@ export const VERTICALS: Vertical[] = [
       },
       {
         title: 'Scale without friction',
-        body: 'Grow or reduce capacity as demand changes — continuity stays intact.',
+        body: 'Grow or reduce capacity as demand changes - continuity stays intact.',
       },
     ],
   },
@@ -222,7 +222,7 @@ export const VERTICALS: Vertical[] = [
     highlights: [
       {
         title: 'Philippines',
-        body: 'Lagoons, reefs, whale sharks, and White Beach — with no visa required for many travellers.',
+        body: 'Lagoons, reefs, whale sharks, and White Beach - with no visa required for many travellers.',
       },
       {
         title: 'Kerala',
@@ -234,7 +234,7 @@ export const VERTICALS: Vertical[] = [
       },
       {
         title: 'Tailor-made, never templated',
-        body: 'Every itinerary is built around your pace, interests, and comfort — not a brochure.',
+        body: 'Every itinerary is built around your pace, interests, and comfort - not a brochure.',
       },
     ],
   },
@@ -364,7 +364,7 @@ export const VERTICALS: Vertical[] = [
     highlights: [
       {
         title: 'Flexible learning',
-        body: 'Join as many courses as you need, when it suits you — learn-life balance.',
+        body: 'Join as many courses as you need, when it suits you - learn-life balance.',
       },
       {
         title: 'Professional certification',
@@ -372,7 +372,7 @@ export const VERTICALS: Vertical[] = [
       },
       {
         title: 'A clear path',
-        body: 'Discover, build foundations, apply, refine, then advance — on purpose.',
+        body: 'Discover, build foundations, apply, refine, then advance - on purpose.',
       },
       {
         title: 'Courses that travel',
@@ -502,7 +502,7 @@ export const PRINCIPLES = [
   {
     n: '02',
     title: 'Client-centric by default',
-    body: 'Transparency, goal alignment, and outcomes you can measure — not theatre.',
+    body: 'Transparency, goal alignment, and outcomes you can measure - not theatre.',
   },
   {
     n: '03',

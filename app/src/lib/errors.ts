@@ -28,7 +28,7 @@ export function rawErrorMessage(err: unknown, fallback = 'Something went wrong')
     const parts = [o.message, o.details, o.hint].filter(
       (v): v is string => typeof v === 'string' && Boolean(v.trim()),
     )
-    if (parts.length) return parts.join(' — ')
+    if (parts.length) return parts.join(' - ')
   }
   return fallback
 }

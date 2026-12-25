@@ -27,7 +27,7 @@ export const WANDER_REGIONS: WanderRegion[] = [
     kicker: 'Limestone, lagoon, bangka',
     headline: 'Island days that actually hold.',
     story:
-      'Palawan first. Then Cebu, Boracay, Bohol, Cagayan de Oro when the brief asks. From Dubai we plan the water days, the island hops and the nights on shore — not a flyer with a departure date.',
+      'Palawan first. Then Cebu, Boracay, Bohol, Cagayan de Oro when the brief asks. From Dubai we plan the water days, the island hops and the nights on shore - not a flyer with a departure date.',
     places: [
       {
         name: 'Palawan',

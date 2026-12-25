@@ -218,7 +218,7 @@ export default function PlanningGoalsPage() {
             Goals
           </h1>
           <p className={docsStyles.subtitle}>
-            Period targets for revenue and deals. Scenario stubs hold assumptions only — no live forecast.
+            Period targets for revenue and deals. Scenario stubs hold assumptions only - no live forecast.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

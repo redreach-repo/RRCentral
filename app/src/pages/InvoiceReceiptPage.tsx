@@ -196,15 +196,15 @@ export default function InvoiceReceiptPage() {
                 </div>
                 <div className={styles.docMeta}>
                   <div className={styles.docLabel}>{title}</div>
-                  <h1>{invoice.reference_number || '—'}</h1>
+                  <h1>{invoice.reference_number || '-'}</h1>
                   <div className={styles.metaGrid}>
                     <div>
                       <span style={{ color: '#555' }}>{t('page.receipt.date')}: </span>
-                      {receiptDate ? format(new Date(receiptDate), 'dd MMM yyyy') : '—'}
+                      {receiptDate ? format(new Date(receiptDate), 'dd MMM yyyy') : '-'}
                     </div>
                     <div>
                       <span style={{ color: '#555' }}>{t('page.receipt.invoiceDate')}: </span>
-                      {invoice.date ? format(new Date(invoice.date), 'dd MMM yyyy') : '—'}
+                      {invoice.date ? format(new Date(invoice.date), 'dd MMM yyyy') : '-'}
                     </div>
                     <div>
                       <span style={{ color: '#555' }}>{t('page.receipt.paymentStatus')}: </span>
@@ -257,7 +257,7 @@ export default function InvoiceReceiptPage() {
                     {t('page.receipt.forInvoice')}
                   </h3>
                   <p style={{ margin: 0, lineHeight: 1.5, fontSize: 14 }}>
-                    <strong>{invoice.reference_number || '—'}</strong>
+                    <strong>{invoice.reference_number || '-'}</strong>
                     {invoice.description ? (
                       <>
                         <br />
@@ -296,11 +296,11 @@ export default function InvoiceReceiptPage() {
                     payments.map((p) => (
                       <tr key={p.id} style={{ borderBottom: '1px solid #eee' }}>
                         <td style={{ padding: '8px 6px' }}>
-                          {p.created_at ? format(new Date(p.created_at), 'dd MMM yyyy') : '—'}
+                          {p.created_at ? format(new Date(p.created_at), 'dd MMM yyyy') : '-'}
                         </td>
-                        <td style={{ padding: '8px 6px' }}>{p.method || '—'}</td>
+                        <td style={{ padding: '8px 6px' }}>{p.method || '-'}</td>
                         <td style={{ padding: '8px 6px' }}>
-                          {p.bank_reference || p.external_ref || p.notes || '—'}
+                          {p.bank_reference || p.external_ref || p.notes || '-'}
                         </td>
                         <td style={{ padding: '8px 6px', textAlign: 'right' }}>
                           {formatMoneyAmount(Number(p.amount || 0), p.currency || currency)}
@@ -334,7 +334,7 @@ export default function InvoiceReceiptPage() {
                     formatMoneyAmount(paidTotal || Number(invoice.amount || 0), currency),
                   )
                   .replace('{client}', billTo.companyName || invoice.client)
-                  .replace('{ref}', invoice.reference_number || '—')}
+                  .replace('{ref}', invoice.reference_number || '-')}
               </p>
             </div>
             <div className={styles.footerBar} data-pdf-footer>

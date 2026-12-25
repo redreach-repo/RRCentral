@@ -104,7 +104,7 @@ export async function sendGmailMail(
   opts: SendMailOpts,
 ): Promise<void> {
   if (!isGmailMailEnabled(settings)) {
-    throw new Error('Gmail send is disabled — connect Gmail in Settings and set Mail to yes')
+    throw new Error('Gmail send is disabled - connect Gmail in Settings and set Mail to yes')
   }
   await callGmail({
     action: 'sendMail',

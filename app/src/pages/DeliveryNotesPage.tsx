@@ -742,7 +742,7 @@ export default function DeliveryNotesPage() {
                     className={actionsOpenId === note.id ? docsStyles.rowExpanded : undefined}
                   >
                     <td className={docsStyles.colRef}>
-                      <div className={docsStyles.ref}>{note.reference_number || '—'}</div>
+                      <div className={docsStyles.ref}>{note.reference_number || '-'}</div>
                       <div className={docsStyles.meta}>{chainLabel(note)}</div>
                       {!noteInvoiceRef(note, invoiceRefs, notes, goneRefs) && !(note as DeliveryNoteRow).deleted_at ? (
                         <Link
@@ -756,11 +756,11 @@ export default function DeliveryNotesPage() {
                       ) : null}
                     </td>
                     <td className={`${docsStyles.colClient} ${docsStyles.clientCell}`}>
-                      {note.client || '—'}
+                      {note.client || '-'}
                     </td>
-                    <td className={docsStyles.colDivision}>{note.quote_ref || '—'}</td>
+                    <td className={docsStyles.colDivision}>{note.quote_ref || '-'}</td>
                     <td className={docsStyles.colDate}>
-                      {note.date ? format(new Date(note.date), 'dd MMM yyyy') : '—'}
+                      {note.date ? format(new Date(note.date), 'dd MMM yyyy') : '-'}
                     </td>
                     <td className={docsStyles.colStatus}>
                       <StatusPill status={note.status} />
@@ -778,7 +778,7 @@ export default function DeliveryNotesPage() {
 
       <Modal open={createOpen} title="Delivery note from quotation" onClose={() => setCreateOpen(false)} width={520}>
         <p style={{ color: colors.muted, fontSize: 14, marginTop: 0, lineHeight: 1.5 }}>
-          Copies line items and quantities from the quotation. Prices are omitted — this is a goods
+          Copies line items and quantities from the quotation. Prices are omitted - this is a goods
           receipt, not an invoice.
         </p>
         <div style={fieldStyle}>
@@ -796,7 +796,7 @@ export default function DeliveryNotesPage() {
             <option value="">Select a quotation…</option>
             {eligibleQuotes.map((q) => (
               <option key={q.id} value={q.id}>
-                {q.reference_number} — {q.client || 'No client'} ({q.status})
+                {q.reference_number} - {q.client || 'No client'} ({q.status})
               </option>
             ))}
           </select>
@@ -898,7 +898,7 @@ export default function DeliveryNotesPage() {
               value={form.delivery_terms}
               onChange={(e) => setForm((f) => ({ ...f, delivery_terms: e.target.value }))}
             >
-              <option value="">—</option>
+              <option value="">-</option>
               {DELIVERY_TERMS.map((t) => (
                 <option key={t} value={t}>
                   {t}
@@ -1044,13 +1044,13 @@ export default function DeliveryNotesPage() {
                             ))}
                           </select>
                         </td>
-                        <td style={{ ...tdStyle, textAlign: 'right' }}>{b ? b.ordered : '—'}</td>
-                        <td style={{ ...tdStyle, textAlign: 'right' }}>{b ? b.deliveredBefore : '—'}</td>
+                        <td style={{ ...tdStyle, textAlign: 'right' }}>{b ? b.ordered : '-'}</td>
+                        <td style={{ ...tdStyle, textAlign: 'right' }}>{b ? b.deliveredBefore : '-'}</td>
                         <td
                           style={{ ...tdStyle, textAlign: 'right', color: b?.over ? colors.warn : undefined, fontWeight: b?.over ? 600 : undefined }}
                           title={b ? `${b.leftBefore} left before this delivery` : undefined}
                         >
-                          {b ? b.leftAfter : '—'}
+                          {b ? b.leftAfter : '-'}
                         </td>
                       </>
                     ) : null}
@@ -1138,7 +1138,7 @@ export default function DeliveryNotesPage() {
             ) : null}
           </div>
           <p style={{ margin: '6px 0 0', fontSize: 12, color: colors.muted, lineHeight: 1.45 }}>
-            Prefer Google Drive — paste the share link so the CRM stays light. Legacy in-app copies
+            Prefer Google Drive - paste the share link so the CRM stays light. Legacy in-app copies
             below can still be removed.
           </p>
         </div>

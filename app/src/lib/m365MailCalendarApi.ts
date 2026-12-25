@@ -102,7 +102,7 @@ export async function disconnectM365(): Promise<void> {
 
 export async function sendM365Mail(settings: ProviderSettings, opts: SendMailOpts): Promise<void> {
   if (!isM365MailEnabled(settings)) {
-    throw new Error('Microsoft 365 send is disabled — connect M365 in Settings')
+    throw new Error('Microsoft 365 send is disabled - connect M365 in Settings')
   }
   await callM365({
     action: 'sendMail',
@@ -118,7 +118,7 @@ export async function listM365Inbox(
   opts?: ListMailOpts,
 ): Promise<MailMessage[]> {
   if (!isM365MailEnabled(settings)) {
-    throw new Error('Microsoft 365 mail is disabled — connect M365 in Settings')
+    throw new Error('Microsoft 365 mail is disabled - connect M365 in Settings')
   }
   const res = await callM365<{ messages: MailMessage[] }>({
     action: 'listInbox',
@@ -133,7 +133,7 @@ export async function listM365Sent(
   opts?: { limit?: number },
 ): Promise<MailMessage[]> {
   if (!isM365MailEnabled(settings)) {
-    throw new Error('Microsoft 365 mail is disabled — connect M365 in Settings')
+    throw new Error('Microsoft 365 mail is disabled - connect M365 in Settings')
   }
   const res = await callM365<{ messages: MailMessage[] }>({
     action: 'listSent',

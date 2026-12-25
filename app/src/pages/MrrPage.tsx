@@ -347,7 +347,7 @@ export default function MrrPage() {
 
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 12px', lineHeight: 1.45 }}>
-          Showing MRR from CSV (session only — Clear CSV filter resets).
+          Showing MRR from CSV (session only - Clear CSV filter resets).
         </p>
       ) : null}
 

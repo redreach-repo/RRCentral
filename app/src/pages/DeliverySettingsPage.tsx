@@ -106,7 +106,7 @@ export default function DeliverySettingsPage() {
         return
       }
       setRateDraft(next)
-      showToast('Rates loaded from CSV — review and Save rates', 'success')
+      showToast('Rates loaded from CSV - review and Save rates', 'success')
     } catch (e) {
       showToast(errorMessage(e, 'Could not import rates CSV'), 'error')
     } finally {

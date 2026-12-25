@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { siteAsset } from '../assets'
-import { DEFAULT_OG_IMAGE, publicUrl, type SeoInput } from '../data/seo'
+import { DEFAULT_OG_IMAGE, canonicalUrl, type SeoInput } from '../data/seo'
 import { SITE } from '../data/verticals'
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
@@ -28,7 +28,7 @@ export default function Seo({ title, description, path = '/', image = DEFAULT_OG
   useEffect(() => {
     const previous = document.title
     document.title = title
-    const url = publicUrl(path)
+    const url = canonicalUrl(path)
     const host = SITE.publicOrigin.replace(/\/RRCentral\/?$/, '')
     const imageUrl = image.startsWith('http') ? image : `${host}${siteAsset(image)}`
 

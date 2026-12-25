@@ -94,7 +94,7 @@ export default function PublicApiPage() {
       ]
       const created = await createApiKey(keyName, appUserId, scopes)
       setPlaintext(created.plaintext)
-      showToast('API key created — copy it now', 'success')
+      showToast('API key created - copy it now', 'success')
       await load()
     } catch (err) {
       showToast(errorMessage(err, 'Could not create key'), 'error')

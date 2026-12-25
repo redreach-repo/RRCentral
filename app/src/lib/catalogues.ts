@@ -5,7 +5,7 @@ export const BRAND_CATALOGUES = [
     title: 'RR Threads Premium Catalogue',
     divisionCode: '01',
     brand: 'RR Threads',
-    description: 'Premium uniforms catalogue — styles, fabrics, and options.',
+    description: 'Premium uniforms catalogue - styles, fabrics, and options.',
     fileName: 'RR_Threads_Premium_Catalogue.pdf',
     pages: 29,
   },

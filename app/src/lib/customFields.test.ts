@@ -41,6 +41,6 @@ describe('customFields helpers', () => {
   it('displays values for the UI', () => {
     expect(displayFieldValue(def({ field_type: 'boolean' }), true)).toBe('Yes')
     expect(displayFieldValue(def({ field_type: 'multiselect' }), ['A', 'B'])).toBe('A, B')
-    expect(displayFieldValue(def(), null)).toBe('—')
+    expect(displayFieldValue(def(), null)).toBe('-')
   })
 })

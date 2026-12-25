@@ -162,7 +162,7 @@ export default function LedgerPage() {
             Ledger
           </h1>
           <p className={docsStyles.subtitle}>
-            Double-entry journals. Starter chart of accounts is Unverified for tax mapping — confirm with your
+            Double-entry journals. Starter chart of accounts is Unverified for tax mapping - confirm with your
             accountant before filing.
           </p>
         </div>
@@ -352,7 +352,7 @@ export default function LedgerPage() {
                   }}
                 >
                   <h3 style={{ fontSize: 14, margin: 0 }}>
-                    {selected.journal_number} — {selected.memo || 'No memo'}
+                    {selected.journal_number} - {selected.memo || 'No memo'}
                   </h3>
                   <button
                     type="button"

@@ -97,7 +97,7 @@ export const ACTION_CATALOG: ActionDef[] = [
   {
     name: "mark_quote_sent",
     title: "Mark quote sent",
-    description: "Status Sent only — does not email. Always confirm.",
+    description: "Status Sent only - does not email. Always confirm.",
     irreversible: true,
     access: "sales",
   },
@@ -125,7 +125,7 @@ export const ACTION_CATALOG: ActionDef[] = [
   {
     name: "record_payment",
     title: "Record payment",
-    description: "Money in — irreversible without reverse_payment. Always confirm.",
+    description: "Money in - irreversible without reverse_payment. Always confirm.",
     irreversible: true,
     access: "finance",
   },
@@ -147,7 +147,7 @@ export const ACTION_CATALOG: ActionDef[] = [
     name: "create_credit_note",
     title: "Create credit note",
     description:
-      "Issues a credit note immediately (HighMast has no credit-note draft). Irreversible money correction — confirm carefully.",
+      "Issues a credit note immediately (HighMast has no credit-note draft). Irreversible money correction - confirm carefully.",
     irreversible: true,
     access: "finance",
   },
@@ -375,7 +375,7 @@ async function buildPropose(
       questions.push({ field: "account_id", ask: "Which customer account_id should get this note? Look up with GET /customers first." })
     }
     if (!text) questions.push({ field: "text", ask: "What should the timeline note say?" })
-    summary = `Add note on account ${accountId || "?"} — "${text.slice(0, 80)}${text.length > 80 ? "…" : ""}"`
+    summary = `Add note on account ${accountId || "?"} - "${text.slice(0, 80)}${text.length > 80 ? "…" : ""}"`
     preview = { account_id: accountId || null, text: text || null }
   } else if (action === "create_follow_up") {
     const dealId = str(params.deal_id)
@@ -409,7 +409,7 @@ async function buildPropose(
     normalized.division_code = division.padStart(2, "0")
     normalized.currency = str(params.currency) || "AED"
     if (linesParsed.ok) normalized.lines = lines
-    summary = `Create DRAFT invoice for ${client || accountId || "?"} — ${totals ? `${totals.total} ${totals.currency} incl. VAT` : "lines pending"}`
+    summary = `Create DRAFT invoice for ${client || accountId || "?"} - ${totals ? `${totals.total} ${totals.currency} incl. VAT` : "lines pending"}`
     preview = {
       client: client || null,
       account_id: accountId || null,
@@ -426,7 +426,7 @@ async function buildPropose(
     }
     summary =
       action === "finalize_quote"
-        ? `FINALIZE quote ${quoteId || "?"} — issues RR number and locks editing`
+        ? `FINALIZE quote ${quoteId || "?"} - issues RR number and locks editing`
         : `Mark quote ${quoteId || "?"} as Sent (no email will be sent)`
     preview = { quote_id: quoteId || null, irreversible: true }
   } else if (action === "convert_quote_to_invoice") {
@@ -437,14 +437,14 @@ async function buildPropose(
     const percent = num(params.percent) ?? 100
     if (percent < 1 || percent > 100) questions.push({ field: "percent", ask: "Deposit percent must be 1–100 (default 100)." })
     normalized.percent = percent
-    summary = `Convert quote ${quoteId || "?"} to invoice at ${percent}% — locks the invoice`
+    summary = `Convert quote ${quoteId || "?"} to invoice at ${percent}% - locks the invoice`
     preview = { quote_id: quoteId || null, percent, irreversible: true }
   } else if (action === "finalize_invoice") {
     const invoiceId = str(params.invoice_id)
     if (!invoiceId || !UUID_RE.test(invoiceId)) {
       questions.push({ field: "invoice_id", ask: "Which draft invoice_id should I finalize?" })
     }
-    summary = `FINALIZE invoice ${invoiceId || "?"} — issues RR number and locks it`
+    summary = `FINALIZE invoice ${invoiceId || "?"} - issues RR number and locks it`
     preview = { invoice_id: invoiceId || null, irreversible: true }
   } else if (action === "record_payment") {
     const invoiceId = str(params.invoice_id)
@@ -457,7 +457,7 @@ async function buildPropose(
       questions.push({ field: "amount", ask: "How much was paid? (positive number)" })
     }
     if (!method) questions.push({ field: "method", ask: "Payment method? e.g. Bank transfer, Cash, Card." })
-    summary = `RECORD PAYMENT ${amount ?? "?"} via ${method || "?"} on invoice ${invoiceId || "?"} — cannot be edited later`
+    summary = `RECORD PAYMENT ${amount ?? "?"} via ${method || "?"} on invoice ${invoiceId || "?"} - cannot be edited later`
     preview = {
       invoice_id: invoiceId || null,
       amount: amount,
@@ -503,7 +503,7 @@ async function buildPropose(
     if (reason.length < 3) {
       questions.push({ field: "reason", ask: "Why is this credit note being issued?" })
     }
-    summary = `CREATE CREDIT NOTE ${amount ?? "?"} on invoice ${invoiceId || "?"} — issued immediately (no draft in HighMast)`
+    summary = `CREATE CREDIT NOTE ${amount ?? "?"} on invoice ${invoiceId || "?"} - issued immediately (no draft in HighMast)`
     preview = {
       invoice_id: invoiceId || null,
       amount,
@@ -527,7 +527,7 @@ async function buildPropose(
     if (!dnId || !UUID_RE.test(dnId)) {
       questions.push({ field: "delivery_note_id", ask: "Which delivery_note_id should I finalize (issue DN number)?" })
     }
-    summary = `FINALIZE delivery note ${dnId || "?"} — allocates DN number and sets Issued`
+    summary = `FINALIZE delivery note ${dnId || "?"} - allocates DN number and sets Issued`
     preview = { delivery_note_id: dnId || null, irreversible: true }
   } else {
     return { error: "unknown_action", message: `Unhandled action "${action}".`, status: 404 }
@@ -844,7 +844,7 @@ async function executeAction(ctx: ActionContext, action: string, params: Record<
       sent: true,
       quote_id: q.id,
       quote_number: q.reference_number,
-      note: "Status only — nothing was emailed.",
+      note: "Status only - nothing was emailed.",
       highmast_url: highmastUrl(`/quotations`),
     }
   }
@@ -1034,7 +1034,7 @@ async function executeAction(ctx: ActionContext, action: string, params: Record<
       },
       "create the credit note",
     )
-    return { ...(res as Row), highmast_url: highmastUrl(`/invoices`), note: "Credit note issued immediately — no draft stage in HighMast." }
+    return { ...(res as Row), highmast_url: highmastUrl(`/invoices`), note: "Credit note issued immediately - no draft stage in HighMast." }
   }
 
   if (action === "create_delivery_note") {

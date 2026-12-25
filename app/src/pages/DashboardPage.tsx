@@ -526,7 +526,7 @@ export default function DashboardPage() {
                 </h3>
                 {domainAlerts.length === 0 ? (
                   <p style={{ color: colors.muted2, fontSize: 13, margin: 0, lineHeight: 1.45 }}>
-                    {ownedDomains.length} domain{ownedDomains.length === 1 ? '' : 's'} tracked — none
+                    {ownedDomains.length} domain{ownedDomains.length === 1 ? '' : 's'} tracked - none
                     expiring in the next 90 days.
                   </p>
                 ) : (
@@ -576,10 +576,10 @@ export default function DashboardPage() {
                   <li key={q.id}>
                     <Link to={`/quotations?ref=${encodeURIComponent(q.reference_number || q.id)}`} className={dash.docRow}>
                       <span className={dash.docMuted}>
-                        {q.date ? format(parseISO(q.date.slice(0, 10)), 'dd MMM') : '—'}
+                        {q.date ? format(parseISO(q.date.slice(0, 10)), 'dd MMM') : '-'}
                       </span>
                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {q.client || '—'}
+                        {q.client || '-'}
                       </span>
                       <span className={dash.docAmount}>{formatMoney(q.amount)}</span>
                       <StatusPill status={q.status} />
@@ -606,10 +606,10 @@ export default function DashboardPage() {
                   <li key={inv.id}>
                     <div className={dash.docRow}>
                       <span className={dash.docMuted}>
-                        {inv.date ? format(parseISO(inv.date.slice(0, 10)), 'dd MMM') : '—'}
+                        {inv.date ? format(parseISO(inv.date.slice(0, 10)), 'dd MMM') : '-'}
                       </span>
                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {inv.client || '—'}
+                        {inv.client || '-'}
                       </span>
                       <span className={dash.docAmount}>{formatMoney(inv.amount)}</span>
                       <StatusPill status={inv.payment_status || inv.status} />
@@ -683,7 +683,7 @@ export default function DashboardPage() {
                         {d.brand}
                       </td>
                       <td style={tdStyle}>{d.openCount}</td>
-                      <td style={tdStyle}>{d.winRate === null ? '—' : `${Math.round(d.winRate * 100)}%`}</td>
+                      <td style={tdStyle}>{d.winRate === null ? '-' : `${Math.round(d.winRate * 100)}%`}</td>
                       <td style={{ ...tdStyle, color: d.outstandingAmount ? colors.warn : undefined }}>
                         {formatMoney(d.outstandingAmount)}
                       </td>

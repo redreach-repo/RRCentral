@@ -115,7 +115,7 @@ export default function EmailComposeModal({
     if (!open) return
     const p = primaryContact(contacts)
     setTo(p?.email || emails[0] || '')
-    setSubject(defaultSubject || `Follow-up — ${companyName}`)
+    setSubject(defaultSubject || `Follow-up - ${companyName}`)
     setBody(
       defaultBody ||
         `Dear ${p?.name || 'team'},\n\nI hope you are well.\n\nBest regards,\n${settings.companyName || 'Red Reach Middle East FZE'}`,
@@ -241,7 +241,7 @@ export default function EmailComposeModal({
   }
 
   return (
-    <Modal open={open} title={`Email — ${companyName}`} onClose={onClose} width={560}>
+    <Modal open={open} title={`Email - ${companyName}`} onClose={onClose} width={560}>
       <div style={fieldStyle}>
         <label style={labelStyle}>To</label>
         {emails.length > 0 ? (
@@ -266,7 +266,7 @@ export default function EmailComposeModal({
         )}
         {emails.length === 0 ? (
           <p style={{ margin: '6px 0 0', fontSize: 12, color: colors.muted2 }}>
-            No contact emails on this company — enter an address manually.
+            No contact emails on this company - enter an address manually.
           </p>
         ) : null}
       </div>
@@ -382,7 +382,7 @@ export default function EmailComposeModal({
             ? 'To send from your own mailbox, open Mail and press Allow sending once.'
             : zohoEnabled
               ? 'Sends through Zoho Mail using credentials in Settings.'
-              : 'Zoho Mail is off — opens your default mail client instead. Enable Zoho in Settings to send in-app.'}
+              : 'Zoho Mail is off - opens your default mail client instead. Enable Zoho in Settings to send in-app.'}
       </p>
     </Modal>
   )

@@ -11,7 +11,7 @@ export function applyMessageTemplate(
 }
 
 export const DEFAULT_EMAIL_QUOTE_SUBJECT =
-  '{{title}} {{ref}} — {{company}}'
+  '{{title}} {{ref}} - {{company}}'
 
 export const DEFAULT_EMAIL_QUOTE_BODY = `Dear {{contact}},
 
@@ -22,7 +22,7 @@ Amount: {{amount}}{{validUntilLine}}
 Best regards,
 {{company}}`
 
-export const DEFAULT_EMAIL_INVOICE_SUBJECT = '{{title}} {{ref}} — {{company}}'
+export const DEFAULT_EMAIL_INVOICE_SUBJECT = '{{title}} {{ref}} - {{company}}'
 
 export const DEFAULT_EMAIL_INVOICE_BODY = `Dear {{contact}},
 
@@ -39,7 +39,7 @@ export const DEFAULT_WHATSAPP_QUOTE =
 export const DEFAULT_WHATSAPP_CRM =
   'Hello{{contactGreeting}},\n\nFollowing up regarding {{client}}. Kindly update us on the status at your earliest convenience.\n\nBest regards,\n{{company}}'
 
-export const DEFAULT_EMAIL_CRM_SUBJECT = 'Follow-up — {{client}}'
+export const DEFAULT_EMAIL_CRM_SUBJECT = 'Follow-up - {{client}}'
 
 export const DEFAULT_EMAIL_CRM_BODY = `Dear {{contact}},
 

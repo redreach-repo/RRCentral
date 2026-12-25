@@ -236,7 +236,7 @@ export default function ClientPoStaffPanel(props: {
                           {people.map((p) => (
                             <tr key={p.id} style={{ borderTop: `1px solid ${colors.border}` }}>
                               <td style={td}>{p.full_name}</td>
-                              <td style={td}>{p.employee_code || '—'}</td>
+                              <td style={td}>{p.employee_code || '-'}</td>
                               <td style={td}>{sizeForItem(p, item) || <span style={{ color: colors.muted }}>not saved</span>}</td>
                               <td style={num}>{perHead.get(p.id) || 0}</td>
                               {canIssue ? (

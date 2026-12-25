@@ -314,7 +314,7 @@ export function footerPreview(
   if (!s?.company_address.trim()) missing.push('postal address')
   if (!s?.opt_out_text.trim()) missing.push('opt-out line')
   const company = s ? `${s.company_legal_name.trim()}, ${s.company_address.trim().replace(/\s*\n\s*/g, ', ')}` : ''
-  const text = [signature.trim(), '', '—', company, `${s?.opt_out_text.trim() || ''} [Unsubscribe link]`].join('\n')
+  const text = [signature.trim(), '', '-', company, `${s?.opt_out_text.trim() || ''} [Unsubscribe link]`].join('\n')
   return { text, missing }
 }
 

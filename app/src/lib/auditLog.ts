@@ -180,11 +180,11 @@ export function auditRecordLabel(entry: Pick<AuditEntry, 'new_data' | 'old_data'
     const value = data[field]
     if (typeof value === 'string' && value.trim()) return value.trim()
   }
-  return entry.row_id ? entry.row_id.slice(0, 8) : '—'
+  return entry.row_id ? entry.row_id.slice(0, 8) : '-'
 }
 
 function show(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '—'
+  if (value === null || value === undefined || value === '') return '-'
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }

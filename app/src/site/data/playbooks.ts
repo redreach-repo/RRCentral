@@ -28,9 +28,9 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
   marketing: {
     path: '/marketing',
     layout: 'agency',
-    inspiredBy: 'Editorial agency sites — large capabilities, revenue-first case language, no template decks.',
+    inspiredBy: 'Editorial agency sites - large capabilities, revenue-first case language, no template decks.',
     collectionTitle: 'Capabilities',
-    collectionLede: 'Strategy, creative, and media as one system — built to fill the pipeline, not just the feed.',
+    collectionLede: 'Strategy, creative, and media as one system - built to fill the pipeline, not just the feed.',
     stats: [
       { value: '01', label: 'Brief to roadmap' },
       { value: '02', label: 'Campaigns that convert' },
@@ -46,19 +46,19 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
       { title: 'Demand generation', body: 'High-intent capture for logistics, freight, and other noisy B2B categories.' },
       { title: 'Search & content', body: 'Pages and stories that rank, get read, and hand off to sales.' },
       { title: 'Social that works', body: 'Channels treated as distribution, with creative that can actually travel.' },
-      { title: 'Category strategy', body: 'Positioning when the market shifts — not a static annual plan.' },
+      { title: 'Category strategy', body: 'Positioning when the market shifts - not a static annual plan.' },
       { title: 'Reporting you can use', body: 'Dashboards tied to pipeline, not impressions theatre.' },
     ],
     steps: [
       { step: '01', title: 'Deep understanding', body: 'Immerse in your vision, market, and competitors before a single campaign ships.' },
-      { step: '02', title: 'Tailored strategy', body: 'Bespoke, actionable roadmaps designed for your goals — not a template deck.' },
+      { step: '02', title: 'Tailored strategy', body: 'Bespoke, actionable roadmaps designed for your goals - not a template deck.' },
       { step: '03', title: 'Guidance & optimisation', body: 'Implementation support, transparent reporting, and continuous optimisation.' },
     ],
   },
   care: {
     path: '/care',
     layout: 'medical',
-    inspiredBy: 'Qunomedical / Bookimed — patient journey, vetted network, transparent coordination.',
+    inspiredBy: 'Qunomedical / Bookimed - patient journey, vetted network, transparent coordination.',
     collectionTitle: 'Care pathways',
     collectionLede: 'Tell us the condition. We match doctors and hospitals in India, then run travel, stay, and follow-up as one brief.',
     stats: [
@@ -74,7 +74,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
     collection: [
       { title: 'Cardiac & specialist surgery', body: 'Second opinions and treatment plans with centres used to overseas patients.' },
       { title: 'Orthopaedics & joints', body: 'Replacement, sports, and rehab pathways with stay and physio sequenced.' },
-      { title: 'Oncology support', body: 'Matching for diagnosis, treatment, and recovery — paced with the family, not the brochure.' },
+      { title: 'Oncology support', body: 'Matching for diagnosis, treatment, and recovery - paced with the family, not the brochure.' },
       { title: 'Fertility', body: 'Clinic fit, timelines, and travel that respect how personal the brief is.' },
       { title: 'Dental & planned procedures', body: 'Quality and cost in one view, with aftercare booked before departure.' },
       { title: 'Wellness & recovery', body: 'When the medicine is done, the stay and follow-up still have an owner.' },
@@ -91,9 +91,9 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
   connect: {
     path: '/connect',
     layout: 'va',
-    inspiredBy: 'Belay / Boldly — roles you can hire, coverage on your hours, employment admin handled.',
+    inspiredBy: 'Belay / Boldly - roles you can hire, coverage on your hours, employment admin handled.',
     collectionTitle: 'Roles on the bench',
-    collectionLede: 'Dedicated remote professionals, vetted out of Dubai, working your clock — not a rotating task board.',
+    collectionLede: 'Dedicated remote professionals, vetted out of Dubai, working your clock - not a rotating task board.',
     stats: [
       { value: 'Your hours', label: 'Coverage, not time zones as an excuse' },
       { value: 'Dedicated', label: 'People who stay on the account' },
@@ -106,7 +106,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
     ],
     collection: [
       { title: 'Executive administration', body: 'Calendars, inboxes, travel, and the follow-through that makes a week land.' },
-      { title: 'Research & briefing', body: 'Markets, competitors, and decks — prepared before the meeting starts.' },
+      { title: 'Research & briefing', body: 'Markets, competitors, and decks - prepared before the meeting starts.' },
       { title: 'Marketing support', body: 'Content ops, channel admin, and campaign coordination beside RR Marketing when needed.' },
       { title: 'Customer care', body: 'Frontline coverage that stays polite, logged, and on your hours.' },
       { title: 'Data & operations', body: 'CRM hygiene, reporting, and the unglamorous work that keeps revenue honest.' },
@@ -122,7 +122,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
   wanders: {
     path: '/wanders',
     layout: 'travel',
-    inspiredBy: 'Incredible India — full-bleed place names, destination discovery, facts on the photograph, then a plan.',
+    inspiredBy: 'Incredible India - full-bleed place names, destination discovery, facts on the photograph, then a plan.',
     collectionTitle: 'Destinations',
     collectionLede: 'Discover, then plan. Philippines, Kerala and the Himalayas, with room to add more when the brief asks.',
     stats: [
@@ -138,17 +138,17 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
     collection: [
       {
         title: 'Philippines',
-        body: 'Palawan lagoons, Cebu reefs, Boracay, Bohol, whale sharks — island time with logistics that hold.',
+        body: 'Palawan lagoons, Cebu reefs, Boracay, Bohol, whale sharks - island time with logistics that hold.',
         image: 'wander-houseboat.jpg',
       },
       {
         title: 'Kerala',
-        body: 'Houseboats, Ayurveda, Munnar, Wayanad, Kovalam — God’s Own Country at your tempo.',
+        body: 'Houseboats, Ayurveda, Munnar, Wayanad, Kovalam - God’s Own Country at your tempo.',
         image: 'wander-tea.jpg',
       },
       {
         title: 'Nepal, Bhutan & Tibet',
-        body: 'Everest approaches, Tiger’s Nest, Lhasa, festival circuits — altitude and culture with local expertise.',
+        body: 'Everest approaches, Tiger’s Nest, Lhasa, festival circuits - altitude and culture with local expertise.',
         image: 'wander-himalaya.jpg',
       },
       {
@@ -163,7 +163,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
       },
       {
         title: 'High camps',
-        body: 'When the brief is a mountain, we plan the mountain — rest days included.',
+        body: 'When the brief is a mountain, we plan the mountain - rest days included.',
         image: 'wander-nepal.jpg',
       },
     ],
@@ -178,7 +178,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
   threads: {
     path: '/threads',
     layout: 'apparel',
-    inspiredBy: 'Cintas Design Collective / FIGS — industry lookbooks, samples first, brand on the garment.',
+    inspiredBy: 'Cintas Design Collective / FIGS - industry lookbooks, samples first, brand on the garment.',
     collectionTitle: 'Industries',
     collectionLede: 'Hospitality, healthcare, corporate, industrial, kitchen. Tell us the floor. We specify the garment.',
     stats: [
@@ -188,7 +188,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
     ],
     promise: [
       { title: 'See it first', body: 'Fabric, fit, and finish in hand before a production run starts.' },
-      { title: 'The job, not the catalogue', body: 'Coveralls, PPE, scrubs, chef whites, robes — specified for how they are worn.' },
+      { title: 'The job, not the catalogue', body: 'Coveralls, PPE, scrubs, chef whites, robes - specified for how they are worn.' },
       { title: 'Identity that washes', body: 'Logos placed once, correctly, in threads or inks that survive the laundry.' },
     ],
     collection: [
@@ -210,7 +210,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
   trading: {
     path: '/trading',
     layout: 'trade',
-    inspiredBy: 'Flexport / specialist sourcing desks — spec in, QC, then Dubai logistics.',
+    inspiredBy: 'Flexport / specialist sourcing desks - spec in, QC, then Dubai logistics.',
     collectionTitle: 'Where we start',
     collectionLede: 'Categories we already run. Other specified goods on brief. No fake inventory.',
     stats: [
@@ -257,7 +257,7 @@ export const PLAYBOOKS: Record<VerticalSlug, VerticalPlaybook> = {
     collection: [
       { title: 'Airfare & ticketing', body: 'The mechanics of how seats are sold and issued.' },
       { title: 'Logistics operations', body: 'How freight actually moves when the clock is real.' },
-      { title: 'Hospitality', body: 'Floor, desk, and guest recovery — not only theory.' },
+      { title: 'Hospitality', body: 'Floor, desk, and guest recovery - not only theory.' },
       { title: 'Travel & tourism', body: 'Itineraries, destinations, and the guest journey.' },
       { title: 'Healthcare pathways', body: 'For teams who sit beside care, not only clinicians.' },
       { title: 'Wine & cheese tourism', body: 'A specialist module for hosts who sell a region, not a room.' },

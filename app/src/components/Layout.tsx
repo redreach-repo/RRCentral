@@ -258,7 +258,7 @@ export default function Layout() {
       <div className={styles.ambient} aria-hidden />
       {isLocalMode && (
         <div className={styles.localBanner} role="alert">
-          <strong>Local mode.</strong> CRM data stays in Supabase — this browser is empty until you{' '}
+          <strong>Local mode.</strong> CRM data stays in Supabase - this browser is empty until you{' '}
           <Link to="/settings#connect-supabase" style={{ color: 'inherit', textDecoration: 'underline' }}>
             Connect Supabase
           </Link>{' '}
@@ -458,7 +458,7 @@ export default function Layout() {
               title={
                 reminders.due
                   ? `${reminders.counts.overdue} overdue, ${reminders.counts.today} due today (${reminders.counts.mine} yours)` +
-                    (reminders.permission === 'default' ? ' — click to enable desktop reminders' : '')
+                    (reminders.permission === 'default' ? ' - click to enable desktop reminders' : '')
                   : reminders.permission === 'default'
                     ? 'Enable desktop reminders for due follow-ups'
                     : 'No follow-ups due'

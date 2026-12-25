@@ -1,5 +1,11 @@
-# M13 security headers for static / GitHub Pages hosting.
+# Security headers for hosts that read a _headers file (Netlify, Cloudflare Pages
+# and similar). GitHub Pages, which serves highmast.redreach.ae today, IGNORES
+# this file: there the Content-Security-Policy comes from the <meta> tag in
+# index.html (which cannot carry frame-ancestors) and HTTPS is forced by
+# "Enforce HTTPS". Kept so the headers are ready if hosting moves.
 /*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

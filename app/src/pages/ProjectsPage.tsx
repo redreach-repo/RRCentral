@@ -157,7 +157,7 @@ export default function ProjectsPage() {
             Projects
           </h1>
           <p className={docsStyles.subtitle}>
-            Track delivery projects, cost lines, WIP and retention (Unverified stub — not full job-cost accounting).
+            Track delivery projects, cost lines, WIP and retention (Unverified stub - not full job-cost accounting).
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -321,7 +321,7 @@ export default function ProjectsPage() {
             {selected ? (
               <div style={{ marginTop: 12 }}>
                 <h3 style={{ fontSize: 14 }}>
-                  {selected.name} — spent {spent.toFixed(2)} AED · health {health} · WIP{' '}
+                  {selected.name} - spent {spent.toFixed(2)} AED · health {health} · WIP{' '}
                   {computeWipAed({
                     spentAed: spent,
                     billedToDateAed: selected.billed_to_date_aed,

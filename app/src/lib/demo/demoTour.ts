@@ -24,7 +24,7 @@ export const DEMO_TOUR_STEPS: DemoTourStep[] = [
   {
     id: 'accounts',
     title: 'Accounts',
-    body: 'Open Sandstone Logistics — a fictional fleet client on Falcon Bay.',
+    body: 'Open Sandstone Logistics - a fictional fleet client on Falcon Bay.',
     to: '/accounts',
   },
   {
@@ -48,7 +48,7 @@ export const DEMO_TOUR_STEPS: DemoTourStep[] = [
   {
     id: 'invoice',
     title: 'Invoice',
-    body: 'Oasis Fit has a paid invoice and one unpaid — classic AR story.',
+    body: 'Oasis Fit has a paid invoice and one unpaid - classic AR story.',
     to: '/invoices',
   },
   {

@@ -72,7 +72,7 @@ const emptyForm = (): AdvanceForm => ({
 })
 
 function shortDate(d: string | null | undefined): string {
-  if (!d) return '—'
+  if (!d) return '-'
   try {
     return format(new Date(d), 'dd MMM yyyy')
   } catch {
@@ -447,7 +447,7 @@ export default function SupplierAdvancesPage() {
                           <td className={docsStyles.colRef}>
                             <div className={docsStyles.ref}>{po ? `PO ${po.po_number}` : 'Client PO'}</div>
                             {po ? <div className={docsStyles.meta}>{clientPoPartyName(po)}</div> : null}
-                            <div className={docsStyles.meta}>Quote {a.quote_reference || '—'}</div>
+                            <div className={docsStyles.meta}>Quote {a.quote_reference || '-'}</div>
                           </td>
                           <td className={`${docsStyles.colAmount} ${docsStyles.amount}`}>{formatAED(a.amount)}</td>
                           <td className={docsStyles.colAmount}>

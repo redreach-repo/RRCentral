@@ -237,7 +237,7 @@ function CsvToolbar({
             'quick_update_crm',
             'crm',
             entry.company_name,
-            `owner=${fieldPatch.owner || '—'}`,
+            `owner=${fieldPatch.owner || '-'}`,
             author.email,
             entry.id,
           )

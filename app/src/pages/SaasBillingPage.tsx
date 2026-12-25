@@ -72,7 +72,7 @@ export default function SaasBillingPage() {
   useEffect(() => {
     const checkout = searchParams.get('checkout')
     if (!checkout) return
-    if (checkout === 'success') showToast('Checkout complete — subscription will sync shortly', 'success')
+    if (checkout === 'success') showToast('Checkout complete - subscription will sync shortly', 'success')
     if (checkout === 'cancel') showToast('Checkout canceled', 'info')
     const next = new URLSearchParams(searchParams)
     next.delete('checkout')
@@ -324,11 +324,11 @@ export default function SaasBillingPage() {
               ? ` · period ends ${new Date(sub.current_period_end).toLocaleDateString('en-GB')}`
               : ''}
             {over ? (
-              <div style={{ color: colors.warn, marginTop: 6 }}>Active people exceed included seats — upgrade or trim roster.</div>
+              <div style={{ color: colors.warn, marginTop: 6 }}>Active people exceed included seats - upgrade or trim roster.</div>
             ) : null}
             <p style={{ margin: '8px 0 0', fontSize: 12, color: colors.muted2 }}>
               UAE/GCC VAT: live Stripe Tax registration is Not done. Optional stub: set <code>STRIPE_TAX_STUB=1</code> on
-              saas-checkout to pass <code>automatic_tax.enabled</code> (still Unverified — not for production).
+              saas-checkout to pass <code>automatic_tax.enabled</code> (still Unverified - not for production).
             </p>
           </div>
         ) : null}

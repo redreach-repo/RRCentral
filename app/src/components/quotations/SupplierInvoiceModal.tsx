@@ -381,7 +381,7 @@ export default function SupplierInvoiceModal({ quote, vendors, vatRate, who, onC
       <p style={{ color: colors.muted, fontSize: 14, marginTop: 0, lineHeight: 1.5 }}>
         Store the PDF on <strong style={{ color: colors.text }}>Google Drive</strong>, then paste
         the share link on this quotation’s deal (
-        {supplierInvoiceTarget ? resolveDealRef(supplierInvoiceTarget) : '—'}). A matching expense
+        {supplierInvoiceTarget ? resolveDealRef(supplierInvoiceTarget) : '-'}). A matching expense
         is created for finance reports. Branch quotes on the same deal share the supplier cost.
       </p>
       <div style={fieldStyle}>
@@ -399,7 +399,7 @@ export default function SupplierInvoiceModal({ quote, vendors, vatRate, who, onC
           style={{ ...inputStyle, marginTop: 8 }}
           value={supplierInvoiceDriveTitle}
           onChange={(e) => setSupplierInvoiceDriveTitle(e.target.value)}
-          placeholder="Link title (optional) — e.g. Uniforms INV-8821"
+          placeholder="Link title (optional) - e.g. Uniforms INV-8821"
         />
         {supplierInvoiceHint ? (
           <p style={{ margin: '6px 0 0', fontSize: 13, color: colors.muted }}>{supplierInvoiceHint}</p>
@@ -423,7 +423,7 @@ export default function SupplierInvoiceModal({ quote, vendors, vatRate, who, onC
             onChange={(e) =>
               setSupplierInvoiceForm((f) => ({ ...f, supplier_invoice_no: e.target.value }))
             }
-            placeholder="e.g. INV-8821 — not a vendor ID"
+            placeholder="e.g. INV-8821 - not a vendor ID"
           />
           <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
             The number on the supplier’s tax invoice. You do not register a vendor number.
@@ -486,7 +486,7 @@ export default function SupplierInvoiceModal({ quote, vendors, vatRate, who, onC
             </div>
           ) : null}
           <p style={{ margin: '4px 0 0', fontSize: 11, color: colors.muted }}>
-            Pick a registered vendor or type a new company — saving registers them under Vendors.
+            Pick a registered vendor or type a new company - saving registers them under Vendors.
           </p>
         </div>
         <div style={fieldStyle}>

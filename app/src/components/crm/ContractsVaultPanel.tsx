@@ -323,7 +323,7 @@ export default function ContractsVaultPanel({
       })
       setLastLinkUrl(url)
       await logActivity('send_nda', 'legal_document', doc.id.slice(0, 8), `${entry.company_name} · sent for signature`, user?.email || '')
-      showToast('Sign link ready — copy and send it to the client.', 'success')
+      showToast('Sign link ready - copy and send it to the client.', 'success')
       await load()
     } catch (e) {
       showToast(errorMessage(e, 'Could not create the sign link.'), 'error')
@@ -336,7 +336,7 @@ export default function ContractsVaultPanel({
     return (
       <p style={{ fontSize: 13, color: colors.muted, margin: '12px 0' }}>
         Run <code>supabase/migrations/20261206120000_legal_documents.sql</code> in the Supabase SQL editor to enable
-        the contracts vault and NDA signing links (assent capture — not UAE QES).
+        the contracts vault and NDA signing links (assent capture - not UAE QES).
       </p>
     )
   }
@@ -420,7 +420,7 @@ export default function ContractsVaultPanel({
 
       {!approved ? (
         <p style={{ fontSize: 12, color: colors.muted, margin: '0 0 10px' }}>
-          No lawyer-approved NDA template yet — PDFs will say DRAFT. Approve one under{' '}
+          No lawyer-approved NDA template yet - PDFs will say DRAFT. Approve one under{' '}
           <strong>NDA template</strong> in the menu.
         </p>
       ) : null}

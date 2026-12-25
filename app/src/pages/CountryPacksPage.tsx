@@ -142,8 +142,8 @@ export default function CountryPacksPage() {
               </h2>
               <p style={{ margin: '0 0 8px', color: colors.muted, fontSize: 13 }}>{p.description}</p>
               <ul style={{ margin: '0 0 10px', paddingLeft: 18, fontSize: 13, color: colors.muted }}>
-                <li>Tax ID label: {p.rules.taxIdLabel || '—'}</li>
-                <li>Leave types: {(p.rules.leaveTypes || []).join(', ') || '—'}</li>
+                <li>Tax ID label: {p.rules.taxIdLabel || '-'}</li>
+                <li>Leave types: {(p.rules.leaveTypes || []).join(', ') || '-'}</li>
                 <li>Status: {isCountryPackVerified(p) ? 'Verified' : 'Unverified'}</li>
               </ul>
               <button

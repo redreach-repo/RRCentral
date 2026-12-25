@@ -361,7 +361,7 @@ export default function AuditLogPage() {
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                         {format(parseISO(entry.created_at), 'dd MMM yyyy, HH:mm')}
                       </td>
-                      <td style={tdStyle}>{entry.actor_email || '—'}</td>
+                      <td style={tdStyle}>{entry.actor_email || '-'}</td>
                       <td style={{ ...tdStyle, color: OPERATION_COLOR[entry.operation], fontWeight: 600 }}>
                         {OPERATION_LABEL[entry.operation]}
                       </td>
