@@ -61,6 +61,12 @@ Deno.serve(withErrorLog("integration-manage", async (req) => {
     })
   }
 
+  // E-invoice validate and send: Finance (managers) and admins, checked in compliance.ts.
+  if (action.startsWith("einvoice_")) {
+    const handled = await integrationExtensions.handle(action, { body, svc, tenant, caller, json, functionsBase: functionsBase() })
+    return handled || json({ error: "Unknown action" }, 400)
+  }
+
   if (!admin) return json({ error: "Only an admin can manage integrations" }, 403)
 
   if (action === "whatsapp_get") {

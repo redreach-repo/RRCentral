@@ -29,9 +29,9 @@ insert into public.line_items (id, doc_type, reference, line_no, description, qt
   ('8f000000-0000-4000-8000-000000000003', 'Invoice', 'RR-03-26301', 3, 'Twin Name, Driver', 1, 1000, 1000, 50, 1050),
   ('8f000000-0000-4000-8000-000000000004', 'Invoice', 'RR-03-26301', 4, 'Jane Q Doerr, Other person', 1, 100, 100, 5, 105),
   ('8f000000-0000-4000-8000-000000000005', 'Invoice', 'RR-03-26301', 5, 'Monthly fixed fee', 1, 14900, 14900, 745, 15645);
-insert into public.invoices (id, client, date, description, amount, document_kind, credits_invoice_id)
+insert into public.invoices (id, client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
 values ('8b000000-0000-4000-8000-000000000001', 'Backfill Client Ltd', '2026-12-05', 'Credit for 2 days', -1050, 'credit_note',
-        '8a000000-0000-4000-8000-000000000001');
+        '8a000000-0000-4000-8000-000000000001', 'other');
 insert into public.line_items (id, doc_type, reference, line_no, description, qty, unit_price, amount, vat_amount, line_total)
 select '8f000000-0000-4000-8000-000000000006', 'Invoice', reference_number, 1, 'Jane Q Doe, Growth Specialist: 2 days', 1, -1000, -1000, -50, -1050
   from public.invoices where id = '8b000000-0000-4000-8000-000000000001';

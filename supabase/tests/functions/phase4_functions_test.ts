@@ -155,3 +155,13 @@ Deno.test({ name: "quote PDF is a white A4 PDF with the lines and totals (mocked
   assertEquals(new TextDecoder().decode(pdf.slice(0, 5)), "%PDF-")
   assert(pdf.byteLength > 1000)
 } })
+
+// ---------------------------------------------------------------- Tax and e-invoicing (4F)
+Deno.test({ name: "4F e-invoice and provider actions refuse anyone not signed in, and never echo a key", ...opts, fn: async () => {
+  const save = await call("integration-manage", post("integration-manage", { action: "compliance_save", kind: "asp", provider: "storecove", api_key: "sk_live_SECRETSECRETSECRET" }))
+  assertEquals(save.status, 401)
+  assert(!save.text.includes("SECRETSECRET"))
+  const send = await call("integration-manage", post("integration-manage", { action: "einvoice_transmit", invoice_id: "00000000-0000-4000-8000-000000000001", confirm: true }))
+  assertEquals(send.status, 401)
+  assertEquals((await call("integration-manage", post("integration-manage", { action: "einvoice_validate" }, { Authorization: "Bearer someone" }))).status, 401)
+} })

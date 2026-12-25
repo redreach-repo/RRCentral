@@ -73,8 +73,8 @@ function safeEqual(a, b) {
   const x = new TextEncoder().encode(String(a));
   const y = new TextEncoder().encode(String(b));
   let diff = x.length ^ y.length;
-  const n2 = Math.max(x.length, y.length);
-  for (let i = 0; i < n2; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  const n3 = Math.max(x.length, y.length);
+  for (let i = 0; i < n3; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
   return diff === 0;
 }
 async function hmacSha256Hex(secret, body) {
@@ -344,10 +344,10 @@ function currencyDecimals(currency) {
   return 2;
 }
 var POW10 = [];
-function pow10(n2) {
-  if (n2 < 0 || !Number.isInteger(n2)) throw new RangeError(`bad power ${n2}`);
-  if (POW10[n2] === void 0) POW10[n2] = 10n ** BigInt(n2);
-  return POW10[n2];
+function pow10(n3) {
+  if (n3 < 0 || !Number.isInteger(n3)) throw new RangeError(`bad power ${n3}`);
+  if (POW10[n3] === void 0) POW10[n3] = 10n ** BigInt(n3);
+  return POW10[n3];
 }
 function isDecimal(v) {
   return typeof v === "object" && v !== null && "coef" in v && "scale" in v;
@@ -464,8 +464,8 @@ function toDecimalString(m) {
 function toNumber(m) {
   return Number(toDecimalString(m));
 }
-function roundAmount(n2, currency = "AED") {
-  return toNumber(moneyOrZero(n2, currency));
+function roundAmount(n3, currency = "AED") {
+  return toNumber(moneyOrZero(n3, currency));
 }
 function sumAmounts(values, currency = "AED") {
   let total = 0n;
@@ -572,8 +572,8 @@ function extractJson(text) {
 }
 var str = (v) => typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
 var num = (v) => {
-  const n2 = typeof v === "number" ? v : Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(n2) ? roundAmount(n2) : 0;
+  const n3 = typeof v === "number" ? v : Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n3) ? roundAmount(n3) : 0;
 };
 var UAE_VAT_RATE = 0.05;
 var UAE_TRN_RE = /^1\d{12}03$/;
@@ -688,8 +688,8 @@ var KIND_LABEL = {
   agreement: "Agreement",
   document: "Document"
 };
-function money2(n2, currency = "AED") {
-  return `${currency} ${n2.toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function money2(n3, currency = "AED") {
+  return `${currency} ${n3.toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 function buildAlerts(input, today) {
   const out = [];
@@ -823,8 +823,8 @@ var obj = (v) => v && typeof v === "object" ? v : {};
 var arr = (v) => Array.isArray(v) ? v : [];
 var str2 = (v) => typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
 function isoFromUnix(ts) {
-  const n2 = Number(ts);
-  return Number.isFinite(n2) && n2 > 0 ? new Date(n2 * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
+  const n3 = Number(ts);
+  return Number.isFinite(n3) && n3 > 0 ? new Date(n3 * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
 }
 function parseWebhook(body) {
   const messages = [];
@@ -1118,24 +1118,804 @@ var HELP_TEXT = [
   "/approvals for leave, expense claims and quotes waiting on you (managers).",
   "/unlink to disconnect this chat."
 ].join("\n");
+
+// src/lib/phase4/taxCountries.ts
+var TAX_PROFILE_VERSION = 1;
+var TAX_PROFILE_EFFECTIVE_FROM = "2026-01-01";
+var EINV = { AE: "PINT_AE", SA: "ZATCA_SA", IN: "NIC_GST_IN", PH: "BIR_EIS_PH", P: "PEPPOL_BIS_3", U: "UBL_2_1" };
+var ROWS = `
+AF|Afghanistan|AFN|Business receipts tax|10||TIN|U
+AL|Albania|ALL|VAT|20|6|NIPT|U
+DZ|Algeria|DZD|TVA|19|9|NIF|U
+AD|Andorra|EUR|IGI|4.5|1,2.5,9.5|NRT|U
+AO|Angola|AOA|IVA|14|5,7|NIF|U
+AG|Antigua and Barbuda|XCD|ABST|17||TIN|U
+AR|Argentina|ARS|IVA|21|10.5,27|CUIT|U
+AM|Armenia|AMD|VAT|20||TIN|U
+AU|Australia|AUD|GST|10||ABN|P
+AT|Austria|EUR|USt|20|10,13|UID|P
+AZ|Azerbaijan|AZN|VAT|18||VOEN|U
+BS|Bahamas|BSD|VAT|10||TIN|U
+BH|Bahrain|BHD|VAT|10||VAT account number|U
+BD|Bangladesh|BDT|VAT|15|5,7.5,10|BIN|U
+BB|Barbados|BBD|VAT|17.5|7.5|TIN|U
+BY|Belarus|BYN|VAT|20|10|UNP|U
+BE|Belgium|EUR|BTW / TVA|21|6,12|VAT number|P
+BZ|Belize|BZD|GST|12.5||TIN|U
+BJ|Benin|XOF|TVA|18||IFU|U
+BT|Bhutan|BTN|GST|5||TPN|U
+BO|Bolivia|BOB|IVA|13||NIT|U
+BA|Bosnia and Herzegovina|BAM|PDV|17||PDV number|U
+BW|Botswana|BWP|VAT|14||TIN|U
+BR|Brazil|BRL|ICMS, IPI, PIS and COFINS|17||CNPJ|U
+BN|Brunei Darussalam|BND|No VAT|0||TIN|U
+BG|Bulgaria|EUR|DDS|20|9|VAT number|P
+BF|Burkina Faso|XOF|TVA|18||IFU|U
+BI|Burundi|BIF|TVA|18||NIF|U
+CV|Cabo Verde|CVE|IVA|15||NIF|U
+KH|Cambodia|KHR|VAT|10||TIN|U
+CM|Cameroon|XAF|TVA|19.25||NIU|U
+CA|Canada|CAD|GST / HST / QST / PST|5|13,14,15|Business number|U
+CF|Central African Republic|XAF|TVA|19||NIF|U
+TD|Chad|XAF|TVA|18||NIF|U
+CL|Chile|CLP|IVA|19||RUT|U
+CN|China|CNY|VAT|13|6,9|Unified social credit code|U
+CO|Colombia|COP|IVA|19|5|NIT|U
+KM|Comoros|KMF|TCA|10||NIF|U
+CG|Congo|XAF|TVA|18||NIU|U
+CD|Democratic Republic of the Congo|CDF|TVA|16||NIF|U
+CR|Costa Rica|CRC|IVA|13|1,2,4|Cedula juridica|U
+CI|Cote d'Ivoire|XOF|TVA|18|9|NCC|U
+HR|Croatia|EUR|PDV|25|5,13|OIB|P
+CU|Cuba|CUP|Sales tax|10||NIT|U
+CY|Cyprus|EUR|VAT|19|5,9|VAT number|P
+CZ|Czechia|CZK|DPH|21|12|DIC|P
+DK|Denmark|DKK|Moms|25||CVR|P
+DJ|Djibouti|DJF|TVA|10||NIF|U
+DM|Dominica|XCD|VAT|15|10|TIN|U
+DO|Dominican Republic|DOP|ITBIS|18|16|RNC|U
+EC|Ecuador|USD|IVA|15|5|RUC|U
+EG|Egypt|EGP|VAT|14||Tax registration number|U
+SV|El Salvador|USD|IVA|13||NIT|U
+GQ|Equatorial Guinea|XAF|IVA|15|6|NIF|U
+ER|Eritrea|ERN|Sales tax|5||TIN|U
+EE|Estonia|EUR|KM|24|9,13|KMKR|P
+SZ|Eswatini|SZL|VAT|15||TIN|U
+ET|Ethiopia|ETB|VAT|15||TIN|U
+FJ|Fiji|FJD|VAT|12.5||TIN|U
+FI|Finland|EUR|ALV|25.5|10,14|ALV number|P
+FR|France|EUR|TVA|20|2.1,5.5,10|Numero de TVA|P
+GA|Gabon|XAF|TVA|18|10|NIF|U
+GM|Gambia|GMD|VAT|15||TIN|U
+GE|Georgia|GEL|VAT|18||TIN|U
+DE|Germany|EUR|USt|19|7|USt-IdNr|P
+GH|Ghana|GHS|VAT|15||TIN|U
+GR|Greece|EUR|FPA|24|6,13|AFM|P
+GD|Grenada|XCD|VAT|15|10|TIN|U
+GT|Guatemala|GTQ|IVA|12||NIT|U
+GN|Guinea|GNF|TVA|18||NIF|U
+GW|Guinea-Bissau|XOF|IVA|19|10|NIF|U
+GY|Guyana|GYD|VAT|14||TIN|U
+HT|Haiti|HTG|TCA|10||NIF|U
+HN|Honduras|HNL|ISV|15|18|RTN|U
+HU|Hungary|HUF|AFA|27|5,18|Adoszam|P
+IS|Iceland|ISK|VSK|24|11|VSK number|P
+IN|India|INR|GST (CGST + SGST / IGST)|18|5,40|GSTIN|IN
+ID|Indonesia|IDR|PPN|12|11|NPWP|U
+IR|Iran|IRR|VAT|10||Economic code|U
+IQ|Iraq|IQD|Sales tax|0||TIN|U
+IE|Ireland|EUR|VAT|23|9,13.5|VAT number|P
+IL|Israel|ILS|VAT|18||Osek number|U
+IT|Italy|EUR|IVA|22|4,5,10|Partita IVA|P
+JM|Jamaica|JMD|GCT|15||TRN|U
+JP|Japan|JPY|Consumption tax|10|8|Qualified invoice number|P
+JO|Jordan|JOD|GST|16|4,8|Tax number|U
+KZ|Kazakhstan|KZT|VAT|16||BIN|U
+KE|Kenya|KES|VAT|16|8|KRA PIN|U
+KI|Kiribati|AUD|VAT|12.5||TIN|U
+KP|Democratic People's Republic of Korea|KPW|No VAT|0||TIN|U
+KR|Republic of Korea|KRW|VAT|10||Business registration number|U
+KW|Kuwait|KWD|No VAT|0||Civil ID|U
+KG|Kyrgyzstan|KGS|VAT|12||INN|U
+LA|Lao People's Democratic Republic|LAK|VAT|10||TIN|U
+LV|Latvia|EUR|PVN|21|5,12|PVN number|P
+LB|Lebanon|LBP|VAT|11||MOF number|U
+LS|Lesotho|LSL|VAT|15||TIN|U
+LR|Liberia|LRD|GST|10||TIN|U
+LY|Libya|LYD|No VAT|0||TIN|U
+LI|Liechtenstein|CHF|MWST|8.1|2.6,3.8|MWST number|P
+LT|Lithuania|EUR|PVM|21|5,9|PVM number|P
+LU|Luxembourg|EUR|TVA|17|3,8,14|Numero TVA|P
+MG|Madagascar|MGA|TVA|20||NIF|U
+MW|Malawi|MWK|VAT|16.5||TPIN|U
+MY|Malaysia|MYR|SST|10|5,6,8|SST number|U
+MV|Maldives|MVR|GST|8|17|TIN|U
+ML|Mali|XOF|TVA|18|5|NIF|U
+MT|Malta|EUR|VAT|18|5,7|VAT number|P
+MH|Marshall Islands|USD|No VAT|0||TIN|U
+MR|Mauritania|MRU|TVA|16||NIF|U
+MU|Mauritius|MUR|VAT|15||VAT registration number|U
+MX|Mexico|MXN|IVA|16|8|RFC|U
+FM|Micronesia|USD|No VAT|0||TIN|U
+MD|Moldova|MDL|TVA|20|8,12|IDNO|U
+MC|Monaco|EUR|TVA|20|5.5,10|Numero TVA|P
+MN|Mongolia|MNT|VAT|10||TIN|U
+ME|Montenegro|EUR|PDV|21|7,15|PIB|U
+MA|Morocco|MAD|TVA|20|7,10,14|ICE|U
+MZ|Mozambique|MZN|IVA|16||NUIT|U
+MM|Myanmar|MMK|Commercial tax|5||TIN|U
+NA|Namibia|NAD|VAT|15||TIN|U
+NR|Nauru|AUD|No VAT|0||TIN|U
+NP|Nepal|NPR|VAT|13||PAN|U
+NL|Netherlands|EUR|BTW|21|9|BTW-id|P
+NZ|New Zealand|NZD|GST|15||GST number|P
+NI|Nicaragua|NIO|IVA|15||RUC|U
+NE|Niger|XOF|TVA|19|10|NIF|U
+NG|Nigeria|NGN|VAT|7.5||TIN|U
+MK|North Macedonia|MKD|DDV|18|5,10|EDB|U
+NO|Norway|NOK|MVA|25|12,15|MVA number|P
+OM|Oman|OMR|VAT|5||VATIN|U
+PK|Pakistan|PKR|GST|18||NTN|U
+PW|Palau|USD|PGST|10||TIN|U
+PA|Panama|USD|ITBMS|7|10,15|RUC|U
+PG|Papua New Guinea|PGK|GST|10||TIN|U
+PY|Paraguay|PYG|IVA|10|5|RUC|U
+PE|Peru|PEN|IGV|18||RUC|U
+PH|Philippines|PHP|VAT|12||TIN|PH
+PL|Poland|PLN|VAT|23|5,8|NIP|P
+PT|Portugal|EUR|IVA|23|6,13|NIF|P
+QA|Qatar|QAR|No VAT|0||Tax card number|U
+RO|Romania|RON|TVA|21|11|CIF|P
+RU|Russian Federation|RUB|NDS|22|10|INN|U
+RW|Rwanda|RWF|VAT|18||TIN|U
+KN|Saint Kitts and Nevis|XCD|VAT|17|10|TIN|U
+LC|Saint Lucia|XCD|VAT|12.5|10|TIN|U
+VC|Saint Vincent and the Grenadines|XCD|VAT|16|11|TIN|U
+WS|Samoa|WST|VAGST|15||TIN|U
+SM|San Marino|EUR|IGR|17||COE|U
+ST|Sao Tome and Principe|STN|IVA|15|7.5|NIF|U
+SA|Saudi Arabia|SAR|VAT|15||VAT registration number|SA
+SN|Senegal|XOF|TVA|18|10|NINEA|U
+RS|Serbia|RSD|PDV|20|10|PIB|U
+SC|Seychelles|SCR|VAT|15||TIN|U
+SL|Sierra Leone|SLE|GST|15||TIN|U
+SG|Singapore|SGD|GST|9||UEN|P
+SK|Slovakia|EUR|DPH|23|5,19|IC DPH|P
+SI|Slovenia|EUR|DDV|22|5,9.5|ID za DDV|P
+SB|Solomon Islands|SBD|Goods tax|10||TIN|U
+SO|Somalia|SOS|Sales tax|5||TIN|U
+ZA|South Africa|ZAR|VAT|15||VAT number|U
+SS|South Sudan|SSP|Sales tax|18||TIN|U
+ES|Spain|EUR|IVA|21|4,10|NIF-IVA|P
+LK|Sri Lanka|LKR|VAT|18||TIN|U
+SD|Sudan|SDG|VAT|17||TIN|U
+SR|Suriname|SRD|VAT|10|5|CRIB|U
+SE|Sweden|SEK|Moms|25|6,12|Momsregistreringsnummer|P
+CH|Switzerland|CHF|MWST / TVA|8.1|2.6,3.8|UID|U
+SY|Syrian Arab Republic|SYP|Consumption tax|0||TIN|U
+TJ|Tajikistan|TJS|VAT|14||INN|U
+TZ|United Republic of Tanzania|TZS|VAT|18||TIN|U
+TH|Thailand|THB|VAT|7||TIN|U
+TL|Timor-Leste|USD|Sales tax|2.5||TIN|U
+TG|Togo|XOF|TVA|18|10|NIF|U
+TO|Tonga|TOP|Consumption tax|15||TIN|U
+TT|Trinidad and Tobago|TTD|VAT|12.5||BIR number|U
+TN|Tunisia|TND|TVA|19|7,13|Matricule fiscal|U
+TR|Turkiye|TRY|KDV|20|1,10|VKN|U
+TM|Turkmenistan|TMT|VAT|15||TIN|U
+TV|Tuvalu|AUD|Consumption tax|7||TIN|U
+UG|Uganda|UGX|VAT|18||TIN|U
+UA|Ukraine|UAH|PDV|20|7,14|IPN|U
+AE|United Arab Emirates|AED|VAT|5||TRN|AE
+GB|United Kingdom|GBP|VAT|20|5|VAT registration number|P
+US|United States of America|USD|Sales and use tax (by state)|0||EIN|U
+UY|Uruguay|UYU|IVA|22|10|RUT|U
+UZ|Uzbekistan|UZS|VAT|12||STIR|U
+VU|Vanuatu|VUV|VAT|15||TIN|U
+VE|Venezuela|VES|IVA|16|8|RIF|U
+VN|Viet Nam|VND|VAT|10|5,8|MST|U
+YE|Yemen|YER|GST|5||TIN|U
+ZM|Zambia|ZMW|VAT|16||TPIN|U
+ZW|Zimbabwe|ZWG|VAT|15.5||BP number|U
+VA|Holy See|EUR|No VAT|0||Tax code|U
+PS|State of Palestine|ILS|VAT|16||Tax number|U
+TW|Taiwan|TWD|Business tax (VAT)|5||Unified business number|U
+`;
+var TAX_ID_REGEX = {
+  AE: "^1\\d{12}03$",
+  SA: "^3\\d{13}3$",
+  IN: "^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+  PH: "^\\d{9}(\\d{3}|\\d{5})?$",
+  GB: "^(GB)?(\\d{9}|\\d{12})$",
+  US: "^\\d{2}-?\\d{7}$",
+  CA: "^\\d{9}(RT\\d{4})?$",
+  AU: "^\\d{11}$",
+  NZ: "^\\d{8,9}$",
+  SG: "^(\\d{8}[A-Z]|\\d{9}[A-Z]|[TSR]\\d{2}[A-Z]{2}\\d{4}[A-Z])$",
+  OM: "^OM\\d{10}$",
+  BH: "^\\d{15}$",
+  EG: "^\\d{9}$",
+  DE: "^DE\\d{9}$",
+  FR: "^FR[0-9A-Z]{2}\\d{9}$",
+  NL: "^NL\\d{9}B\\d{2}$",
+  IT: "^IT\\d{11}$",
+  ES: "^ES[0-9A-Z]\\d{7}[0-9A-Z]$",
+  CH: "^CHE-?\\d{3}\\.?\\d{3}\\.?\\d{3}( ?(MWST|TVA|IVA))?$",
+  JP: "^T\\d{13}$",
+  MX: "^[A-Z&]{3,4}\\d{6}[A-Z0-9]{3}$",
+  BR: "^\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}$"
+};
+var EU = new Set("AT BE BG HR CY CZ DK EE FI GR HU IE LV LT LU MT PL PT RO SK SI SE".split(" "));
+var GENERIC_TAX_ID = "^[A-Z0-9][A-Z0-9 .\\/-]{3,19}$";
+var SPECIAL_EXPORT_NOTE = {
+  AE: "Export of goods or services outside the UAE: zero-rated (0%) under Article 45 of Federal Decree-Law No. 8 of 2017 on VAT, subject to the export evidence conditions.",
+  SA: "Export of goods or services outside the GCC VAT area: zero-rated (0%) under the KSA VAT Implementing Regulations, subject to the export evidence conditions.",
+  GB: "Export of goods: zero-rated (0%). Services to a business customer outside the UK: outside the scope of UK VAT; the customer accounts for any tax (reverse charge).",
+  IN: "Export of goods or services: zero-rated supply under section 16 of the IGST Act (under LUT or with IGST refund)."
+};
+function exportNote(code, name) {
+  return SPECIAL_EXPORT_NOTE[code] || `Export of goods or services outside ${name}: zero-rated (0%), or reverse charge where the business customer accounts for the tax. Check the local conditions before relying on this.`;
+}
+function parseRows() {
+  return ROWS.trim().split("\n").map((line) => {
+    const [code, name, currency, system, rate, reduced, idLabel, einv] = line.split("|");
+    const reducedList = reduced ? reduced.split(",").map(Number) : [];
+    const reduced_rates = {};
+    reducedList.forEach((r, i) => {
+      reduced_rates[reducedList.length === 1 ? "reduced" : `reduced_${i + 1}`] = r;
+    });
+    if (code === "GB" || code === "IE" || code === "CA" || code === "AU" || code === "AE" || code === "SA") reduced_rates.zero = 0;
+    const regex = TAX_ID_REGEX[code] || (EU.has(code) ? `^(${code === "GR" ? "EL" : code})?[0-9A-Z]{8,12}$` : GENERIC_TAX_ID);
+    return {
+      country_code: code,
+      country_name: name,
+      default_currency: currency,
+      tax_system_name: system,
+      standard_rate: Number(rate),
+      reduced_rates,
+      tax_id_label: idLabel,
+      tax_id_regex: regex,
+      einvoicing_standard: EINV[einv] || "UBL_2_1",
+      export_zero_rate_note: exportNote(code, name),
+      effective_from: TAX_PROFILE_EFFECTIVE_FROM,
+      version: TAX_PROFILE_VERSION
+    };
+  });
+}
+var COUNTRY_TAX_PROFILES = parseRows();
+var BY_CODE = new Map(COUNTRY_TAX_PROFILES.map((p) => [p.country_code, p]));
+function taxProfileFor(code) {
+  return BY_CODE.get(String(code || "").trim().toUpperCase()) || null;
+}
+var ALIASES = { UAE: "AE", KSA: "SA", UK: "GB", "GREAT BRITAIN": "GB", ENGLAND: "GB", USA: "US", "UNITED STATES": "US", "SOUTH KOREA": "KR", KOREA: "KR", RUSSIA: "RU", VIETNAM: "VN", TURKEY: "TR", TANZANIA: "TZ", SYRIA: "SY", IRAN: "IR", LAOS: "LA", PALESTINE: "PS", "IVORY COAST": "CI", "CZECH REPUBLIC": "CZ", SWAZILAND: "SZ", "CAPE VERDE": "CV", "VATICAN": "VA", BRUNEI: "BN", MOLDOVA: "MD", BOLIVIA: "BO", VENEZUELA: "VE" };
+function countryCodeFrom(text) {
+  const t = String(text || "").trim().toUpperCase();
+  if (!t) return null;
+  if (t.length === 2 && BY_CODE.has(t)) return t;
+  if (ALIASES[t]) return ALIASES[t];
+  const hit = COUNTRY_TAX_PROFILES.find((p) => p.country_name.toUpperCase() === t);
+  return hit ? hit.country_code : null;
+}
+function profileProblems(p) {
+  const out = [];
+  if (!/^[A-Z]{2}$/.test(p.country_code)) out.push(`${p.country_code}: code`);
+  if (!/^[A-Z]{3}$/.test(p.default_currency)) out.push(`${p.country_code}: currency`);
+  if (!(p.standard_rate >= 0 && p.standard_rate < 50)) out.push(`${p.country_code}: rate`);
+  try {
+    new RegExp(p.tax_id_regex);
+  } catch {
+    out.push(`${p.country_code}: regex`);
+  }
+  if (!p.tax_id_regex.startsWith("^") || !p.tax_id_regex.endsWith("$")) out.push(`${p.country_code}: regex anchors`);
+  if (!p.export_zero_rate_note) out.push(`${p.country_code}: export note`);
+  return out;
+}
+
+// src/lib/phase4/taxEngine.ts
+var CA_HST = { ON: 13, NB: 15, NL: 15, NS: 14, PE: 15 };
+var CA_PST = {
+  QC: { code: "QST", rate: 9.975 },
+  BC: { code: "PST", rate: 7 },
+  MB: { code: "RST", rate: 7 },
+  SK: { code: "PST", rate: 6 }
+};
+var pct = (p) => decMul(p, "0.01");
+var n2 = (m) => toNumber(m);
+function indiaState(party) {
+  const fromId = String(party.taxId || "").trim().slice(0, 2);
+  if (/^\d{2}$/.test(fromId)) return fromId;
+  return String(party.region || "").trim();
+}
+function exemptionReason(category, scheme) {
+  if (category === "Z") return scheme === "export_zero" ? "Export, zero-rated" : "Zero-rated supply";
+  if (category === "E") return "Exempt supply";
+  if (category === "O") return "Outside the scope of tax";
+  if (category === "AE") return "Reverse charge: the customer accounts for the tax";
+  return void 0;
+}
+function computeTax(lines, ctx) {
+  const sellerCode = String(ctx.seller.country || "").toUpperCase();
+  const buyerCode = String(ctx.buyer.country || sellerCode).toUpperCase();
+  const profile = ctx.profile || taxProfileFor(sellerCode);
+  const currency = ctx.currency || profile?.default_currency || "AED";
+  if (!profile) throw new Error(`No tax profile for country "${sellerCode}"`);
+  const crossBorder = buyerCode !== sellerCode;
+  let scheme = "domestic";
+  let defaultCategory = "S";
+  let note = "";
+  if (crossBorder) {
+    const servicesB2B = ctx.supply === "services" && !!String(ctx.buyer.taxId || "").trim();
+    const zeroRatesAll = sellerCode === "AE" || sellerCode === "SA" || sellerCode === "IN";
+    if (servicesB2B && !zeroRatesAll) {
+      scheme = "reverse_charge";
+      defaultCategory = "AE";
+    } else {
+      scheme = "export_zero";
+      defaultCategory = "Z";
+    }
+    note = (ctx.exportNote || "").trim() || profile.export_zero_rate_note;
+  } else if (sellerCode === "US") {
+    if (ctx.usRatePercent == null) {
+      scheme = "provider_required";
+      note = "US sales tax depends on the state and city. Set the state rate in Settings > Tax or connect a tax provider.";
+    }
+  } else if (!(profile.standard_rate > 0)) {
+    scheme = "no_tax";
+    defaultCategory = "O";
+    note = `${profile.country_name} has no general sales tax or VAT in this profile.`;
+  }
+  let domesticRate = profile.standard_rate;
+  const components = [];
+  if (sellerCode === "US" && ctx.usRatePercent != null) domesticRate = ctx.usRatePercent;
+  if (sellerCode === "CA" && scheme === "domestic") {
+    const prov = String(ctx.buyer.region || ctx.seller.region || "").toUpperCase();
+    if (CA_HST[prov]) domesticRate = CA_HST[prov];
+    else if (CA_PST[prov]) domesticRate = 5 + CA_PST[prov].rate;
+    else domesticRate = 5;
+  }
+  const lineResults = lines.filter((l) => String(l.description || "").trim() || Number(l.qty) || Number(l.unitPrice)).map((l) => {
+    const net = money(decMul(l.qty || 0, l.unitPrice || 0), currency);
+    let category = l.category || defaultCategory;
+    if (scheme !== "domestic" && category === "S") category = defaultCategory;
+    if (scheme === "provider_required") category = "S";
+    const rate = category === "S" ? l.ratePercent ?? domesticRate : 0;
+    return { description: l.description, qty: Number(l.qty) || 0, unitPrice: Number(l.unitPrice) || 0, net: n2(net), category, ratePercent: scheme === "provider_required" ? 0 : rate };
+  });
+  const groups = /* @__PURE__ */ new Map();
+  for (const l of lineResults) {
+    const key = `${l.category}:${l.ratePercent}`;
+    const g = groups.get(key) || { category: l.category, ratePercent: l.ratePercent, base: zero(currency) };
+    g.base = add(g.base, money(l.net, currency));
+    groups.set(key, g);
+  }
+  const categories = [];
+  for (const g of groups.values()) {
+    let tax = zero(currency);
+    if (g.category === "S" && g.ratePercent > 0) {
+      if (sellerCode === "IN") {
+        const intra = indiaState(ctx.seller) !== "" && indiaState(ctx.seller) === indiaState(ctx.buyer);
+        if (intra) {
+          const half = g.ratePercent / 2;
+          const c = multiply(g.base, pct(half));
+          components.push({ code: "CGST", ratePercent: half, base: n2(g.base), amount: n2(c) });
+          components.push({ code: "SGST", ratePercent: half, base: n2(g.base), amount: n2(c) });
+          tax = add(c, c);
+        } else {
+          tax = multiply(g.base, pct(g.ratePercent));
+          components.push({ code: "IGST", ratePercent: g.ratePercent, base: n2(g.base), amount: n2(tax) });
+        }
+      } else if (sellerCode === "CA") {
+        const prov = String(ctx.buyer.region || ctx.seller.region || "").toUpperCase();
+        if (CA_HST[prov]) {
+          tax = multiply(g.base, pct(g.ratePercent));
+          components.push({ code: "HST", ratePercent: g.ratePercent, base: n2(g.base), amount: n2(tax) });
+        } else {
+          const gst = multiply(g.base, pct(5));
+          components.push({ code: "GST", ratePercent: 5, base: n2(g.base), amount: n2(gst) });
+          tax = gst;
+          if (CA_PST[prov]) {
+            const pst = multiply(g.base, pct(CA_PST[prov].rate));
+            components.push({ code: CA_PST[prov].code, ratePercent: CA_PST[prov].rate, base: n2(g.base), amount: n2(pst) });
+            tax = add(tax, pst);
+          }
+        }
+      } else {
+        tax = multiply(g.base, pct(g.ratePercent));
+        components.push({ code: sellerCode === "US" ? "SALES_TAX" : profile.tax_system_name.startsWith("GST") ? "GST" : "VAT", ratePercent: g.ratePercent, base: n2(g.base), amount: n2(tax) });
+      }
+    }
+    categories.push({ category: g.category, ratePercent: g.ratePercent, base: n2(g.base), tax: n2(tax), exemptionReason: exemptionReason(g.category, scheme) });
+  }
+  const netTotal = sum(lineResults.map((l) => money(l.net, currency)), currency);
+  const taxTotal = sum(categories.map((c) => money(c.tax, currency)), currency);
+  return {
+    country: sellerCode,
+    profileVersion: profile.version,
+    scheme,
+    currency,
+    lines: lineResults,
+    categories,
+    components,
+    netTotal: n2(netTotal),
+    taxTotal: n2(taxTotal),
+    grossTotal: n2(add(netTotal, taxTotal)),
+    note
+  };
+}
+function taxLabel(b) {
+  if (b.scheme === "export_zero") return "Zero-rated export (0%)";
+  if (b.scheme === "reverse_charge") return "Reverse charge (0%)";
+  if (b.scheme === "no_tax") return "No tax";
+  if (b.scheme === "provider_required") return "Sales tax to be calculated";
+  if (!b.components.length) return "No tax";
+  return b.components.map((c) => `${c.code} ${c.ratePercent}%`).join(" + ");
+}
+
+// src/lib/phase4/einvoice.ts
+var CREDIT_REASONS = [
+  { code: "price_correction", label: "Price or quantity correction" },
+  { code: "returned_goods", label: "Goods returned" },
+  { code: "service_not_delivered", label: "Service not delivered in full" },
+  { code: "discount_after_sale", label: "Discount agreed after the sale" },
+  { code: "duplicate_invoice", label: "Duplicate invoice" },
+  { code: "cancelled_supply", label: "Supply cancelled" },
+  { code: "other", label: "Other (explained in the reason)" }
+];
+var isCreditReasonCode = (v) => CREDIT_REASONS.some((r) => r.code === v);
+var PINT_AE_CUSTOMIZATION = "urn:peppol:pint:billing-1@ae-1";
+var PINT_PROFILE = "urn:peppol:bis:billing";
+var PEPPOL_BIS3_CUSTOMIZATION = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+var PEPPOL_BIS3_PROFILE = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
+var UAE_TRN = /^1\d{12}03$/;
+var UAE_TIN = /^\d{10}$/;
+var UAE_PEPPOL_ID = /^0235:\d{10}$/;
+function tinFromTrn(trn) {
+  const t = String(trn || "").replace(/\s/g, "");
+  return UAE_TRN.test(t) ? t.slice(0, 10) : "";
+}
+var peppolIdFor = (tin) => `0235:${tin}`;
+var ISO_CURRENCIES = new Set(
+  "AED AFN ALL AMD AOA ARS AUD AZN BAM BBD BDT BHD BIF BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD GBP GEL GHS GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF YER ZAR ZMW ZWG".split(" ")
+);
+var isIsoCurrency = (c) => ISO_CURRENCIES.has(String(c || "").toUpperCase());
+function xmlEscape(v) {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+var amt = (v, currency) => toNumber(money(v, currency)).toFixed(currency === "BHD" || currency === "KWD" || currency === "OMR" || currency === "JOD" ? 3 : 2);
+var ublCategory = (c) => c;
+function partyXml(tag, p, endpoint) {
+  const a = p.address;
+  return `<cac:${tag}><cac:Party>${endpoint ? `<cbc:EndpointID schemeID="${xmlEscape(endpoint.scheme)}">${xmlEscape(endpoint.id)}</cbc:EndpointID>` : ""}<cac:PartyName><cbc:Name>${xmlEscape(p.name)}</cbc:Name></cac:PartyName><cac:PostalAddress>${a.street ? `<cbc:StreetName>${xmlEscape(a.street)}</cbc:StreetName>` : ""}${a.city ? `<cbc:CityName>${xmlEscape(a.city)}</cbc:CityName>` : ""}${a.postcode ? `<cbc:PostalZone>${xmlEscape(a.postcode)}</cbc:PostalZone>` : ""}${a.region ? `<cbc:CountrySubentity>${xmlEscape(a.region)}</cbc:CountrySubentity>` : ""}<cac:Country><cbc:IdentificationCode>${xmlEscape(a.country)}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>${p.taxId ? `<cac:PartyTaxScheme><cbc:CompanyID>${xmlEscape(p.taxId)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}<cac:PartyLegalEntity><cbc:RegistrationName>${xmlEscape(p.legalName || p.name)}</cbc:RegistrationName></cac:PartyLegalEntity>${p.email ? `<cac:Contact><cbc:ElectronicMail>${xmlEscape(p.email)}</cbc:ElectronicMail></cac:Contact>` : ""}</cac:Party></cac:${tag}>`;
+}
+function buildUbl(doc, flavour) {
+  const c = doc.currency;
+  const b = doc.breakdown;
+  const credit = doc.kind === "credit_note";
+  const root = credit ? "CreditNote" : "Invoice";
+  const ns = credit ? "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2" : "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+  const qtyTag = credit ? "CreditedQuantity" : "InvoicedQuantity";
+  const lineTag = credit ? "CreditNoteLine" : "InvoiceLine";
+  const abs = (v) => Math.abs(v);
+  const sellerTin = flavour.uae ? tinFromTrn(doc.seller.taxId) : "";
+  const buyerTin = flavour.uae ? tinFromTrn(doc.buyer.taxId) : "";
+  const sellerEndpoint = flavour.uae ? sellerTin ? { scheme: "0235", id: sellerTin } : null : doc.seller.taxId ? { scheme: "9925", id: doc.seller.taxId } : null;
+  const buyerEndpoint = flavour.uae ? buyerTin ? { scheme: "0235", id: buyerTin } : null : doc.buyer.taxId ? { scheme: "9925", id: doc.buyer.taxId } : null;
+  const subtotals = b.categories.map(
+    (cat) => `<cac:TaxSubtotal><cbc:TaxableAmount currencyID="${c}">${amt(abs(cat.base), c)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="${c}">${amt(abs(cat.tax), c)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${ublCategory(cat.category)}</cbc:ID><cbc:Percent>${cat.ratePercent}</cbc:Percent>${cat.category !== "S" && cat.exemptionReason ? `<cbc:TaxExemptionReason>${xmlEscape(cat.exemptionReason)}</cbc:TaxExemptionReason>` : ""}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`
+  ).join("");
+  let aedTax = "";
+  if (flavour.uae && c !== "AED" && doc.aedRate && doc.aedRate > 0) {
+    const inAed = multiply(money(abs(b.taxTotal), c), String(doc.aedRate));
+    aedTax = `<cac:TaxTotal><cbc:TaxAmount currencyID="AED">${amt(toNumber(money(toNumber(inAed), "AED")), "AED")}</cbc:TaxAmount></cac:TaxTotal>`;
+  }
+  const lines = b.lines.map(
+    (l, i) => `<cac:${lineTag}><cbc:ID>${i + 1}</cbc:ID><cbc:${qtyTag} unitCode="C62">${abs(l.qty)}</cbc:${qtyTag}><cbc:LineExtensionAmount currencyID="${c}">${amt(abs(l.net), c)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${xmlEscape(l.description || `Line ${i + 1}`)}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>${ublCategory(l.category)}</cbc:ID><cbc:Percent>${l.ratePercent}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount currencyID="${c}">${abs(l.unitPrice)}</cbc:PriceAmount></cac:Price></cac:${lineTag}>`
+  ).join("");
+  const reason = credit && doc.reasonCode ? `<cac:DiscrepancyResponse><cbc:ResponseCode>${xmlEscape(doc.reasonCode)}</cbc:ResponseCode>${doc.reasonText ? `<cbc:Description>${xmlEscape(doc.reasonText)}</cbc:Description>` : ""}</cac:DiscrepancyResponse>` : "";
+  const billingRef = credit && doc.original ? `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${xmlEscape(doc.original.number)}</cbc:ID>${doc.original.uuid ? `<cbc:UUID>${xmlEscape(doc.original.uuid)}</cbc:UUID>` : ""}${doc.original.issueDate ? `<cbc:IssueDate>${xmlEscape(doc.original.issueDate)}</cbc:IssueDate>` : ""}</cac:InvoiceDocumentReference></cac:BillingReference>` : "";
+  const notes = [doc.note, b.note].filter((x) => String(x || "").trim()).map((x) => `<cbc:Note>${xmlEscape(x)}</cbc:Note>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<${root} xmlns="${ns}" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+<cbc:CustomizationID>${flavour.customization}</cbc:CustomizationID>
+<cbc:ProfileID>${flavour.profile}</cbc:ProfileID>
+<cbc:ID>${xmlEscape(doc.number)}</cbc:ID>
+<cbc:UUID>${xmlEscape(doc.uuid)}</cbc:UUID>
+<cbc:IssueDate>${xmlEscape(doc.issueDate)}</cbc:IssueDate>
+${!credit && doc.dueDate ? `<cbc:DueDate>${xmlEscape(doc.dueDate)}</cbc:DueDate>
+` : ""}<cbc:${credit ? "CreditNoteTypeCode" : "InvoiceTypeCode"}>${credit ? "381" : "380"}</cbc:${credit ? "CreditNoteTypeCode" : "InvoiceTypeCode"}>
+${notes}
+<cbc:DocumentCurrencyCode>${c}</cbc:DocumentCurrencyCode>
+${flavour.uae && c !== "AED" ? "<cbc:TaxCurrencyCode>AED</cbc:TaxCurrencyCode>\n" : ""}${reason}${billingRef}
+${partyXml("AccountingSupplierParty", doc.seller, sellerEndpoint)}
+${partyXml("AccountingCustomerParty", doc.buyer, buyerEndpoint)}
+${doc.paymentTerms ? `<cac:PaymentTerms><cbc:Note>${xmlEscape(doc.paymentTerms)}</cbc:Note></cac:PaymentTerms>
+` : ""}<cac:TaxTotal><cbc:TaxAmount currencyID="${c}">${amt(abs(b.taxTotal), c)}</cbc:TaxAmount>${subtotals}</cac:TaxTotal>${aedTax}
+<cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="${c}">${amt(abs(b.netTotal), c)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="${c}">${amt(abs(b.netTotal), c)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="${c}">${amt(abs(b.grossTotal), c)}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="${c}">${amt(abs(b.grossTotal), c)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+${lines}
+</${root}>
+`;
+}
+var buildPintAeXml = (doc) => buildUbl(doc, { customization: PINT_AE_CUSTOMIZATION, profile: PINT_PROFILE, uae: true });
+var buildPeppolBis3Xml = (doc) => buildUbl(doc, { customization: PEPPOL_BIS3_CUSTOMIZATION, profile: PEPPOL_BIS3_PROFILE, uae: false });
+function validatePintAe(doc) {
+  const out = [];
+  const err = (field, message) => out.push({ field, message, severity: "error" });
+  const warn = (field, message) => out.push({ field, message, severity: "warning" });
+  const c = String(doc.currency || "").toUpperCase();
+  const sellerTrn = String(doc.seller.taxId || "").replace(/\s/g, "");
+  if (!doc.number.trim()) err("number", "The document has no number yet.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(doc.issueDate)) err("issueDate", "The issue date must be a date (YYYY-MM-DD).");
+  if (!UAE_TRN.test(sellerTrn)) err("seller.taxId", "Your TRN must be 15 digits, starting with 1 and ending with 03.");
+  const tin = tinFromTrn(sellerTrn);
+  if (!UAE_TIN.test(tin)) err("seller.tin", "Your 10-digit TIN (the first 10 digits of the TRN) could not be read.");
+  else if (!UAE_PEPPOL_ID.test(peppolIdFor(tin))) err("seller.endpoint", "Your Peppol ID must be 0235 followed by your 10-digit TIN.");
+  if (!doc.seller.name.trim()) err("seller.name", "Your company name is missing.");
+  if (!doc.buyer.name.trim()) err("buyer.name", "The customer name is missing.");
+  const buyerTrn = String(doc.buyer.taxId || "").replace(/\s/g, "");
+  if (doc.buyer.address.country === "AE") {
+    if (buyerTrn && !UAE_TRN.test(buyerTrn)) err("buyer.taxId", "The customer's TRN must be 15 digits, starting with 1 and ending with 03.");
+    if (!buyerTrn) warn("buyer.taxId", "No customer TRN. Fine for a customer that is not VAT registered; a registered business customer needs it.");
+  }
+  if (!isIsoCurrency(c)) err("currency", `"${doc.currency}" is not an ISO 4217 currency code.`);
+  if (c && c !== "AED" && !(Number(doc.aedRate) > 0)) err("aedRate", "A document in another currency must also show the VAT total in AED: add the AED exchange rate.");
+  const b = doc.breakdown;
+  if (!b.lines.length) err("lines", "The document has no lines.");
+  for (const cat of b.categories) {
+    if (!["S", "Z", "E", "O"].includes(cat.category)) err("categories", `VAT category ${cat.category} is not allowed in PINT AE (use S, Z, E or O).`);
+    if (cat.category === "S" && cat.ratePercent !== 5) err("categories", `Standard-rated lines in the UAE are 5%, not ${cat.ratePercent}%.`);
+    if (cat.category !== "S" && cat.ratePercent !== 0) err("categories", `Category ${cat.category} must be 0%.`);
+    if (cat.category !== "S" && !cat.exemptionReason) err("categories", `Category ${cat.category} needs an exemption reason.`);
+  }
+  let lineSum = zero(c || "AED");
+  b.lines.forEach((l, i) => {
+    const expected = money(decMul(l.qty, l.unitPrice), c || "AED");
+    if (toNumber(expected) !== l.net) err(`lines.${i + 1}`, `Line ${i + 1}: quantity x price is ${toNumber(expected)}, the line says ${l.net}.`);
+    lineSum = add(lineSum, money(l.net, c || "AED"));
+  });
+  if (toNumber(lineSum) !== b.netTotal) err("netTotal", "The lines do not add up to the net total.");
+  for (const cat of b.categories) {
+    const expectedTax = multiply(money(cat.base, c || "AED"), decMul(cat.ratePercent, "0.01"));
+    if (toNumber(expectedTax) !== cat.tax) err("taxTotal", `VAT on the ${cat.category} ${cat.ratePercent}% group should be ${toNumber(expectedTax)}, not ${cat.tax}.`);
+  }
+  const taxSum = sum(b.categories.map((x) => money(x.tax, c || "AED")), c || "AED");
+  if (toNumber(taxSum) !== b.taxTotal) err("taxTotal", "The VAT groups do not add up to the VAT total.");
+  if (toNumber(add(money(b.netTotal, c || "AED"), taxSum)) !== b.grossTotal) err("grossTotal", "Net plus VAT does not equal the total.");
+  if (doc.kind === "credit_note") {
+    if (!doc.original?.number) err("original", "A credit note must name the invoice it corrects.");
+    if (!doc.reasonCode || !isCreditReasonCode(doc.reasonCode)) err("reasonCode", "A credit note needs a reason code.");
+    if (doc.original && !doc.original.uuid) warn("original.uuid", "The original invoice was never sent as an e-invoice, so it has no e-invoice UUID to reference.");
+  }
+  return out;
+}
+var blocking = (problems) => problems.filter((p) => p.severity === "error");
+var ddmmyyyy = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso;
+var FORMAT_ADAPTERS = {
+  PINT_AE: { standard: "PINT_AE", build: (d) => ({ standard: "PINT_AE", contentType: "application/xml", body: buildPintAeXml(d) }) },
+  PEPPOL_BIS_3: { standard: "PEPPOL_BIS_3", build: (d) => ({ standard: "PEPPOL_BIS_3", contentType: "application/xml", body: buildPeppolBis3Xml(d) }) },
+  UBL_2_1: { standard: "UBL_2_1", build: (d) => ({ standard: "UBL_2_1", contentType: "application/xml", body: buildPeppolBis3Xml(d) }) },
+  ZATCA_SA: {
+    standard: "ZATCA_SA",
+    // ZATCA UBL 2.1; the ASP adds the QR code, hash chain and cryptographic stamp.
+    build: (d) => ({ standard: "ZATCA_SA", contentType: "application/xml", body: buildUbl(d, { customization: "urn:sa:zatca:einvoicing:reporting:1.0", profile: "reporting:1.0", uae: false }) })
+  },
+  NIC_GST_IN: {
+    standard: "NIC_GST_IN",
+    build: (d) => {
+      const comps = d.breakdown.components;
+      const val = (code) => comps.filter((x) => x.code === code).reduce((s2, x) => s2 + x.amount, 0);
+      const body = {
+        Version: "1.1",
+        TranDtls: { TaxSch: "GST", SupTyp: d.breakdown.scheme === "export_zero" ? "EXPWOP" : "B2B" },
+        DocDtls: { Typ: d.kind === "credit_note" ? "CRN" : "INV", No: d.number, Dt: ddmmyyyy(d.issueDate) },
+        SellerDtls: { Gstin: d.seller.taxId || "", LglNm: d.seller.legalName || d.seller.name, Addr1: d.seller.address.street || "", Loc: d.seller.address.city || "", Pin: Number(d.seller.address.postcode) || 0, Stcd: String(d.seller.taxId || "").slice(0, 2) },
+        BuyerDtls: { Gstin: d.buyer.taxId || "URP", LglNm: d.buyer.legalName || d.buyer.name, Pos: String(d.buyer.taxId || d.buyer.address.region || "").slice(0, 2), Addr1: d.buyer.address.street || "", Loc: d.buyer.address.city || "", Pin: Number(d.buyer.address.postcode) || 0, Stcd: String(d.buyer.taxId || d.buyer.address.region || "").slice(0, 2) },
+        ItemList: d.breakdown.lines.map((l, i) => ({ SlNo: String(i + 1), PrdDesc: l.description, IsServc: "N", HsnCd: "", Qty: l.qty, UnitPrice: l.unitPrice, TotAmt: l.net, AssAmt: l.net, GstRt: l.ratePercent, TotItemVal: l.net })),
+        ValDtls: { AssVal: d.breakdown.netTotal, CgstVal: val("CGST"), SgstVal: val("SGST"), IgstVal: val("IGST"), TotInvVal: d.breakdown.grossTotal },
+        ...d.kind === "credit_note" && d.original ? { RefDtls: { PrecDocDtls: [{ InvNo: d.original.number, InvDt: ddmmyyyy(d.original.issueDate || "") }] } } : {}
+      };
+      return { standard: "NIC_GST_IN", contentType: "application/json", body: JSON.stringify(body, null, 2) };
+    }
+  },
+  BIR_EIS_PH: {
+    standard: "BIR_EIS_PH",
+    build: (d) => {
+      const body = {
+        DocType: d.kind === "credit_note" ? "CM" : "SI",
+        DocNo: d.number,
+        IssueDate: d.issueDate,
+        Currency: d.currency,
+        Seller: { TIN: d.seller.taxId || "", RegisteredName: d.seller.legalName || d.seller.name, Address: [d.seller.address.street, d.seller.address.city].filter(Boolean).join(", ") },
+        Buyer: { TIN: d.buyer.taxId || "", RegisteredName: d.buyer.legalName || d.buyer.name, Address: [d.buyer.address.street, d.buyer.address.city].filter(Boolean).join(", ") },
+        Items: d.breakdown.lines.map((l) => ({ Description: l.description, Qty: l.qty, UnitCost: l.unitPrice, Amount: l.net, VatType: l.category === "S" ? "V" : l.category === "Z" ? "Z" : "E" })),
+        Totals: { VatableSales: d.breakdown.categories.filter((c) => c.category === "S").reduce((s2, c) => s2 + c.base, 0), Vat: d.breakdown.taxTotal, TotalAmount: d.breakdown.grossTotal },
+        // money-guard: not money (already rounded group bases for the JSON)
+        ...d.original ? { RefDocNo: d.original.number } : {}
+      };
+      return { standard: "BIR_EIS_PH", contentType: "application/json", body: JSON.stringify(body, null, 2) };
+    }
+  }
+};
+
+// src/lib/phase4/aspAdapters.ts
+var ASP_PROVIDERS = [
+  { id: "storecove", label: "Storecove", needsEndpoint: false },
+  { id: "pagero", label: "Pagero", needsEndpoint: true },
+  { id: "cleartax", label: "ClearTax", needsEndpoint: true },
+  { id: "flick", label: "Flick", needsEndpoint: true },
+  { id: "peppol_webhook", label: "Peppol access point (webhook)", needsEndpoint: true }
+];
+var TAX_PROVIDERS = [
+  { id: "stripe_tax", label: "Stripe Tax", needsEndpoint: false },
+  { id: "avalara", label: "Avalara AvaTax", needsEndpoint: false },
+  { id: "taxjar", label: "TaxJar", needsEndpoint: false },
+  { id: "custom_webhook", label: "Custom tax webhook", needsEndpoint: true }
+];
+var isAspProvider = (v) => ASP_PROVIDERS.some((p) => p.id === v);
+var isTaxProvider = (v) => TAX_PROVIDERS.some((p) => p.id === v);
+var STORECOVE = { live: "https://api.storecove.com/api/v2/document_submissions", sandbox: "https://api.storecove.com/api/v2/document_submissions" };
+function safeEndpoint(raw) {
+  try {
+    const u = new URL(String(raw || ""));
+    if (u.protocol !== "https:") return null;
+    const h = u.hostname.toLowerCase();
+    if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || /^(10|127|169\.254|192\.168)\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h.includes(":")) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+function redact(text, secrets) {
+  let out = text;
+  for (const s2 of secrets) if (s2 && s2.length >= 4) out = out.split(s2).join("[redacted]");
+  return out.slice(0, 2e3);
+}
+function b64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  bytes.forEach((b) => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function transmitRequest(input) {
+  const { provider, credentials } = input;
+  if (!credentials.apiKey) return { problem: "The provider key is missing. Add it in Settings > Tax and e-invoicing." };
+  if (provider === "storecove") {
+    return {
+      url: input.sandbox ? STORECOVE.sandbox : STORECOVE.live,
+      init: {
+        method: "POST",
+        headers: { Authorization: `Bearer ${credentials.apiKey}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          legalEntityId: Number(credentials.accountId) || credentials.accountId,
+          idempotencyGuid: input.documentUuid,
+          routing: input.receiverId ? { eIdentifiers: [{ scheme: input.receiverId.split(":")[0], id: input.receiverId.split(":")[1] || "" }] } : void 0,
+          document: { documentType: "invoice", rawDocumentData: { document: b64(input.xml), parse: true, parseStrategy: "ubl" } }
+        })
+      }
+    };
+  }
+  const url = safeEndpoint(credentials.endpoint);
+  if (!url) return { problem: "Add the https endpoint your provider gave you (private addresses are refused)." };
+  return {
+    url,
+    init: {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${credentials.apiKey}`,
+        "Content-Type": "application/xml",
+        "Idempotency-Key": input.documentUuid,
+        "X-Document-Number": input.documentNumber,
+        ...input.sandbox ? { "X-Sandbox": "true" } : {},
+        ...credentials.accountId ? { "X-Account-Id": credentials.accountId } : {}
+      },
+      body: input.xml
+    }
+  };
+}
+function readProviderReply(httpStatus, body) {
+  let json = null;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    json = null;
+  }
+  const ref = json ? String(json.guid ?? json.id ?? json.uuid ?? json.reference ?? json.irn ?? "") || null : null;
+  const state = json ? String(json.status ?? json.state ?? "").toLowerCase() : "";
+  if (httpStatus >= 400 || state.includes("reject") || state.includes("error") || state.includes("fail")) {
+    const msg = json ? String(json.message ?? json.error ?? json.errors ?? "Rejected by the provider") : body.slice(0, 200) || "Rejected by the provider";
+    return { status: "rejected", reference: ref, message: msg.slice(0, 300) };
+  }
+  if (state.includes("clear") || state.includes("approved") || state.includes("accepted_by_authority")) return { status: "cleared", reference: ref, message: "Cleared by the tax authority" };
+  return { status: "transmitted", reference: ref, message: "Accepted by the provider for delivery" };
+}
+async function transmit(input) {
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  const base = { at, provider: input.provider, sandbox: input.sandbox, dryRun: input.dryRun };
+  const req = transmitRequest(input);
+  if ("problem" in req) {
+    return { status: "rejected", providerReference: null, message: req.problem, log: { ...base, httpStatus: null, summary: req.problem, body: "" } };
+  }
+  if (input.dryRun) {
+    const summary = `Dry run: would POST ${input.xml.length} bytes to ${new URL(req.url).host}`;
+    return { status: "validated", providerReference: null, message: "Dry run passed. Nothing was sent.", log: { ...base, httpStatus: null, summary, body: "" } };
+  }
+  const f = input.fetchImpl || fetch;
+  try {
+    const res = await f(req.url, { ...req.init, signal: AbortSignal.timeout(2e4) });
+    const text = await res.text();
+    const reply = readProviderReply(res.status, text);
+    const secrets = [input.credentials.apiKey, input.credentials.accountId || ""];
+    return {
+      status: reply.status,
+      providerReference: reply.reference,
+      message: redact(reply.message, secrets),
+      log: { ...base, httpStatus: res.status, summary: redact(reply.message, secrets), body: redact(text, secrets) }
+    };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { status: "rejected", providerReference: null, message: `Could not reach the provider: ${msg}`.slice(0, 300), log: { ...base, httpStatus: null, summary: msg.slice(0, 300), body: "" } };
+  }
+}
+function taxProviderPing(provider, cred, sandbox) {
+  if (!cred.apiKey) return { problem: "The provider key is missing." };
+  if (provider === "stripe_tax") return { url: "https://api.stripe.com/v1/tax/settings", init: { headers: { Authorization: `Bearer ${cred.apiKey}` } } };
+  if (provider === "taxjar") return { url: `https://api${sandbox ? ".sandbox" : ""}.taxjar.com/v2/categories`, init: { headers: { Authorization: `Bearer ${cred.apiKey}` } } };
+  if (provider === "avalara") {
+    if (!cred.accountId) return { problem: "Avalara needs the account ID as well as the licence key." };
+    return { url: `https://${sandbox ? "sandbox-rest" : "rest"}.avatax.com/api/v2/utilities/ping`, init: { headers: { Authorization: `Basic ${b64(`${cred.accountId}:${cred.apiKey}`)}` } } };
+  }
+  const url = safeEndpoint(cred.endpoint);
+  if (!url) return { problem: "Add the https endpoint of your tax webhook (private addresses are refused)." };
+  return { url, init: { method: "POST", headers: { Authorization: `Bearer ${cred.apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ ping: true }) } };
+}
+function aspPing(provider, cred) {
+  if (!cred.apiKey) return { problem: "The provider key is missing." };
+  if (provider === "storecove") return { url: "https://api.storecove.com/api/v2/legal_entities", init: { headers: { Authorization: `Bearer ${cred.apiKey}`, Accept: "application/json" } } };
+  const url = safeEndpoint(cred.endpoint);
+  if (!url) return { problem: "Add the https endpoint your provider gave you (private addresses are refused)." };
+  return { url, init: { method: "HEAD", headers: { Authorization: `Bearer ${cred.apiKey}` } } };
+}
+function nextEInvoiceStatus(from, to) {
+  const allowed = {
+    not_sent: ["validated", "transmitted", "rejected"],
+    validated: ["validated", "transmitted", "rejected"],
+    transmitted: ["cleared", "rejected", "transmitted"],
+    rejected: ["validated", "transmitted", "rejected"],
+    cleared: []
+  };
+  return allowed[from].includes(to);
+}
 export {
   AI_PROVIDERS,
   AI_PROVIDER_IDS,
   APPROVAL_KINDS,
   ASK_TABLES,
+  ASP_PROVIDERS,
   CALLBACK_ACTIONS,
   COPILOT_WORKFLOWS,
+  COUNTRY_TAX_PROFILES,
+  CREDIT_REASONS,
   DRAFT_KINDS,
   EXPIRY_BUCKETS,
+  FORMAT_ADAPTERS,
   GUARD_RAILS,
   HELP_TEXT,
   INTENT_PROMPT,
   PAIR_CODE_MINUTES,
   PAIR_MAX_FAILURES,
+  PEPPOL_BIS3_CUSTOMIZATION,
+  PEPPOL_BIS3_PROFILE,
+  PINT_AE_CUSTOMIZATION,
+  PINT_PROFILE,
   QUOTE_PROMPT,
   QUOTE_WAIT_DAYS,
   SECRET_BOX_PREFIX,
+  TAX_PROFILE_EFFECTIVE_FROM,
+  TAX_PROFILE_VERSION,
+  TAX_PROVIDERS,
   TELEGRAM_API,
+  UAE_PEPPOL_ID,
+  UAE_TIN,
+  UAE_TRN,
   UAE_TRN_RE,
   UAE_VAT_RATE,
   WA_MAX_TEXT,
@@ -1144,12 +1924,16 @@ export {
   addDaysIso,
   agreementShareText,
   approvalKeyboard,
+  aspPing,
   baseUrlProblem,
+  blocking,
   briefingText,
   buildAlerts,
   buildBriefing,
   buildChatRequest,
+  buildPeppolBis3Xml,
   buildPingRequest,
+  buildPintAeXml,
   buildTranscriptionRequest,
   capAllows,
   citations,
@@ -1157,6 +1941,8 @@ export {
   clientIdFromPath,
   compactContext,
   companyDocKind,
+  computeTax,
+  countryCodeFrom,
   daysBetween,
   decodeCallback,
   encodeCallback,
@@ -1166,15 +1952,21 @@ export {
   hrDocKind,
   importSecretBoxKey,
   inServiceWindow,
+  indiaState,
+  isAspProvider,
   isBotTokenShape,
+  isCreditReasonCode,
+  isIsoCurrency,
   isPairCode,
   isProviderId,
   isSealed,
+  isTaxProvider,
   isWaStatus,
   isWorkflow,
   last4,
   maskSecret,
   monthStartIso,
+  nextEInvoiceStatus,
   nextStatus,
   noteKeyboard,
   openSecret,
@@ -1186,13 +1978,17 @@ export {
   parseReceipt,
   parseUpdate,
   parseWebhook,
+  peppolIdFor,
+  profileProblems,
   quoteKeyboard,
   quoteRows,
   quoteSummary,
   quoteTotals,
   randomToken,
+  readProviderReply,
   redactSensitive,
   resolveBaseUrl,
+  safeEndpoint,
   safeEqual,
   screenFromPath,
   scrubEmDashes,
@@ -1200,10 +1996,18 @@ export {
   sendPayload,
   sendProblem,
   systemPrompt,
+  taxLabel,
+  taxProfileFor,
+  taxProviderPing,
   termDays,
+  tinFromTrn,
   toWaNumber,
   touchpointNote,
+  transmit,
+  transmitRequest,
+  validatePintAe,
   verifyChallenge,
   verifyMetaSignature,
-  verifyTelegramSecret
+  verifyTelegramSecret,
+  xmlEscape
 };

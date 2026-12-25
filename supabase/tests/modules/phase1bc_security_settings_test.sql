@@ -115,19 +115,19 @@ set local request.jwt.claim.sub = '';
 insert into public.invoices (id, reference_number, client, amount, status, document_kind, finalised_at)
 values ('f7000000-0000-4000-8000-0000000000c1', 'RR-P1B-INV', 'Client', 5000, 'Sent', 'invoice', now());
 select pg_temp.login('admin');
-insert into public.invoices (reference_number, client, amount, document_kind, credits_invoice_id)
-values ('', 'Client', -999.99, 'credit_note', 'f7000000-0000-4000-8000-0000000000c1');
+insert into public.invoices (reference_number, client, amount, document_kind, credits_invoice_id, credit_reason_code)
+values ('', 'Client', -999.99, 'credit_note', 'f7000000-0000-4000-8000-0000000000c1', 'other');
 select pg_temp.expect(exists (select 1 from public.invoices where credits_invoice_id = 'f7000000-0000-4000-8000-0000000000c1' and amount = -999.99),
   'credit note under the threshold needs no checker');
-select pg_temp.expect(pg_temp.fails($q$insert into public.invoices (reference_number, client, amount, document_kind, credits_invoice_id)
-  values ('', 'Client', -1000, 'credit_note', 'f7000000-0000-4000-8000-0000000000c1')$q$),
+select pg_temp.expect(pg_temp.fails($q$insert into public.invoices (reference_number, client, amount, document_kind, credits_invoice_id, credit_reason_code)
+  values ('', 'Client', -1000, 'credit_note', 'f7000000-0000-4000-8000-0000000000c1', 'other')$q$),
   'credit note at the threshold refused without a checker');
 insert into public.approval_requests (object_type, object_id, action, amount_aed) values ('credit_note', 'f7000000-0000-4000-8000-0000000000c1', 'create_credit_note', 1000);
 select pg_temp.login('manager');
 update public.approval_requests set status = 'approved' where object_type = 'credit_note';
 select pg_temp.login('admin');
-insert into public.invoices (reference_number, client, amount, document_kind, credits_invoice_id)
-values ('', 'Client', -1000, 'credit_note', 'f7000000-0000-4000-8000-0000000000c1');
+insert into public.invoices (reference_number, client, amount, document_kind, credits_invoice_id, credit_reason_code)
+values ('', 'Client', -1000, 'credit_note', 'f7000000-0000-4000-8000-0000000000c1', 'other');
 select pg_temp.expect(exists (select 1 from public.invoices where credits_invoice_id = 'f7000000-0000-4000-8000-0000000000c1' and amount = -1000),
   'large credit note allowed after a second person approved');
 

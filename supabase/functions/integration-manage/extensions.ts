@@ -123,7 +123,7 @@ export const integrationExtensions = {
   /** Handles an admin action, or returns null when the action is not theirs. */
   async handle(action: string, ctx: ExtensionContext): Promise<Response | null> {
     if (action.startsWith("telegram_")) return await telegram(action, ctx)
-    if (action.startsWith("compliance_")) return await complianceExtension.handle(action, ctx)
+    if (action.startsWith("compliance_") || action.startsWith("einvoice_")) return await complianceExtension.handle(action, ctx)
     return null
   },
 }

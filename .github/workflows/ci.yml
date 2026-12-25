@@ -55,6 +55,8 @@ jobs:
         run: npm run build:checkout-fn -- --check
       - name: Support email Edge Function bundle is up to date
         run: npm run build:support-fn -- --check
+      - name: Country tax seed matches the app table
+        run: node scripts/gen-tax-seed.mjs --check
       - run: npm run build
       - name: No service_role key in the built site
         run: npm run scan:bundle -- dist

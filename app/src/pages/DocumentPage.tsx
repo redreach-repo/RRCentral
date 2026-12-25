@@ -69,6 +69,7 @@ import {
 } from '../lib/documents'
 import { VIEWER_BACKDROP, loadViewerTheme, saveViewerTheme, toggleViewerTheme, type ViewerTheme } from '../lib/viewerTheme'
 import styles from './DocumentPage.module.css'
+import EInvoicePanel from '../components/phase4/EInvoicePanel'
 import {
   DELIVERY_NOTE_COLUMNS,
   canCreateDeliveryNoteFromQuote,
@@ -132,6 +133,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   const [dnBilled, setDnBilled] = useState(false)
   const [dnPo, setDnPo] = useState<PoDeliveryContext | null>(null)
   const [items, setItems] = useState<LineItem[]>([])
+  const [einvOpen, setEinvOpen] = useState(false)
   const [client, setClient] = useState<Client | null>(null)
   const [emailContacts, setEmailContacts] = useState<CrmContact[]>([])
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -1662,6 +1664,11 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           <Download size={14} />{' '}
           {pdfBusy ? t('page.document.preparing') : t('page.document.download')}
         </ToolbarBtn>
+        {docType === 'invoice' && invoice ? (
+          <ToolbarBtn onClick={() => setEinvOpen((v) => !v)}>
+            <Download size={14} /> XML
+          </ToolbarBtn>
+        ) : null}
         {docType === 'invoice' && invoice && canGenerateInvoiceReceipt(invoice) ? (
           <Link
             to={`/document/receipt/${invoice.id}`}
@@ -1722,6 +1729,19 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
           </ToolbarBtn>
         ) : null}
       </div>
+
+      {docType === 'invoice' && invoice ? (
+        <EInvoicePanel
+          invoice={invoice}
+          open={einvOpen}
+          items={items}
+          seller={{ name: settings.companyName || '', trn: settings.trn || '', address: settings.address || '' }}
+          buyer={{ name: billTo.companyName || invoice.client, trn: billTo.trn || '', address: billTo.address || '' }}
+          dueDate={invoiceDueDate}
+          userRole={userRole}
+          onChanged={() => load()}
+        />
+      ) : null}
 
       {doc ? (
         <div

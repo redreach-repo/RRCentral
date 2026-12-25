@@ -12,7 +12,7 @@ One commit per sub-phase. Nothing merged, nothing deployed, no SQL run on live.
 | 4C WhatsApp Cloud API, alerts, briefing | Done | see git log |
 | 4D Telegram command bot | Done | see git log |
 | 4E Integrations Hub, presets, demo, onboarding | Done | see git log |
-| 4F Global tax and e-invoicing engine | Not started | |
+| 4F Global tax and e-invoicing engine | Done | see git log |
 
 ## Verification checklist
 
@@ -214,3 +214,66 @@ Decisions:
   follow-up that can reuse the same sealed-credential pattern.
 
 Owed: nothing new to deploy beyond 4C/4D (`integration-manage`). Optional: run the demo seed in a demo project.
+
+---
+
+## 4F Global 196-country tax and e-invoicing engine
+
+Built:
+- `country_tax_profiles`: 196 countries (193 UN members, the Holy See, Palestine, Taiwan), version 1, with currency,
+  tax system, standard and reduced rates, tax ID label and pattern, e-invoicing standard (PINT_AE, ZATCA_SA,
+  NIC_GST_IN, PEPPOL_BIS_3, BIR_EIS_PH, UBL_2_1), export footnote and effective date. One source table in
+  `app/src/lib/phase4/taxCountries.ts`; the seed migration is generated from it (`node scripts/gen-tax-seed.mjs`,
+  checked in CI with `--check`).
+- Tax engine (`taxEngine.ts`, decimal money, no float rounding): UAE 5%, KSA 15%, UK 20%, Philippines 12%; India
+  CGST + SGST within a state and IGST between states (state from the GSTIN); Canada HST (ON, NB, NL, NS, PE), GST plus
+  QST (QC) or PST/RST (BC, MB, SK), GST only elsewhere; US uses the state rate Finance sets or marks the document
+  "provider required"; cross-border goods are zero-rated exports, B2B services reverse charge (UAE, KSA and India
+  zero-rate all exports), with the footnote Finance or an admin can edit in Settings > Tax.
+- Snapshot and locks (`20261369090000_tax_einvoicing.sql`): invoices carry `tax_country`, `tax_profile_version` and
+  `tax_breakdown`. The snapshot locks with the invoice (an invoice issued before this can take its first snapshot
+  once). E-invoice fields (status, UUID, timestamps, ASP log) are written only by the server. A transmitted or
+  cleared invoice and its lines freeze at once (no 10-minute grace); cleared stays cleared.
+- Credit notes: 1-click "Credit in full" plus a mandatory reason code (seven codes) in the existing credit note
+  window; the database refuses a credit note without one and copies the original's e-invoice UUID
+  (`original_einvoice_uuid`); `original_invoice_id` mirrors `credits_invoice_id`.
+- XML: PINT AE v1 UBL 2.1 invoice and credit note (CustomizationID `urn:peppol:pint:billing-1@ae-1`, TIN endpoint
+  `0235`, AED VAT total for other currencies, billing reference and reason on credit notes), Peppol BIS 3.0 export,
+  and adapter payloads for ZATCA (UBL), India NIC IRN JSON and BIR EIS JSON.
+- Pre-flight validator: TRN `^1\d{12}03$`, 10-digit TIN, Peppol ID `0235:<TIN>`, ISO 4217 currency, AED VAT total,
+  VAT categories S/Z/E/O with 5% on S and exemption reasons, line, group and total rounding to the fils, credit note
+  original and reason.
+- Invoice page: an "XML" button next to Download PDF opens the e-invoice panel (tax breakdown, customer country,
+  Download XML or JSON, Check, and Send e-invoice behind Confirm send for managers and admins). The panel shows on
+  every invoice when "Show the e-invoice panel" is ticked in Settings > Tax.
+- `tenant_compliance_providers`: one tax provider (Stripe Tax, Avalara, TaxJar, custom webhook) and one ASP
+  (Storecove, Pagero, ClearTax, Flick, Peppol webhook) per tenant, credentials sealed (AES-256-GCM) with no column
+  grant, sandbox and dry run on by default, https-only endpoints (private addresses refused), keys redacted from logs.
+- Settings > Tax and e-invoicing (`/settings/tax`): home country and region, US rate, export footnote, providers,
+  and the searchable 196-country table. Integrations Hub pills for Tax and E-invoicing now come from the server.
+
+Tests: 21 unit tests (196-country seed, domestic vs export, India, Canada, US, rounding, XML, validator with valid and
+invalid TRN/TIN, credit note XML, adapter formats, mocked ASP dry run, transmit, reject with key redaction, private
+endpoint refusal). SQL module test `phase4f_tax_einvoicing_test.sql` (29 checks: seed, RLS, sealed credentials,
+tenant isolation, snapshot lock, server-only e-invoice fields, frozen transmitted invoice and lines, credit note reason
+and UUID link). Deno test for the new actions refusing anonymous callers. Older credit note tests now pass a reason code.
+
+Decisions:
+- `country_tax_profiles` is global reference data, not tenant data: read-only to every signed-in person, changed only
+  by a new versioned migration. Tenant choices live in `tenant_tax_settings` (tenant isolated).
+- Rates are the headline rates known at build time and labelled as a starting point; Finance checks the home country
+  before go-live. Live US rates come from a connected tax provider (connection test built; per-line quoting is a
+  follow-up).
+- No finance role exists, so "Finance" means managers; managers and admins edit tax settings and send e-invoices;
+  only admins connect providers.
+- The browser builds the document it shows; the server checks it against the stored invoice (number, kind, currency,
+  total, issued), checks the seller TRN against company settings, validates again and rebuilds the XML itself before
+  sending. It never sends on its own: `confirm: true` from a signed-in person is required.
+- XML is not digitally signed here; ZATCA stamping, NIC IRN and BIR accreditation are done by the provider.
+- Credit notes made by the AI connector (`rr_mcp_credit_note`) keep the older negative-invoice style and are not
+  affected by the new reason rule.
+
+Owed:
+- SQL: `20261369090000_tax_einvoicing.sql` then `20261369090100_country_tax_profiles_seed.sql`.
+- Redeploy `integration-manage`.
+- In the app: Settings > Tax and e-invoicing, set the home country (UAE) and connect the ASP in sandbox and dry run.
