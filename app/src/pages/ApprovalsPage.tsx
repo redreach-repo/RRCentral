@@ -12,6 +12,7 @@ import {
 } from '../lib/featureSliceStores'
 import { DEFAULT_APPROVAL_THRESHOLD_AED } from '../lib/makerChecker'
 import { APPROVALS_CSV_COLUMNS } from '../lib/approvalsCsv'
+import { approvalRequestSchema, parseOrMessage, type CheckedApprovalType } from '../lib/schemas/security'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import { buttonPrimaryStyle, buttonSecondaryStyle, cardStyle, colors, inputStyle, labelStyle, selectStyle } from '../lib/uiStyles'
 import docsStyles from '../styles/docsList.module.css'
@@ -19,6 +20,9 @@ import docsStyles from '../styles/docsList.module.css'
 /** M7: maker-checker approval queue with history and self-approve block. */
 export default function ApprovalsPage() {
   const { appUserId } = useAuth()
+  const [checkedType, setCheckedType] = useState<CheckedApprovalType>('payment_reversal')
+  const [checkedId, setCheckedId] = useState('')
+  const [checkedAmount, setCheckedAmount] = useState('')
   const { showToast } = useToast()
   const [rows, setRows] = useState<ApprovalRequest[]>([])
   const [filter, setFilter] = useState('pending')
@@ -53,6 +57,35 @@ export default function ApprovalsPage() {
         requestedBy: appUserId,
       })
       showToast('Approval requested', 'success')
+      await load()
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not request approval'), 'error')
+    }
+  }
+
+  /** Ask a second person to approve something the database checks under maker-checker. */
+  async function onRequestChecked() {
+    const parsed = parseOrMessage(approvalRequestSchema, {
+      objectType: checkedType,
+      objectId: checkedId,
+      amountAed: checkedAmount.trim() ? Number(checkedAmount) : null,
+    })
+    if (!parsed.ok) {
+      showToast(parsed.message, 'error')
+      return
+    }
+    const action = { payroll_run: 'approve_payroll', payment_reversal: 'reverse_payment', credit_note: 'create_credit_note' }[parsed.value.objectType]
+    try {
+      await requestApproval({
+        objectType: parsed.value.objectType,
+        objectId: parsed.value.objectId,
+        action,
+        amountAed: parsed.value.amountAed,
+        requestedBy: appUserId,
+      })
+      setCheckedId('')
+      setCheckedAmount('')
+      showToast('Approval requested. Another manager or admin must approve it.', 'success')
       await load()
     } catch (e) {
       showToast(errorMessage(e, 'Could not request approval'), 'error')
@@ -203,6 +236,28 @@ export default function ApprovalsPage() {
         </label>
         <button type="button" style={buttonPrimaryStyle} onClick={() => void onSample()}>
           Request sample approval
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 12 }}>
+        <label style={labelStyle}>
+          Needs a second approver
+          <select style={selectStyle} value={checkedType} onChange={(e) => setCheckedType(e.target.value as CheckedApprovalType)}>
+            <option value="payment_reversal">Payment reversal (payment id or invoice ref)</option>
+            <option value="credit_note">Credit note (invoice id)</option>
+            <option value="payroll_run">Payroll run (run id)</option>
+          </select>
+        </label>
+        <label style={labelStyle}>
+          Record
+          <input style={inputStyle} value={checkedId} onChange={(e) => setCheckedId(e.target.value)} placeholder="id or reference" />
+        </label>
+        <label style={labelStyle}>
+          Amount (AED, optional)
+          <input style={inputStyle} value={checkedAmount} onChange={(e) => setCheckedAmount(e.target.value)} inputMode="decimal" />
+        </label>
+        <button type="button" style={buttonPrimaryStyle} onClick={() => void onRequestChecked()}>
+          Request approval
         </button>
       </div>
 

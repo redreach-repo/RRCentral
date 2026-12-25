@@ -1,4 +1,5 @@
-import { generatePayrollLinesServer, updatePayrollLineServer } from './payroll/payrollServer'
+import { generatePayrollLinesServer, listPayrollLinesServer, updatePayrollLineServer } from './payroll/payrollServer'
+import { getSecuritySettings } from './securitySettings'
 /**
  * Supabase stores for M6–M12 feature slices.
  * Missing-table errors surface as empty lists so local mode stays usable.
@@ -310,6 +311,9 @@ export async function createPayrollRun(periodYyyyMm: string, createdBy?: string 
 
 export async function listPayrollLines(runId: string): Promise<PayrollLine[]> {
   return emptyOnMissing(async () => {
+    // Read through the database (encrypted copy) when rr_payroll_lines_read is applied.
+    const server = await listPayrollLinesServer(runId)
+    if (server) return server as PayrollLine[]
     const { data, error } = await db
       .from('payroll_lines')
       .select('*, hr_employees(employee_code, full_name, iban, labour_card_no, bank_routing_code)')
@@ -403,7 +407,9 @@ export async function submitPayrollForApproval(
 ): Promise<{ needsApproval: boolean; totalNet: number }> {
   const lines = await listPayrollLines(runId)
   const totalNet = lines.reduce((s, l) => s + Number(l.net_aed || 0), 0)
-  if (!approvalNeedsChecker(totalNet)) {
+  // With maker-checker on (company setting, checked by the database) every payroll needs a second person.
+  const security = await getSecuritySettings().catch(() => null)
+  if (!security?.makerCheckerActive && !approvalNeedsChecker(totalNet)) {
     await setPayrollRunStatus(runId, 'approved', requestedBy)
     return { needsApproval: false, totalNet }
   }

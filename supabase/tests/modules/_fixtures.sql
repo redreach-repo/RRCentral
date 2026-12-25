@@ -4,6 +4,7 @@
 --
 --   pg_temp.expect(ok, what)     raises 'MODULE TEST FAILED: what' when not ok
 --   pg_temp.fails(sql)           true when the statement raises
+--   pg_temp.login_aal1(role_key) the same, password only (two step not finished)
 --   pg_temp.login(role_key)      act as: 'admin' 'manager' 'sales' 'staff' 'viewer' 'stranger' 'b_admin'
 --   reset role;                  back to the superuser (plain SQL, not a function)
 \set ON_ERROR_STOP 1
@@ -61,6 +62,15 @@ begin
   if sub is null then raise exception 'unknown test user %', who; end if;
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claim.sub', sub, true);
+  -- Signed in users have finished two step sign in (the app requires it for
+  -- admin, manager and Sales). pg_temp.login_aal1() tests the unfinished case.
+  perform set_config('request.jwt.claim.aal', 'aal2', true);
+end $$;
+
+create or replace function pg_temp.login_aal1(who text) returns void language plpgsql as $$
+begin
+  perform pg_temp.login(who);
+  perform set_config('request.jwt.claim.aal', 'aal1', true);
 end $$;
 
 grant execute on all functions in schema pg_temp to anon, authenticated;

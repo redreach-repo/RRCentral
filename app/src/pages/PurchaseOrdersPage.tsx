@@ -32,6 +32,7 @@ import {
   selectStyle,
 } from '../lib/uiStyles'
 import docsStyles from '../styles/docsList.module.css'
+import { formatMoneyAmount } from '../lib/currency'
 
 /** M9: supplier purchase orders + receive into stock. */
 export default function PurchaseOrdersPage() {
@@ -330,7 +331,7 @@ export default function PurchaseOrdersPage() {
             {selected ? (
               <div style={{ marginTop: 12 }}>
                 <h3 style={{ fontSize: 14 }}>
-                  {selected.po_number} · landed {Number(selected.landed_cost_aed || 0).toFixed(2)} AED
+                  {selected.po_number} · landed {formatMoneyAmount(Number(selected.landed_cost_aed) || 0, 'AED')}
                 </h3>
                 <label style={{ ...labelStyle, maxWidth: 220, marginBottom: 8 }}>
                   Update landed cost
@@ -359,7 +360,7 @@ export default function PurchaseOrdersPage() {
                     <div key={l.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
                       <span style={{ fontSize: 13 }}>
                         {l.sku || '-'} {l.description} · ordered {l.qty_ordered} · received {l.qty_received}
-                        {l.landed_unit_cost ? ` · landed unit ${Number(l.landed_unit_cost).toFixed(2)}` : ''}
+                        {l.landed_unit_cost ? ` · landed unit ${formatMoneyAmount(Number(l.landed_unit_cost), 'AED')}` : ''}
                       </span>
                       {rem > 0 && selected.status !== 'canceled' ? (
                         <button

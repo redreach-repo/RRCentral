@@ -155,6 +155,7 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261320170000_client_po_drawdowns', label: 'client po drawdowns', table: 'client_po_drawdowns' },
   { migration: '20261321090000_hr_payroll_manager_only', label: 'hr payroll manager only' },
   { migration: '20261321100000_api_keys_webhooks_approvals_access', label: 'api keys webhooks approvals access' },
+  { migration: '20261358090000_a2_security_settings_maker_checker', label: 'Security settings: maker-checker (off by default), sensitive field scope, two step checked by the database', table: 'tenant_security_settings', column: 'require_aal2' },
   { migration: '20261322090000_mail_accounts', label: 'mail accounts', table: 'mail_accounts' },
   { migration: '20261322100000_mail_links', label: 'mail links', table: 'mail_links' },
   { migration: '20261323090000_highmast_mcp', label: 'AI connector (MCP) keys', table: 'mcp_keys' },
@@ -192,4 +193,6 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261354090000_shortcuts_confirmations', label: 'Apple Shortcuts: one-shot write confirmation receipts', table: 'shortcuts_confirmations', column: 'confirmation_id' },
   { migration: '20261355090000_shortcuts_quote_api', label: 'Apple Shortcuts: customer lookup, test mode keys and sandbox', table: 'mcp_keys', column: 'test_mode' },
   { migration: '20261356090000_delivery_note_po_lines', label: 'Delivery note lines linked to client PO lines (ordered, already delivered, this delivery)', table: 'line_items', column: 'po_line_id' },
+  { migration: '20261357090000_gl_journal_draft_checks', label: 'Ledger: journal drafts checked in the database (one call, same company, postable accounts)' },
+  { migration: '20261357100000_a1_hr_payroll_server_reads', label: 'HR People and payroll read salary, IBAN and pay through the database (needs A1)', hold: 'Wait: run after the two A1 files (staging first, docs/STAGING.md).' },
 ]

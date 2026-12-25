@@ -11,6 +11,7 @@ import { buildWandersTermsText } from './wandersTerms'
 import { ensureTourOpsSeeded } from './wandersTourOps'
 import type { TourPackage, WandersDeal, WandersPassenger, WandersTermsAcceptance } from './types'
 import { logActivity } from './activity'
+import { decMul, moneyOrZero, multiply, sub, toNumber } from './money/index'
 
 export function emptyWandersDeal(partial?: Partial<WandersDeal>): WandersDeal {
   const now = new Date().toISOString()
@@ -113,12 +114,14 @@ export function recomputeCommercial(deal: WandersDeal): Pick<
   const value = Number(deal.quote_value) || 0
   const cost = Number(deal.estimated_cost) || 0
   const pct = Number(deal.deposit_percent) || WANDERS_DEFAULT_DEPOSIT_PERCENT
-  const deposit = Math.round(value * (pct / 100) * 100) / 100
-  const profit = Math.round((value - cost) * 100) / 100
-  const margin = value > 0 ? Math.round((profit / value) * 1000) / 10 : 0
+  const valueM = moneyOrZero(value, 'AED')
+  const depositM = multiply(valueM, decMul(pct, '0.01'))
+  const profitM = sub(valueM, moneyOrZero(cost, 'AED'))
+  const profit = toNumber(profitM)
+  const margin = value > 0 ? Math.round((profit / value) * 1000) / 10 : 0 // money-guard: not money (margin %, one decimal)
   return {
-    deposit_amount: deposit,
-    balance_amount: Math.round((value - deposit) * 100) / 100,
+    deposit_amount: toNumber(depositM),
+    balance_amount: toNumber(sub(valueM, depositM)),
     estimated_profit: profit,
     estimated_margin_pct: margin,
   }

@@ -83,3 +83,11 @@ export function isUndefinedColumnError(err: unknown): boolean {
 export function shouldFallbackDeliveryNoteStorage(err: unknown): boolean {
   return isMissingRelationError(err) || isCheckConstraintError(err) || isUnsupportedDocTypeError(err)
 }
+
+/** PostgREST / Postgres codes for "this database function does not exist yet" (SQL not applied). */
+export function isMissingFunctionError(err: unknown): boolean {
+  const code = errorCode(err)
+  if (code === 'PGRST202' || code === '42883') return true
+  const msg = String((err as { message?: string } | null)?.message || '')
+  return /could not find the function/i.test(msg)
+}

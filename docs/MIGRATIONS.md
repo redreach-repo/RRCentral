@@ -296,3 +296,29 @@ No database migrations. Documentation and `brand-assets/` only.
 - The new columns and functions can stay; nothing reads them unless called. Retiring them later would be a separate, approved drop.
 
 **Tests:** `supabase/tests/modules/a1_money_server_test.sql`, `supabase/tests/modules/a1_field_encryption_reveal_test.sql` (local Postgres 16 with a Vault stub; not run on Supabase).
+
+## Phase 1A — `20261357090000_gl_journal_draft_checks.sql`, `20261357100000_a1_hr_payroll_server_reads.sql`
+
+**What**
+- Ledger drafts (live-safe, needs only the ledger tables already on live): `rr_gl_journal_insert_checks` (new journals start as draft, no posted_by/posted_at, created_by set by the database), `rr_gl_line_checks` (lines only on draft journals, same company, active postable accounts, one side above zero), `rr_gl_create_draft(...)` (header + lines in one call, balanced, J-YYYY-NNNN numbered by the database). Service role and the SQL editor are not checked, like `rr_gl_posting_guard`.
+- HR and payroll reads (needs A1): `rr_hr_people_masked()`, `rr_hr_people_pay(reason)` (rate limited, one `fle_access_log` row per call), `rr_payroll_lines_read(run)` (amounts from `pay_enc`, one log row per call).
+
+**Apply (Alfred, via the SQL copy page)**
+1. `20261357090000` can go on live straight away (the app falls back to the old two inserts until it is there).
+2. `20261357100000` only after the two A1 files. It stops with a clear message if A1 is missing. Staging first.
+
+**Rollback:** drop the triggers and functions listed at the top of each file. No data changes.
+
+**Tests:** `supabase/tests/modules/phase1a_server_reads_test.sql` (23 checks).
+
+## Phase 1B + 1C — `20261358090000_a2_security_settings_maker_checker.sql`
+
+**What**
+- `tenant_security_settings` (RLS on, tenant isolation): maker-checker (off), credit note limit (5000), sensitive field scope (`manager_admin`), `require_aal2` (on). Change only with `rr_security_settings_update()` (admin, aal2). Maker-checker cannot be switched on with fewer than two active managers or admins, and pauses itself if the team drops below two.
+- Two step in the database: `rr_session_aal()`, `rr_aal2_ok()` and a RESTRICTIVE "Two step sign in" policy on HR, payroll, ledger, field access log, API key and webhook tables. Staff, viewers, service role and AI connector key sessions are not affected.
+- Field permissions: `rr_sensitive_field_allowed(field)`; when A1 is applied, `rr_fle_can_read()` is replaced to use it.
+- Maker-checker triggers: `approval_requests` (requester and decider set by the database, no self-approval, decided requests are final), `payroll_runs` (approved/paid), `payment_log` (negative amounts), `invoices` (credit notes at or above the limit; skipped with a notice until `20261347090000` is applied).
+
+**Apply:** safe on live as it is. Maker-checker stays off until an admin switches it on in Settings. The two step check matches what the app already asks for. Re-run after `20261347090000` if credit notes were not there yet, and after A1 to pick up field permissions.
+
+**Tests:** `supabase/tests/modules/phase1bc_security_settings_test.sql` (29 checks). Test logins now carry `aal2`; `pg_temp.login_aal1()` tests password-only sessions.

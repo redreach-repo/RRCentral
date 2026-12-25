@@ -4,6 +4,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { readAppSettings } from "../_shared/appSecrets.ts"
 
 const ALLOWED_HOST_RE =
   /^([a-z0-9-]+\.)*(zoho\.com|zoho\.eu|zoho\.in|zoho\.com\.au|zohoapis\.com|zohoapis\.eu|zohoapis\.in)$/i
@@ -79,15 +80,13 @@ class HttpError extends Error {
   }
 }
 
-/** Zoho secrets live in app_settings (admin-only via RLS); load them server-side. */
-async function loadZohoSecrets(admin: ReturnType<typeof adminClient>) {
-  const { data } = await admin
-    .from("app_settings")
-    .select("key, value")
-    .in("key", ["zohoClientId", "zohoClientSecret", "zohoRefreshToken", "zohoAccountsDomain"])
-  const map: Record<string, string> = {}
-  for (const row of (data || []) as { key: string; value: string }[]) map[row.key] = row.value
-  return map
+/**
+ * Zoho secrets live in app_settings (admin-only via RLS); load them server-side.
+ * Secret keys are read through rr_app_secret() so they keep working once
+ * fle.enforce.settings blanks the plain values.
+ */
+function loadZohoSecrets(admin: ReturnType<typeof adminClient>) {
+  return readAppSettings(admin, ["zohoClientId", "zohoClientSecret", "zohoRefreshToken", "zohoAccountsDomain"])
 }
 
 function assertZohoUrl(raw: string): URL {

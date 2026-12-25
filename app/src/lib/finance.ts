@@ -1,6 +1,6 @@
 import { format, parseISO, startOfMonth } from 'date-fns'
 import type { Expense, IncomeEntry, Invoice } from './types'
-import { sumAmounts } from './money/index'
+import { decAdd, divide, maxZero, moneyOrZero, multiply, roundAmount, sub, sumAmounts, toNumber } from './money/index'
 
 const LOST_STATUSES = new Set(['not awarded', 'not_awarded', 'lost', 'cancelled', 'canceled'])
 
@@ -169,6 +169,13 @@ export function currentVatQuarter(d = new Date()): { year: number; quarter: VatQ
   return { year: d.getFullYear(), quarter }
 }
 
+/** VAT-inclusive total split into exclusive + VAT, exact to the fils (VAT = total - exclusive). */
+function splitInclusive(total: number, vatRate: number): { exclusive: number; vat: number } {
+  const inc = moneyOrZero(total, 'AED')
+  const ex = divide(inc, decAdd(1, vatRate))
+  return { exclusive: toNumber(ex), vat: toNumber(sub(inc, ex)) }
+}
+
 /**
  * UAE-style VAT line: prefer explicit vat/bill_amount; else back-calc 5% from total (VAT-inclusive).
  */
@@ -178,13 +185,12 @@ export function incomeVatParts(row: IncomeEntry, vatRate = 0.05): { exclusive: n
   const vat = Number(row.vat || 0)
   if (bill > 0 || vat > 0) {
     const exclusive = bill > 0 ? bill : Math.max(0, total - vat)
-    const vatAmt = vat > 0 ? vat : Math.round(exclusive * vatRate * 100) / 100
+    const vatAmt = vat > 0 ? vat : toNumber(multiply(moneyOrZero(exclusive, 'AED'), vatRate))
     const inclusive = total > 0 ? total : exclusive + vatAmt
     return { exclusive, vat: vatAmt, inclusive }
   }
   if (total <= 0) return { exclusive: 0, vat: 0, inclusive: 0 }
-  const exclusive = Math.round((total / (1 + vatRate)) * 100) / 100
-  const vatAmt = Math.round((total - exclusive) * 100) / 100
+  const { exclusive, vat: vatAmt } = splitInclusive(total, vatRate)
   return { exclusive, vat: vatAmt, inclusive: total }
 }
 
@@ -209,17 +215,16 @@ export function expenseVatParts(row: Expense, vatRate = 0.05): { exclusive: numb
   const hasVat = Number.isFinite(explicitVat) && explicitVat >= 0 && row.vat_amount != null
   if (hasEx || hasVat) {
     const exclusive = hasEx
-      ? Math.round(explicitEx * 100) / 100
-      : Math.round(Math.max(0, inclusive - explicitVat) * 100) / 100
+      ? roundAmount(explicitEx)
+      : toNumber(maxZero(sub(moneyOrZero(inclusive, 'AED'), moneyOrZero(explicitVat, 'AED'))))
     const vat = hasVat
-      ? Math.round(explicitVat * 100) / 100
-      : Math.round(Math.max(0, inclusive - exclusive) * 100) / 100
-    const incl = inclusive > 0 ? inclusive : Math.round((exclusive + vat) * 100) / 100
+      ? roundAmount(explicitVat)
+      : toNumber(maxZero(sub(moneyOrZero(inclusive, 'AED'), moneyOrZero(exclusive, 'AED'))))
+    const incl = inclusive > 0 ? inclusive : sumAmounts([exclusive, vat])
     return { exclusive, vat, inclusive: incl }
   }
   if (inclusive <= 0) return { exclusive: 0, vat: 0, inclusive: 0 }
-  const exclusive = Math.round((inclusive / (1 + vatRate)) * 100) / 100
-  const vat = Math.round((inclusive - exclusive) * 100) / 100
+  const { exclusive, vat } = splitInclusive(inclusive, vatRate)
   return { exclusive, vat, inclusive }
 }
 

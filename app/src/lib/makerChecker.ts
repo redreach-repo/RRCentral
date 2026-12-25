@@ -1,4 +1,5 @@
 /** Maker-checker: approval request state machine + money-action gates. */
+import { formatAmount, moneyOrZero } from './money/index'
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'canceled'
 
@@ -62,7 +63,7 @@ export function summarizeApproval(input: {
 }): string {
   const amount =
     input.amountAed != null && Number.isFinite(Number(input.amountAed))
-      ? ` · AED ${Number(input.amountAed).toFixed(2)}`
+      ? ` · AED ${formatAmount(moneyOrZero(input.amountAed, 'AED'))}`
       : ''
   return `${input.action} ${input.objectType}${amount}`
 }
@@ -94,6 +95,6 @@ export function gateMoneyAction(input: {
   return {
     ok: true,
     needsApproval: true,
-    reason: `Amount AED ${Number(input.amountAed).toFixed(2)} requires a second approver (≥ ${threshold})`,
+    reason: `Amount AED ${formatAmount(moneyOrZero(input.amountAed, 'AED'))} requires a second approver (≥ ${threshold})`,
   }
 }

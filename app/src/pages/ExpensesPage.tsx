@@ -1230,7 +1230,7 @@ export default function ExpensesPage() {
                 />
               </div>
               <div style={fieldStyle}>
-                <label style={labelStyle}>VAT paid ({(vatRate * 100).toFixed(0)}%)</label>
+                <label style={labelStyle}>VAT paid ({(vatRate * 100).toFixed(0)}%)</label>{/* money-guard: not money (VAT rate %) */}
                 <input
                   type="number"
                   step="0.01"

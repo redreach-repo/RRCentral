@@ -1,9 +1,14 @@
-// Admin-only: create or update a Supabase Auth user password for @redreach.ae staff.
-// Deploy: supabase functions deploy manage-auth-user --project-ref pszjylxrpvlumldtptrr
+// Admin-only: create or update a Supabase Auth user password for @redreach.ae
+// staff, or reset another person's two step sign in (lost phone).
+// Both need the admin's own session to have finished two step sign in (aal2).
+// The only admin's own lost phone is recovered from the Supabase dashboard
+// (docs/TWO_STEP_RECOVERY.md), never from here.
+// Deploy: Actions, "Deploy Edge Functions" (manage-auth-user, Verify JWT off).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { z } from "npm:zod@4"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -54,15 +59,35 @@ function adminClient() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-function normalizeEmail(raw: string): string {
-  return String(raw || "").trim().toLowerCase()
-}
-
 function assertAllowedEmail(email: string) {
   if (!email.includes("@") || !email.endsWith(`@${ALLOWED_DOMAIN}`)) {
     throw new HttpError(400, `Only @${ALLOWED_DOMAIN} emails are allowed`)
   }
 }
+
+/** Claims of a token already checked by auth.getUser (aal, sub). */
+export function tokenClaims(jwt: string): Record<string, unknown> {
+  try {
+    const part = jwt.split(".")[1] || ""
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")
+    return JSON.parse(atob(b64)) as Record<string, unknown>
+  } catch {
+    return {}
+  }
+}
+
+const SetPasswordBody = z.object({
+  action: z.literal("set_password").optional(),
+  email: z.string().trim().toLowerCase().max(254),
+  password: z.string().min(MIN_PASSWORD_LEN).max(200),
+  name: z.string().trim().max(120).optional(),
+})
+
+const ResetTwoStepBody = z.object({
+  action: z.literal("reset_two_step"),
+  email: z.string().trim().toLowerCase().max(254),
+  reason: z.string().trim().min(3).max(200),
+})
 
 async function requireAdmin(req: Request) {
   const auth = req.headers.get("Authorization") || ""
@@ -80,7 +105,10 @@ async function requireAdmin(req: Request) {
   if (!member?.active || member.role !== "admin") {
     throw new HttpError(403, "Only admins can set login passwords")
   }
-  return admin
+  if (tokenClaims(jwt).aal !== "aal2") {
+    throw new HttpError(403, "Finish two step sign in on your own account first")
+  }
+  return { admin, email, userId: data.user!.id }
 }
 
 /** Find auth user id by email (paginated list — team is small). */
@@ -111,16 +139,48 @@ Deno.serve(withErrorLog("manage-auth-user", async (req: Request) => {
   }
 
   try {
-    const admin = await requireAdmin(req)
-    const body = (await req.json()) as { email?: string; password?: string; name?: string }
-    const email = normalizeEmail(body.email || "")
-    const password = String(body.password || "")
-    const name = String(body.name || "").trim()
+    const { admin, email: callerEmail, userId: callerId } = await requireAdmin(req)
+    const raw = (await req.json().catch(() => ({}))) as { action?: string }
+
+    if (raw.action === "reset_two_step") {
+      const parsed = ResetTwoStepBody.safeParse(raw)
+      if (!parsed.success) throw new HttpError(400, "Send the person's email and a short reason")
+      const { email, reason } = parsed.data
+      assertAllowedEmail(email)
+      if (email === callerEmail) {
+        throw new HttpError(400, "You cannot reset your own two step here. Use Remove my authenticator, or the Supabase dashboard if you lost your phone (docs/TWO_STEP_RECOVERY.md).")
+      }
+      const targetId = await findAuthUserId(admin, email)
+      if (!targetId || targetId === callerId) throw new HttpError(404, "No sign in found for that email")
+      const { data: factors, error: listErr } = await admin.auth.admin.mfa.listFactors({ userId: targetId })
+      if (listErr) throw new HttpError(500, listErr.message)
+      let removed = 0
+      for (const f of factors?.factors || []) {
+        const { error: delErr } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: targetId })
+        if (delErr) throw new HttpError(500, delErr.message)
+        removed += 1
+      }
+      // Sign the person out everywhere so the next sign in asks them to set up a new authenticator.
+      await admin.auth.admin.signOut(targetId, "global").catch(() => undefined)
+      await admin.from("audit_log").insert({
+        table_name: "auth.mfa_factors",
+        operation: "DELETE",
+        row_id: targetId,
+        actor_email: callerEmail,
+        changed_fields: ["two_step_reset"],
+        new_data: { email, removed, reason },
+      })
+      return json(200, { ok: true, removed, email }, cors)
+    }
+
+    const parsed = SetPasswordBody.safeParse(raw)
+    if (!parsed.success) {
+      throw new HttpError(400, `Send an email and a password of at least ${MIN_PASSWORD_LEN} characters`)
+    }
+    const { email, password } = parsed.data
+    const name = parsed.data.name || ""
 
     assertAllowedEmail(email)
-    if (password.length < MIN_PASSWORD_LEN) {
-      throw new HttpError(400, `Password must be at least ${MIN_PASSWORD_LEN} characters`)
-    }
 
     const existingId = await findAuthUserId(admin, email)
     if (existingId) {

@@ -1,6 +1,9 @@
 -- RLS regression tests. Each check raises an exception on failure.
 -- Run via supabase/tests/run.sh.
 \set ON_ERROR_STOP 1
+-- Signed in users here have finished two step sign in (20261358090000 checks aal2
+-- for admin, manager and Sales). modules/phase1bc_security_settings_test.sql tests aal1.
+set request.jwt.claim.aal = 'aal2';
 
 insert into auth.users values
   -- Admin JWT must be @redreach.ae: migration 20261006150000 deactivates Gmail app_users.

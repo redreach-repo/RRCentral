@@ -1,5 +1,6 @@
 /** M9a client PO tracker helpers. */
 import { DIVISIONS } from './config'
+import { formatAmount, maxZero, moneyOrZero, sub, toNumber } from './money/index'
 
 export type ClientPoStatus = 'open' | 'partial' | 'fulfilled' | 'canceled'
 
@@ -47,7 +48,7 @@ export function suggestClientPoInvoiceMatch(
       reference: String(inv.reference_number || inv.id),
       amount: amt,
       score,
-      reason: delta < 0.01 ? 'Exact amount' : `Within ${delta.toFixed(2)} AED`,
+      reason: delta < 0.01 ? 'Exact amount' : `Within ${formatAmount(moneyOrZero(delta, 'AED'))} AED`,
     }
     if (!best || cand.score > best.score) best = cand
   }
@@ -69,7 +70,7 @@ export function clientPoStatusAfterReceipt(poAmount: number, receivedAmount: num
 }
 
 export function clientPoRemaining(poAmount: number, receivedAmount: number): number {
-  return Math.max(0, Math.round(((Number(poAmount) || 0) - (Number(receivedAmount) || 0)) * 100) / 100)
+  return toNumber(maxZero(sub(moneyOrZero(poAmount, 'AED'), moneyOrZero(receivedAmount, 'AED'))))
 }
 
 /** Who the PO is from: the client (any department) or, for older rows, the CRM account. */

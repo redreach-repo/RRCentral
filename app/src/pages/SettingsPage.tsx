@@ -15,6 +15,7 @@ import SimpleRowActions from '../components/SimpleRowActions'
 import { db, currentAuthMode } from '../lib/db'
 import type { AppUser, CompanyDocument, CompanyDocumentCategory, UserRole } from '../lib/types'
 import TwoStepCard from '../components/security/TwoStepCard'
+import SecuritySettingsCard from '../components/security/SecuritySettingsCard'
 import PasskeyStubCard from '../components/security/PasskeyStubCard'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
@@ -1807,6 +1808,7 @@ export default function SettingsPage() {
 
       <div id="two-step" style={{ scrollMarginTop: 72 }}>
         <TwoStepCard />
+        <SecuritySettingsCard />
         <PasskeyStubCard />
       </div>
 
