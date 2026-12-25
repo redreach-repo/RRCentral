@@ -3,6 +3,7 @@ import { useI18n } from '../../contexts/I18nContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useToast } from '../../contexts/ToastContext'
 import { errorMessage } from '../../lib/errors'
+import { INDUSTRY_PRESETS, presetFlags } from '../../lib/phase4/presets'
 import {
   MODULE_FLAGS_KEY,
   SETTINGS_MODULE_FLAGS,
@@ -165,6 +166,25 @@ export default function ModuleFlagsCard() {
         </code>
         ).
       </p>
+      <div style={{ display: 'grid', gap: 8, marginBlockEnd: 16 }} aria-label="Industry presets">
+        <span style={{ fontSize: 13, fontWeight: 600 }}>Start from an industry preset</span>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {INDUSTRY_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              title={p.description}
+              style={buttonSecondaryStyle}
+              onClick={() => {
+                setEnabled(presetFlags(p.id))
+                showToast(`${p.label}: switches set. Nothing is hidden until you press Save, and you can switch any module back on later.`, 'info')
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
       {SETTINGS_MODULE_FLAGS.map((row) => (
         <div key={row.flag} style={fieldStyle}>
           <label style={labelStyle} htmlFor={`module-flag-${row.flag}`}>

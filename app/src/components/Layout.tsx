@@ -58,6 +58,7 @@ import { isDemoBuild } from '../lib/demo/demoMode'
 import { rememberRecentPath } from '../lib/recentPages'
 import QuickActionSheet from './mobile/QuickActionSheet'
 import CopilotDrawer from './copilot/CopilotDrawer'
+import DemoTenantBanner from './phase4/DemoTenantBanner'
 import OfflineBanner from './mobile/OfflineBanner'
 import { openCopilot, phoneTabsFor, quickActionsFor, type PhoneTabId } from '../lib/mobileShell'
 import { watchTables } from '../lib/mobileCards'
@@ -590,6 +591,7 @@ export default function Layout() {
 
         <OfflineBanner />
         <CopilotDrawer />
+        <DemoTenantBanner />
         <main id="main-content" ref={mainRef} className={`${styles.content} hm-app-main`} tabIndex={-1}>
           <ErrorBoundary key={location.pathname}>
             <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />

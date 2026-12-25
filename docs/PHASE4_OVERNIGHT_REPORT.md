@@ -11,7 +11,7 @@ One commit per sub-phase. Nothing merged, nothing deployed, no SQL run on live.
 | 4B BYOK AI vault and Copilot | Done | see git log |
 | 4C WhatsApp Cloud API, alerts, briefing | Done | see git log |
 | 4D Telegram command bot | Done | see git log |
-| 4E Integrations Hub, presets, demo, onboarding | Not started | |
+| 4E Integrations Hub, presets, demo, onboarding | Done | see git log |
 | 4F Global tax and e-invoicing engine | Not started | |
 
 ## Verification checklist
@@ -189,3 +189,28 @@ Decisions:
 
 Owed: SQL `20261368090000`; deploy `telegram-webhook` and `integration-manage`; optional secret
 `HIGHMAST_APP_URL` (defaults to https://highmast.redreach.ae) for the Open in HighMast buttons.
+
+---
+
+## 4E Unified Integrations Hub, industry presets, demo tenant and 5-minute onboarding
+
+Built:
+- Settings > Integrations (`/settings/integrations`, also in the sidebar under Admin, Company): app-store style cards
+  for AI providers, WhatsApp, Telegram, Tax rates, E-invoicing, Payment gateways and Webhooks/API, each with a
+  Connected / Not configured / Needs attention pill from `integration-manage` (status only, no secrets).
+- Industry presets on Settings > Modules: Trading and supply, Agency or consulting, Apparel and uniforms,
+  Services and AMC, Multi-division group. A preset only pre-ticks the switches; nothing changes until Save, the
+  core (Home, Sales, Documents, Finance, Clients) is never switched off, and any module can be switched back on.
+- GCC multi-division demo: `supabase/seed/demo/gcc_group_seed.sql` creates "Gulf Crest Group (demo)" as its own
+  `is_demo` tenant with 4 divisions, 5 clients across the UAE, KSA, Qatar, Oman and Bahrain, quotes, invoices
+  (one overdue) and 3 employees (no salaries or bank details). Gated by `set app.demo_seed = 'yes'`, idempotent,
+  isolated by tenant (tested). The DEMO banner now also shows inside any `is_demo` workspace on a normal build.
+- Home setup checklist for admins: company details, industry preset, invite team, first client, first quote,
+  plus optional AI and chat. Progress bar, dismissible (stored as a workspace setting), hides itself when done.
+
+Decisions:
+- The demo seed is a gated seed file, not a migration, so it can never land in live data by a deploy.
+- Payment gateways link to System check (Stripe secrets are platform secrets today); per-tenant gateway keys are a
+  follow-up that can reuse the same sealed-credential pattern.
+
+Owed: nothing new to deploy beyond 4C/4D (`integration-manage`). Optional: run the demo seed in a demo project.

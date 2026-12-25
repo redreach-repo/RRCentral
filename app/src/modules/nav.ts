@@ -3,6 +3,7 @@
  */
 import {
   Activity,
+  Plug,
   MessageCircle,
   Archive,
   Banknote,
@@ -186,6 +187,7 @@ const CORE_MODULES: ModuleManifest[] = [
       { to: '/approvals', label: 'Approvals', icon: ShieldCheck, minRole: 'manager', section: 'Company' },
       // AI approvals joins Company from modules/extensions/ai-approvals.
       { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin', section: 'Company' },
+      { to: '/settings/integrations', label: 'Integrations', icon: Plug, minRole: 'admin', section: 'Company' },
       {
         to: '/settings#account',
         label: 'Account',

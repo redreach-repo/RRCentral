@@ -58,6 +58,7 @@ import { exportListCsv } from '../lib/listIo'
 import StatusPill from '../components/StatusPill'
 import EmptyState from '../components/EmptyState'
 import PageHeader from '../components/PageHeader'
+import SetupChecklist from '../components/phase4/SetupChecklist'
 import ZohoCalendarPanel from '../components/ZohoCalendarPanel'
 import ZohoInboxPanel from '../components/ZohoInboxPanel'
 import {
@@ -306,6 +307,7 @@ export default function DashboardPage() {
 
   return (
     <div className={dash.page} style={pageStyle}>
+      <SetupChecklist />
       <section className={dash.hero} aria-label={t('page.dashboard.heroToday')}>
         <p className={dash.heroEyebrow}>
           {weekday} · {companyLabel}

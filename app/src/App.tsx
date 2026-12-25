@@ -104,6 +104,7 @@ const AiKeysPage = lazy(() => import('./pages/phase4/AiKeysPage'))
 const WhatsAppSettingsPage = lazy(() => import('./pages/phase4/WhatsAppSettingsPage'))
 const WhatsAppInboxPage = lazy(() => import('./pages/phase4/WhatsAppInboxPage'))
 const TelegramSettingsPage = lazy(() => import('./pages/phase4/TelegramSettingsPage'))
+const IntegrationsHubPage = lazy(() => import('./pages/phase4/IntegrationsHubPage'))
 const DomainsPage = lazy(() => import('./pages/DomainsPage'))
 const CustomerFilesPage = lazy(() => import('./pages/CustomerFilesPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
@@ -278,6 +279,7 @@ export default function App() {
               <Route path="settings/ai" element={<AiKeysPage />} />
               <Route path="settings/whatsapp" element={<WhatsAppSettingsPage />} />
               <Route path="settings/telegram" element={<TelegramSettingsPage />} />
+              <Route path="settings/integrations" element={<IntegrationsHubPage />} />
               <Route path="whatsapp" element={<WhatsAppInboxPage />} />
               <Route path="audit-log" element={<AuditLogPage />} />
               <Route path="deletion-log" element={<DeletionLogPage />} />
