@@ -10,8 +10,9 @@ import type { PageId } from './a11y.spec'
  */
 export const KNOWN_VIOLATIONS: Record<PageId, Record<'light' | 'dark', Record<string, number>>> = {
   'sign-in': { light: {}, dark: {} },
-  // Light mode reads the tokens since the light mode pass (21 Nov). Left: company select has no name.
-  home: { light: { 'select-name': 1 }, dark: { 'select-name': 1 } },
+  // Clean since Visual Pass 1 (25 Dec): the unnamed select was the Schedule range picker.
+  home: { light: {}, dark: {} },
+  palette: { light: {}, dark: {} },
   // Date filter inputs have no label.
   list: { light: { 'label': 2 }, dark: { 'label': 2 } },
   // Inline field labels not tied to inputs (label, select-name).

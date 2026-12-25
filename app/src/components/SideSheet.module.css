@@ -1,0 +1,183 @@
+/*
+ * Shared side sheet (Visual Pass 1): right side on desktop, bottom sheet on
+ * phones. It enters and leaves along the same edge. A modal sheet dims the
+ * page; a parallel sheet does not, so the page stays usable beside it.
+ */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: var(--scrim);
+  animation: rrFadeIn var(--duration-slow) var(--ease-out);
+}
+
+.scrimLeaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease-in);
+  animation: none;
+}
+
+.sheet {
+  position: fixed;
+  z-index: 9991;
+  top: max(8px, env(safe-area-inset-top));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  inset-inline-end: max(8px, env(safe-area-inset-right));
+  width: min(var(--sheet-width, 440px), calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-high);
+  overflow: hidden;
+  animation: rrSheetInEnd var(--duration-slow) var(--ease-out);
+}
+
+[dir='rtl'] .sheet {
+  animation-name: rrSheetInStart;
+}
+
+.sheetLeaving {
+  transform: translateX(calc(100% + 16px));
+  transition: transform var(--duration-base) var(--ease-in);
+  animation: none;
+  pointer-events: none;
+}
+
+[dir='rtl'] .sheetLeaving {
+  transform: translateX(calc(-100% - 16px));
+}
+
+/* Phones: a bottom sheet with a grabber, safe-area aware. */
+.bottom {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: 100%;
+  max-height: min(88dvh, 100% - 24px);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-bottom: none;
+  padding-bottom: env(safe-area-inset-bottom);
+  animation-name: rrSheetInUp;
+}
+
+[dir='rtl'] .bottom {
+  animation-name: rrSheetInUp;
+}
+
+.bottom.sheetLeaving,
+[dir='rtl'] .bottom.sheetLeaving {
+  transform: translateY(100%);
+}
+
+.grabber {
+  width: 36px;
+  height: 5px;
+  margin: 8px auto 0;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 14px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--text-section);
+  font-weight: 650;
+  letter-spacing: var(--tracking-section);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--fill-hover);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--fill-selected);
+  color: var(--text);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 20px;
+}
+
+@media (pointer: coarse) {
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@keyframes rrSheetInEnd {
+  from {
+    transform: translateX(calc(100% + 16px));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes rrSheetInStart {
+  from {
+    transform: translateX(calc(-100% - 16px));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes rrSheetInUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Reduced motion: a short cross-fade instead of travel. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  [dir='rtl'] .sheet,
+  .bottom,
+  [dir='rtl'] .bottom {
+    animation-name: rrFadeIn;
+  }
+
+  .sheetLeaving,
+  [dir='rtl'] .sheetLeaving,
+  .bottom.sheetLeaving,
+  [dir='rtl'] .bottom.sheetLeaving {
+    transform: none;
+    opacity: 0;
+  }
+}

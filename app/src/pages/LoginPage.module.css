@@ -10,28 +10,16 @@
   overflow: hidden;
 }
 
-.glow {
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent, #e8872a) 14%, transparent);
-  filter: blur(80px);
-  top: 40%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
 .card {
   position: relative;
   width: min(400px, 100%);
-  padding: 36px 32px;
+  padding: 40px 32px 32px;
   text-align: center;
-  background: var(--surface, #1a1a1a);
+  background: var(--surface-raised, #1c1c1c);
   border: 1px solid var(--border, rgba(247, 244, 241, 0.12));
-  border-radius: var(--radius, 10px);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl, 20px);
+  box-shadow: var(--elevation-mid);
+  animation: rrRiseIn var(--duration-slow) var(--ease-out);
 }
 
 @media (max-width: 640px) {
@@ -42,8 +30,8 @@
   }
 
   .card {
-    padding: 28px 18px;
-    border-radius: 14px;
+    padding: 32px 20px 24px;
+    border-radius: var(--radius-xl, 20px);
   }
 
   .subtitle {
@@ -106,24 +94,22 @@
   min-height: 44px;
   padding: 13px 18px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md, 10px);
   background: var(--primary, #cb292c);
   color: var(--on-primary, #fff);
   font-size: 15px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary, #cb292c) 35%, transparent);
+  margin-top: 6px;
 }
 
 .submitBtn:hover {
   filter: brightness(1.06);
-  transform: translateY(-1px);
 }
 
-.submitBtn:active {
-  transform: translateY(0);
+.submitBtn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .submitBtn:disabled {
@@ -159,8 +145,7 @@
 .fieldLabel {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--text-muted, #b8b2ac);
 }
 
@@ -168,17 +153,16 @@
   width: 100%;
   box-sizing: border-box;
   min-height: 44px;
-  padding: 12px 14px;
-  border-radius: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md, 10px);
   border: 1px solid var(--border-strong);
-  background: color-mix(in srgb, var(--bg, #141414) 70%, transparent);
+  background: var(--surface-2, #1f1f1f);
   color: var(--text);
   font-size: 15px;
   font-family: inherit;
 }
 
 .emailInput:focus {
-  outline: none;
   border-color: var(--focus-ring);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 28%, transparent);
 }

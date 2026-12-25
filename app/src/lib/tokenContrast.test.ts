@@ -75,6 +75,30 @@ const BOTH: Pair[] = [
   ['focus-ring', 'bg', NON_TEXT, 'keyboard focus ring'],
   ['focus-ring', 'surface', NON_TEXT, 'focus ring on panels'],
   ['primary', 'bg', NON_TEXT, 'primary button edge against the page'],
+  // Visual Pass 1 surface ladder and text levels.
+  ['text', 'surface-raised', TEXT, 'text on cards'],
+  ['text', 'surface-sunken', TEXT, 'text in wells and search field'],
+  ['text', 'surface-overlay', TEXT, 'text in menus, sheets and modals'],
+  ['text-muted', 'surface-raised', TEXT, 'secondary text on cards'],
+  ['text-muted', 'surface-sunken', TEXT, 'secondary text in wells'],
+  ['text-muted', 'surface-overlay', TEXT, 'secondary text in sheets'],
+  ['text-tertiary', 'bg', TEXT, 'tertiary text'],
+  ['text-tertiary', 'surface', TEXT, 'tertiary text on panels'],
+  ['text-tertiary', 'surface-raised', TEXT, 'tertiary text on cards'],
+  ['text-tertiary', 'surface-sunken', TEXT, 'placeholders in wells'],
+  ['text-tertiary', 'surface-overlay', TEXT, 'tertiary text in sheets'],
+  ['primary-text', 'surface-raised', TEXT, 'links on cards'],
+  ['primary-text', 'surface-overlay', TEXT, 'active phone tab and links in sheets'],
+  ['success', 'surface-raised', TEXT, 'success figure on cards'],
+  ['danger', 'surface-raised', TEXT, 'error figure on cards'],
+  ['warn', 'surface-raised', TEXT, 'warning figure on cards'],
+  ['info', 'surface-raised', TEXT, 'info figure on cards'],
+  // Status pills: each family's text on its own fill.
+  ['status-neutral-fg', 'status-neutral-bg', TEXT, 'neutral status pill'],
+  ['status-info-fg', 'status-info-bg', TEXT, 'info status pill'],
+  ['status-success-fg', 'status-success-bg', TEXT, 'success status pill'],
+  ['status-warning-fg', 'status-warning-bg', TEXT, 'warning status pill'],
+  ['status-danger-fg', 'status-danger-bg', TEXT, 'danger status pill'],
 ]
 
 describe('HighMast tokens are read from tokens.css', () => {
@@ -127,6 +151,15 @@ describe('HighMast token contrast (WCAG 2.1 AA)', () => {
     for (const theme of ['light', 'dark'] as const) {
       const brand = new Set([TOKENS[theme].primary, TOKENS[theme]['primary-text'], TOKENS[theme].accent, TOKENS[theme]['accent-text']])
       for (const s of ['success', 'danger', 'warn', 'info']) expect(brand.has(TOKENS[theme][s]), `${theme} --${s}`).toBe(false)
+    }
+  })
+
+  it('every status family exists in both themes', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      for (const family of ['neutral', 'info', 'success', 'warning', 'danger']) {
+        expect(TOKENS[theme][`status-${family}-fg`], `${theme} --status-${family}-fg`).toMatch(/^#[0-9a-f]{6}$/)
+        expect(TOKENS[theme][`status-${family}-bg`], `${theme} --status-${family}-bg`).toMatch(/^#[0-9a-f]{6}$/)
+      }
     }
   })
 })

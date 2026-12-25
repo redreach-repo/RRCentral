@@ -22,24 +22,38 @@ const screen: CSSProperties = {
   placeItems: 'center',
   background: 'var(--bg)',
   color: 'var(--text)',
-  fontFamily: "'DM Sans', sans-serif",
+  fontFamily: 'var(--font-body)',
   padding: 16,
 }
-const box: CSSProperties = { maxWidth: 420, width: '100%', display: 'grid', gap: 14 }
+const box: CSSProperties = {
+  maxWidth: 420,
+  width: '100%',
+  display: 'grid',
+  gap: 14,
+  padding: '32px 28px',
+  background: 'var(--surface-raised)',
+  border: '1px solid var(--border)',
+  borderRadius: 'var(--radius-xl, 20px)',
+  boxShadow: 'var(--elevation-mid)',
+  animation: 'rrRiseIn var(--duration-slow) var(--ease-out)',
+}
 const muted: CSSProperties = { color: 'var(--text-muted)', lineHeight: 1.5, margin: 0, fontSize: 14 }
 const input: CSSProperties = {
   padding: '12px 14px',
-  borderRadius: 8,
+  minHeight: 52,
+  borderRadius: 'var(--radius-md, 10px)',
   border: '1px solid var(--border-strong)',
-  background: 'color-mix(in srgb, var(--text) 6%, transparent)',
+  background: 'var(--surface-2)',
   color: 'var(--text)',
   fontSize: 22,
   letterSpacing: 6,
   textAlign: 'center',
+  fontVariantNumeric: 'tabular-nums',
 }
 const primary: CSSProperties = {
   padding: '11px 18px',
-  borderRadius: 8,
+  minHeight: 44,
+  borderRadius: 'var(--radius-md, 10px)',
   border: 0,
   background: 'var(--primary)',
   color: 'var(--on-primary)',
@@ -48,8 +62,9 @@ const primary: CSSProperties = {
 }
 const plain: CSSProperties = {
   padding: '8px 14px',
-  borderRadius: 8,
-  border: '1px solid var(--border-strong)',
+  minHeight: 40,
+  borderRadius: 'var(--radius-md, 10px)',
+  border: '1px solid var(--border)',
   background: 'transparent',
   color: 'inherit',
   cursor: 'pointer',
@@ -155,7 +170,7 @@ export default function TwoStepGate({ children }: { children: ReactNode }) {
   return (
     <div style={screen}>
       <div style={box}>
-        <h1 style={{ fontSize: 22, margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
+        <h1 style={{ fontSize: 'var(--text-page-title, 1.5rem)', fontWeight: 650, letterSpacing: 'var(--tracking-title, -0.02em)', lineHeight: 1.2, margin: 0, display: 'flex', gap: 10, alignItems: 'center' }}>
           <ShieldCheck size={22} /> Two step sign in
         </h1>
         {state === 'enter_code' ? (
@@ -196,7 +211,7 @@ export default function TwoStepGate({ children }: { children: ReactNode }) {
           </>
         )}
         {error ? (
-          <p role="alert" style={{ ...muted, color: '#ef4444' }}>
+          <p role="alert" style={{ ...muted, color: 'var(--danger)' }}>
             {error}
           </p>
         ) : null}

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useSettings } from '../contexts/SettingsContext'
-import { commandPaletteItems, filterCommandPaletteItems } from '../lib/commandPalette'
+import { commandPaletteItems, orderCommandPaletteRows } from '../lib/commandPalette'
+import { readRecentPaths } from '../lib/recentPages'
 import { trapTabKey } from '../lib/focusTrap'
 import styles from './CommandPalette.module.css'
 
@@ -20,6 +22,7 @@ export default function CommandPalette({ open, onClose }: Props) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
+  const [recent, setRecent] = useState<string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
@@ -28,7 +31,7 @@ export default function CommandPalette({ open, onClose }: Props) {
     () => commandPaletteItems(userRole, settings, t, salesLocked, hiddenPages),
     [userRole, settings, t, salesLocked, hiddenPages],
   )
-  const items = useMemo(() => filterCommandPaletteItems(all, query), [all, query])
+  const items = useMemo(() => orderCommandPaletteRows(all, recent, query, t('shell.recent')), [all, recent, query, t])
 
   // Latest onClose in a ref so a new inline callback from the parent does not
   // re-run the open effect (which resets the search and refocuses the input).
@@ -40,6 +43,7 @@ export default function CommandPalette({ open, onClose }: Props) {
     previouslyFocused.current = document.activeElement as HTMLElement | null
     setQuery('')
     setActive(0)
+    setRecent(readRecentPaths())
     const t = window.setTimeout(() => inputRef.current?.focus(), 20)
     const onDocKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -86,7 +90,8 @@ export default function CommandPalette({ open, onClose }: Props) {
     }
   }
 
-  return (
+  // Portalled to the body so the scrim covers the whole app, sidebar included.
+  return createPortal(
     <div className={styles.overlay} role="presentation" onMouseDown={onClose}>
       <div
         ref={panelRef}
@@ -105,18 +110,24 @@ export default function CommandPalette({ open, onClose }: Props) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('shell.jumpToPlaceholder')}
+            aria-label={t('shell.jumpToPlaceholder')}
             aria-autocomplete="list"
             aria-controls="rr-command-list"
             aria-activedescendant={items[active] ? `rr-command-opt-${active}` : undefined}
           />
-          <kbd className={styles.kbd}>esc</kbd>
+          <kbd className={styles.kbd}>Esc</kbd>
         </div>
-        <ul id="rr-command-list" className={styles.list} role="listbox">
+        <ul id="rr-command-list" className={styles.list} role="listbox" aria-label={t('shell.jumpTo')}>
           {items.length === 0 ? (
-            <li className={styles.empty}>No matching pages</li>
+            <li className={styles.empty} role="presentation">No matching pages</li>
           ) : (
             items.map((item, i) => (
-              <li key={`${item.group}-${item.to}`}>
+              <li key={`${item.section}-${item.to}`} role="presentation">
+                {i === 0 || items[i - 1]?.section !== item.section ? (
+                  <div className={styles.section} aria-hidden>
+                    {item.section}
+                  </div>
+                ) : null}
                 <button
                   id={`rr-command-opt-${i}`}
                   type="button"
@@ -127,13 +138,14 @@ export default function CommandPalette({ open, onClose }: Props) {
                   onClick={() => go(item.to)}
                 >
                   <span className={styles.optionLabel}>{item.label}</span>
-                  <span className={styles.optionGroup}>{item.group}</span>
+                  {item.section !== item.group ? <span className={styles.optionGroup}>{item.group}</span> : null}
                 </button>
               </li>
             ))
           )}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -1,7 +1,11 @@
 /**
- * HighMast design tokens (§5.2–5.4).
- * Components must read these variables — not raw brand hex.
+ * HighMast design tokens (section 5.2 to 5.4, extended by Visual Pass 1).
+ * Components must read these variables, not raw brand hex.
  * Status colours are fixed and separate from brand.
+ *
+ * Every colour exists in both themes. Theme studio (lib/brandKit.ts) may
+ * override --primary, --accent, --font-body, --font-heading and --rr-density
+ * at runtime, so nothing below hard-codes those values a second time.
  */
 
 :root,
@@ -19,13 +23,24 @@
   --on-accent: #1a1a1a;
   --focus-ring: #cb292c;
 
+  /* Surface ladder: canvas, raised (cards), sunken (wells), overlay (menus, sheets). */
+  --surface-canvas: #ffffff;
+  --surface-raised: #fbfaf8;
+  --surface-sunken: #f5f2ef;
+  --surface-overlay: #ffffff;
+
+  /* Text levels. All three pass WCAG AA on every surface above. */
+  --text-primary: #1a1a1a;
+  --text-secondary: #6e6e6e;
+  --text-tertiary: #6b6b6b;
+
   /* Legacy aliases used across the app */
   --bg-elevated: #f7f4f1;
   --sidebar: #f7f4f1;
   --surface-2: #ffffff;
   --accent-soft: #e8872a;
   --accent-muted: rgba(200, 50, 26, 0.12);
-  --card: #f7f4f1;
+  --card: #fbfaf8;
   --border: rgba(26, 26, 26, 0.12);
   --border-strong: rgba(26, 26, 26, 0.2);
   --muted: #6e6e6e;
@@ -36,18 +51,35 @@
   --warn: #a15c00;
   --info: #175cd3;
 
-  --shadow: 0 1px 0 rgba(26, 26, 26, 0.04), 0 12px 40px rgba(26, 26, 26, 0.08);
-  --radius: 10px;
-  --radius-sm: 8px;
-  --space-page: clamp(20px, 2.4vw, 32px);
+  /* Status pills: one palette per family, solid so contrast is measurable. */
+  --status-neutral-fg: #4a4a4a;
+  --status-neutral-bg: #efedea;
+  --status-info-fg: #1849a9;
+  --status-info-bg: #e5edfb;
+  --status-success-fg: #17603c;
+  --status-success-bg: #e3f1e9;
+  --status-warning-fg: #7a4300;
+  --status-warning-bg: #fbefdc;
+  --status-danger-fg: #a1201a;
+  --status-danger-bg: #fbe5e3;
 
-  /* Theme studio typography / density (overridden by brand kit CSS vars). */
-  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-heading: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --rr-density: 1;
-  --space-control-y: calc(9px * var(--rr-density));
-  --space-control-x: calc(14px * var(--rr-density));
-  --space-card: calc(18px * var(--rr-density));
+  /* Interaction fills, layered over any surface. */
+  --fill-hover: rgba(26, 26, 26, 0.045);
+  --fill-selected: rgba(26, 26, 26, 0.075);
+  --fill-pressed: rgba(26, 26, 26, 0.1);
+
+  /* Elevation: cards stay flat; only floating layers cast a shadow. */
+  --shadow: 0 1px 0 rgba(26, 26, 26, 0.04), 0 12px 40px rgba(26, 26, 26, 0.08);
+  --elevation-low: 0 1px 2px rgba(26, 26, 26, 0.04);
+  --elevation-mid: 0 1px 2px rgba(26, 26, 26, 0.06), 0 8px 24px rgba(26, 26, 26, 0.1);
+  --elevation-high: 0 2px 6px rgba(26, 26, 26, 0.06), 0 24px 64px rgba(26, 26, 26, 0.16);
+
+  /* Materials: translucent chrome with content scrolling underneath. */
+  --material-chrome: rgba(255, 255, 255, 0.78);
+  --material-sidebar: rgba(247, 244, 241, 0.92);
+  --material-bar: rgba(251, 250, 248, 0.86);
+  --material-blur: saturate(180%) blur(20px);
+  --scrim: rgba(26, 26, 26, 0.32);
 }
 
 [data-theme='dark'] {
@@ -58,19 +90,28 @@
   --text-muted: #b8b2ac;
   --primary: #cb292c;
   --on-primary: #ffffff;
-  /* Never use brand red for small text on dark — use lifted primary-text */
+  /* Never use brand red for small text on dark: use lifted primary-text */
   --primary-text: #f0654a;
   --accent: #e8872a;
   --accent-text: #e8872a;
   --on-accent: #1a1a1a;
   --focus-ring: #e8872a;
 
+  --surface-canvas: #141414;
+  --surface-raised: #1c1c1c;
+  --surface-sunken: #101010;
+  --surface-overlay: #222222;
+
+  --text-primary: #f7f4f1;
+  --text-secondary: #b8b2ac;
+  --text-tertiary: #9a948e;
+
   --bg-elevated: #1a1a1a;
   --sidebar: #141414;
   --surface-2: #1f1f1f;
   --accent-soft: #e8872a;
   --accent-muted: rgba(232, 135, 42, 0.14);
-  --card: rgba(247, 244, 241, 0.04);
+  --card: #1c1c1c;
   --border: rgba(247, 244, 241, 0.12);
   --border-strong: rgba(247, 244, 241, 0.2);
   --muted: #b8b2ac;
@@ -81,7 +122,96 @@
   --warn: #e6b450;
   --info: #7ab7ff;
 
+  --status-neutral-fg: #d6d0ca;
+  --status-neutral-bg: #2a2826;
+  --status-info-fg: #9ec9ff;
+  --status-info-bg: #132338;
+  --status-success-fg: #6ee7a8;
+  --status-success-bg: #12301f;
+  --status-warning-fg: #f0c674;
+  --status-warning-bg: #33270f;
+  --status-danger-fg: #ff9a9f;
+  --status-danger-bg: #3a1716;
+
+  --fill-hover: rgba(247, 244, 241, 0.06);
+  --fill-selected: rgba(247, 244, 241, 0.1);
+  --fill-pressed: rgba(247, 244, 241, 0.14);
+
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 40px rgba(0, 0, 0, 0.35);
+  --elevation-low: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --elevation-mid: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --elevation-high: 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 64px rgba(0, 0, 0, 0.55);
+
+  --material-chrome: rgba(20, 20, 20, 0.78);
+  --material-sidebar: rgba(17, 17, 17, 0.9);
+  --material-bar: rgba(28, 28, 28, 0.84);
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+/* Theme independent scales. */
+:root {
+  /* Corner radius. Nested corners stay concentric: inner = outer minus padding. */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Spacing in rem, so it grows with the reader's text size. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-page: clamp(20px, 2.4vw, 32px);
+
+  /* Type scale. Hierarchy comes from weight, size and leading together. */
+  --text-display: 1.875rem;
+  --text-page-title: 1.5rem;
+  --text-section: 1rem;
+  --text-body: 0.875rem;
+  --text-secondary-size: 0.8125rem;
+  --text-caption: 0.75rem;
+  --text-table-head: 0.6875rem;
+  --tracking-display: -0.022em;
+  --tracking-title: -0.02em;
+  --tracking-section: -0.01em;
+  --tracking-caps: 0.06em;
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-body: 1.5;
+
+  /* Motion. Enter with ease-out, leave with ease-in, no overshoot. */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Controls: compact for a mouse, 44 px for fingers. */
+  --control-height: 2.375rem;
+  --control-min-touch: 0px;
+
+  /* Theme studio typography / density (overridden by brand kit CSS vars). */
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-heading: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --rr-density: 1;
+  --space-control-y: calc(9px * var(--rr-density));
+  --space-control-x: calc(14px * var(--rr-density));
+  --space-card: calc(18px * var(--rr-density));
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem;
+    --control-min-touch: 2.75rem;
+  }
 }
 
 @media (prefers-contrast: more) {
@@ -89,10 +219,33 @@
   [data-theme='light'] {
     --border: rgba(26, 26, 26, 0.35);
     --border-strong: rgba(26, 26, 26, 0.55);
+    --material-chrome: #ffffff;
+    --material-sidebar: #f7f4f1;
+    --material-bar: #ffffff;
   }
   [data-theme='dark'] {
     --border: rgba(247, 244, 241, 0.35);
     --border-strong: rgba(247, 244, 241, 0.55);
+    --material-chrome: #141414;
+    --material-sidebar: #141414;
+    --material-bar: #1c1c1c;
+  }
+}
+
+/* Reduced transparency: translucent chrome becomes solid. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme='light'] {
+    --material-chrome: #ffffff;
+    --material-sidebar: #f7f4f1;
+    --material-bar: #fbfaf8;
+    --material-blur: none;
+  }
+  [data-theme='dark'] {
+    --material-chrome: #141414;
+    --material-sidebar: #111111;
+    --material-bar: #1c1c1c;
+    --material-blur: none;
   }
 }
 

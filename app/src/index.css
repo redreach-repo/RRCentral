@@ -85,8 +85,8 @@ img {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--primary) 35%, transparent);
-  color: var(--on-primary);
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: inherit;
 }
 
 /* rr-a11y */
@@ -115,7 +115,7 @@ img {
   font-weight: 650;
   text-decoration: none;
   transform: translateY(-160%);
-  transition: transform 120ms ease;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .rr-skip-link:focus,
@@ -128,6 +128,124 @@ img {
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Visual Pass 1: shared primitives that inline style objects cannot express. */
+
+/* Numbers that line up: money, quantities, dates, KPIs, timers. */
+.rr-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Right aligned money column helper. */
+.rr-num-end {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* Instant press feedback on pointer down, released with the same short curve.
+   Not inside the Tee Tribe shop or the archived site, which keep their own look. */
+:is(button:not(:disabled), [role='button']:not([aria-disabled='true'])):not(:is(.tt-root, .site-root, .wander-root) *) {
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+:is(button:not(:disabled), [role='button']:not([aria-disabled='true'])):not(:is(.tt-root, .site-root, .wander-root) *):active {
+  transform: scale(0.97);
+}
+
+/* Text fields and selects: a visible ring on focus, even where an inline
+   style turned the browser outline off. */
+:where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):not(:is(.tt-root, .site-root, .wander-root) *):focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px;
+}
+
+#main-content :is(input, select, textarea) {
+  accent-color: var(--primary);
+}
+
+#main-content :is(input, textarea)::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+
+/* Native option lists follow the theme instead of a fixed white or black. */
+#root:not(:has(.tt-root, .site-root, .wander-root)) select option {
+  background: var(--surface-overlay);
+  color: var(--text);
+}
+
+/* App tables (never the A4 document sheet, which stays as printed):
+   lined-up numbers and a subtle row hover. */
+#main-content table:not(:is([data-pdf-root], [data-pdf-page]) table) {
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content table:not(:is([data-pdf-root], [data-pdf-page]) table) > tbody > tr:hover > td {
+  background-color: var(--fill-hover);
+}
+
+@media (hover: none) {
+  #main-content table:not(:is([data-pdf-root], [data-pdf-page]) table) > tbody > tr:hover > td {
+    background-color: transparent;
+  }
+}
+
+/* Skeleton block for loading states that match the final layout.
+   Static on purpose: no looping motion. */
+.rr-skeleton {
+  display: block;
+  border-radius: var(--radius-xs);
+  background: var(--fill-selected);
+}
+
+/* Shared enter animations (transform and opacity only). */
+@keyframes rrFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rrRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rrDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rrToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

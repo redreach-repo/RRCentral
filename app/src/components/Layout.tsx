@@ -55,12 +55,19 @@ import DemoPresenterChrome from './DemoPresenterChrome'
 import ErrorBoundary from './ErrorBoundary'
 import RouteAnnouncer from './RouteAnnouncer'
 import { isDemoBuild } from '../lib/demo/demoMode'
+import { rememberRecentPath } from '../lib/recentPages'
 import styles from './Layout.module.css'
 
 const highmastAssets = productAssetUrls(import.meta.env.BASE_URL)
 const THEME_CYCLE: ThemeMode[] = ['system', 'light', 'dark']
 
 const NAV_SECTION_KEY = 'rrcentral_nav_section'
+
+/** Shortcut hint for the search field: the Command key on Apple devices. */
+const SHORTCUT_HINT =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
+    ? '\u2318K'
+    : 'Ctrl K'
 
 const phonePrimaryNav: { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }[] = [
   { to: '/app', label: 'Home', icon: LayoutDashboard, end: true },
@@ -181,6 +188,10 @@ export default function Layout() {
   }, [])
 
   useEffect(() => {
+    rememberRecentPath(location.pathname)
+  }, [location.pathname])
+
+  useEffect(() => {
     if (!APP_MODULES.some((g) => g.id === pathSection && !g.flat)) return
     writeSavedSection(pathSection)
     setOpenGroupId(pathSection)
@@ -255,7 +266,6 @@ export default function Layout() {
         Skip to main content
       </a>
       <RouteAnnouncer />
-      <div className={styles.ambient} aria-hidden />
       {isLocalMode && (
         <div className={styles.localBanner} role="alert">
           <strong>Local mode.</strong> CRM data stays in Supabase - this browser is empty until you{' '}
@@ -409,13 +419,27 @@ export default function Layout() {
             aria-label={t('shell.openMenu')}
             onClick={() => setSidebarOpen(true)}
           >
-            <Menu size={20} />
+            <Menu size={20} aria-hidden />
           </button>
 
           <div className={styles.topbarCopy} aria-label={pageTitle}>
             <p className={styles.topbarEyebrow}>{companyLabel}</p>
             {hideTopbarTitle ? null : <h1 className={styles.title}>{pageTitle}</h1>}
           </div>
+
+          <button
+            type="button"
+            className={styles.searchField}
+            onClick={() => setCommandOpen(true)}
+            aria-keyshortcuts="Control+K Meta+K"
+            title={`${t('shell.jumpTo')} (${SHORTCUT_HINT})`}
+          >
+            <Search size={15} strokeWidth={2} aria-hidden />
+            <span className={styles.searchFieldLabel}>{t('shell.jumpToPlaceholder')}</span>
+            <kbd className={styles.searchFieldKbd} aria-hidden>
+              {SHORTCUT_HINT}
+            </kbd>
+          </button>
 
           <div className={styles.topbarRight}>
             {timer ? (
@@ -425,35 +449,14 @@ export default function Layout() {
                 title={`Timer running on ${timer.accountName}. Open the client to stop it.`}
                 aria-label={`Timer running on ${timer.accountName}, ${elapsedLabel(timer.startedAt, now)}`}
               >
-                <Timer size={15} />
+                <Timer size={15} aria-hidden />
                 <span className={styles.timerChipName}>{timer.accountName}</span>
-                <span>{elapsedLabel(timer.startedAt, now)}</span>
+                <span className="rr-num">{elapsedLabel(timer.startedAt, now)}</span>
               </NavLink>
             ) : null}
             <button
               type="button"
-              className={styles.reminderBtn}
-              onClick={() => {
-                const i = THEME_CYCLE.indexOf(mode)
-                setMode(THEME_CYCLE[(i + 1) % THEME_CYCLE.length])
-              }}
-              title={`Colour mode: ${mode}`}
-              aria-label={`Colour mode ${mode}. Click to change.`}
-            >
-              {mode === 'light' ? <Sun size={16} /> : mode === 'dark' ? <Moon size={16} /> : <Monitor size={16} />}
-            </button>
-            <button
-              type="button"
-              className={styles.reminderBtn}
-              onClick={() => setCommandOpen(true)}
-              title="Jump to a page (⌘K / Ctrl+K)"
-              aria-label="Jump to a page"
-            >
-              <Search size={16} />
-            </button>
-            <button
-              type="button"
-              className={styles.reminderBtn}
+              className={styles.iconBtn}
               onClick={openReminders}
               title={
                 reminders.due
@@ -465,56 +468,84 @@ export default function Layout() {
               }
               aria-label={`Follow-up reminders: ${reminders.due} due`}
             >
-              <Bell size={16} />
-              {reminders.due > 0 && <span className={styles.reminderCount}>{reminders.due}</span>}
+              <Bell size={17} strokeWidth={1.85} aria-hidden />
+              {reminders.due > 0 && <span className={`${styles.reminderCount} rr-num`}>{reminders.due}</span>}
             </button>
-            {companies.length > 0 ? (
-              <label className={styles.companySwitcher}>
-                <span className={styles.companySwitcherLabel}>{t('shell.company')}</span>
-                <select
-                  className={styles.companySelect}
-                  value={activeCompanyId || ''}
-                  onChange={(e) => setActiveCompanyId(e.target.value)}
-                  aria-label={t('shell.company')}
-                  title={activeCompany?.legal_name || activeCompany?.name || t('shell.company')}
-                >
-                  {companies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            {businessUnits.length > 0 ? (
-              <label className={styles.companySwitcher}>
-                <span className={styles.companySwitcherLabel}>{t('shell.businessUnit')}</span>
-                <select
-                  className={styles.companySelect}
-                  value={activeBusinessUnitId || ''}
-                  onChange={(e) => setActiveBusinessUnitId(e.target.value || null)}
-                  aria-label={t('shell.businessUnit')}
-                  title={activeBusinessUnit?.name || t('shell.businessUnitAll')}
-                >
-                  <option value="">{t('shell.businessUnitAll')}</option>
-                  {businessUnits.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.code} · {u.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <span className={styles.userEmail}>{user?.email}</span>
             <button
               type="button"
-              className={styles.signOutBtn}
-              onClick={() => void signOut()}
-              aria-label={t('shell.signOut')}
+              className={styles.iconBtn}
+              onClick={() => {
+                const i = THEME_CYCLE.indexOf(mode)
+                setMode(THEME_CYCLE[(i + 1) % THEME_CYCLE.length])
+              }}
+              title={`${t('shell.colourMode')}: ${mode}`}
+              aria-label={`${t('shell.colourMode')} ${mode}. Click to change.`}
             >
-              <LogOut size={16} />
-              <span className={styles.signOutLabel}>{t('shell.signOut')}</span>
+              {mode === 'light' ? (
+                <Sun size={17} strokeWidth={1.85} aria-hidden />
+              ) : mode === 'dark' ? (
+                <Moon size={17} strokeWidth={1.85} aria-hidden />
+              ) : (
+                <Monitor size={17} strokeWidth={1.85} aria-hidden />
+              )}
             </button>
+            {companies.length > 0 || businessUnits.length > 0 ? (
+              <div className={styles.switchers}>
+                {companies.length > 0 ? (
+                  <label className={styles.companySwitcher}>
+                    <span className="rr-sr-only">{t('shell.company')}</span>
+                    <select
+                      className={styles.companySelect}
+                      value={activeCompanyId || ''}
+                      onChange={(e) => setActiveCompanyId(e.target.value)}
+                      aria-label={t('shell.company')}
+                      title={activeCompany?.legal_name || activeCompany?.name || t('shell.company')}
+                    >
+                      {companies.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                {businessUnits.length > 0 ? (
+                  <label className={styles.companySwitcher}>
+                    <span className="rr-sr-only">{t('shell.businessUnit')}</span>
+                    <select
+                      className={styles.companySelect}
+                      value={activeBusinessUnitId || ''}
+                      onChange={(e) => setActiveBusinessUnitId(e.target.value || null)}
+                      aria-label={t('shell.businessUnit')}
+                      title={activeBusinessUnit?.name || t('shell.businessUnitAll')}
+                    >
+                      <option value="">{t('shell.businessUnitAll')}</option>
+                      {businessUnits.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.code} · {u.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
+            <div className={styles.account}>
+              <span className={styles.avatar} aria-hidden>
+                {(user?.email || '?').slice(0, 1).toUpperCase()}
+              </span>
+              <span className={styles.userEmail}>{user?.email}</span>
+              <button
+                type="button"
+                className={styles.signOutBtn}
+                onClick={() => void signOut()}
+                aria-label={t('shell.signOut')}
+                title={t('shell.signOut')}
+              >
+                <LogOut size={16} strokeWidth={1.85} aria-hidden />
+                <span className={styles.signOutLabel}>{t('shell.signOut')}</span>
+              </button>
+            </div>
           </div>
         </header>
 
