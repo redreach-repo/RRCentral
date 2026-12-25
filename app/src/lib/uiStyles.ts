@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { checkCsvExport, requestCsvExport } from './exportPolicy'
 
-/** Shared CRM chrome — reads HighMast design tokens (see styles/tokens.css). */
+/** Shared CRM chrome: reads HighMast design tokens (see styles/tokens.css). */
 export const colors = {
   bg: 'var(--bg)',
   card: 'var(--card)',
@@ -64,12 +64,13 @@ export const kpiGridStyle: CSSProperties = {
   marginBottom: 24,
 }
 
-/** Flat card: a hairline, no shadow. Shadows are for floating layers only. */
+/** Grouped card: white (or raised dark) on the grey canvas, soft edge. */
 export const cardStyle: CSSProperties = {
   background: colors.card,
-  border: `1px solid ${colors.border}`,
-  borderRadius: 'var(--radius-lg, 14px)',
-  padding: 'var(--space-card, 18px)',
+  border: '1px solid var(--card-border)',
+  borderRadius: 'var(--radius-lg, 16px)',
+  padding: 'calc(var(--space-card, 18px) + 2px)',
+  boxShadow: 'var(--elevation-low)',
 }
 
 /** KPI tile: one clear number with tabular digits and a short label. */
@@ -81,8 +82,8 @@ export const kpiTileStyle: CSSProperties = {
 }
 
 export const kpiValueStyle: CSSProperties = {
-  fontSize: '1.5rem',
-  fontWeight: 650,
+  fontSize: '1.875rem',
+  fontWeight: 700,
   letterSpacing: 'var(--tracking-title, -0.02em)',
   lineHeight: 1.15,
   fontVariantNumeric: 'tabular-nums',
@@ -96,11 +97,11 @@ export const kpiLabelStyle: CSSProperties = {
 }
 
 export const pageTitleStyle: CSSProperties = {
-  fontSize: 'var(--text-page-title, 1.5rem)',
-  fontWeight: 650,
+  fontSize: 'var(--text-page-title, 2rem)',
+  fontWeight: 700,
   letterSpacing: 'var(--tracking-title, -0.02em)',
   lineHeight: 'var(--leading-tight, 1.2)',
-  margin: '0 0 4px',
+  margin: '0 0 6px',
 }
 
 export const pageSubtitleStyle: CSSProperties = {
@@ -111,16 +112,16 @@ export const pageSubtitleStyle: CSSProperties = {
 }
 
 export const sectionTitleStyle: CSSProperties = {
-  fontSize: 'var(--text-section, 1rem)',
-  fontWeight: 600,
-  letterSpacing: 'var(--tracking-section, -0.01em)',
+  fontSize: 'var(--text-section, 1.1875rem)',
+  fontWeight: 650,
+  letterSpacing: 'var(--tracking-section, -0.018em)',
   lineHeight: 'var(--leading-snug, 1.35)',
   margin: '0 0 14px',
 }
 
 const buttonBase: CSSProperties = {
-  borderRadius: 'var(--radius-sm, 8px)',
-  padding: '10px var(--space-control-x, 14px)',
+  borderRadius: 'var(--radius-pill, 999px)',
+  padding: '10px calc(var(--space-control-x, 14px) + 2px)',
   /* 0 for a mouse (padding gives about 38 px), 44 px for fingers. */
   minHeight: 'var(--control-min-touch, 0px)',
   fontSize: 'var(--text-secondary-size, 0.8125rem)',
@@ -143,13 +144,13 @@ export const buttonPrimaryStyle: CSSProperties = {
   boxShadow: 'var(--elevation-low)',
 }
 
-/** Everyday actions: a quiet neutral surface with a hairline. */
+/** Everyday actions: a soft grey tinted pill, no outline (Apple style). */
 export const buttonSecondaryStyle: CSSProperties = {
   ...buttonBase,
-  background: 'var(--surface-2)',
+  background: 'var(--fill-selected)',
   color: colors.text,
-  border: `1px solid ${colors.border}`,
-  fontWeight: 550,
+  border: '1px solid transparent',
+  fontWeight: 600,
 }
 
 /** Low emphasis actions next to content: no fill until hovered. */
@@ -165,7 +166,7 @@ export const buttonTertiaryStyle: CSSProperties = {
 export const buttonDangerStyle: CSSProperties = {
   ...buttonSecondaryStyle,
   color: colors.danger,
-  borderColor: 'color-mix(in srgb, var(--danger) 40%, transparent)',
+  background: 'color-mix(in srgb, var(--danger) 10%, transparent)',
 }
 
 export const inputStyle: CSSProperties = {
@@ -173,8 +174,8 @@ export const inputStyle: CSSProperties = {
   minHeight: 'var(--control-height, 38px)',
   background: 'var(--surface-2)',
   border: `1px solid ${colors.border}`,
-  borderRadius: 'var(--radius-sm, 8px)',
-  padding: '8px 12px',
+  borderRadius: 'var(--radius-md, 10px)',
+  padding: '9px 12px',
   color: colors.text,
   fontSize: 'var(--text-body, 0.875rem)',
   lineHeight: 1.35,
@@ -198,9 +199,10 @@ export const tableWrapStyle: CSSProperties = {
   width: '100%',
   WebkitOverflowScrolling: 'touch',
   maxWidth: '100%',
-  border: `1px solid ${colors.border}`,
-  borderRadius: 'var(--radius-lg, 14px)',
-  background: 'var(--bg)',
+  border: '1px solid var(--card-border)',
+  borderRadius: 'var(--radius-lg, 16px)',
+  background: 'var(--card)',
+  boxShadow: 'var(--elevation-low)',
 }
 
 export const tableStyle: CSSProperties = {
@@ -212,24 +214,23 @@ export const tableStyle: CSSProperties = {
 
 export const thStyle: CSSProperties = {
   textAlign: 'left',
-  padding: '10px 14px',
+  padding: '12px 16px',
   color: colors.muted,
   fontWeight: 600,
-  fontSize: 'var(--text-table-head, 0.6875rem)',
-  textTransform: 'uppercase',
-  letterSpacing: 'var(--tracking-caps, 0.06em)',
+  fontSize: 'var(--text-caption, 0.75rem)',
+  letterSpacing: '0',
   borderBottom: `1px solid ${colors.border}`,
   whiteSpace: 'nowrap',
   position: 'sticky',
   top: 0,
-  background: 'var(--material-chrome)',
+  background: 'var(--card)',
   backdropFilter: 'var(--material-blur)',
   WebkitBackdropFilter: 'var(--material-blur)',
   zIndex: 1,
 }
 
 export const tdStyle: CSSProperties = {
-  padding: '11px 14px',
+  padding: '13px 16px',
   borderBottom: `1px solid var(--border)`,
   color: colors.text,
   verticalAlign: 'middle',

@@ -3,16 +3,19 @@ import { buttonSecondaryStyle, cardStyle, colors } from '../../lib/uiStyles'
 import { MySpaceSetupNeeded } from '../../lib/mySpaceStore'
 import { errorMessage } from '../../lib/errors'
 
-export const smallBtn: CSSProperties = { ...buttonSecondaryStyle, padding: '5px 10px', fontSize: 12 }
-export const meta: CSSProperties = { color: colors.muted, fontSize: 12 }
-export const grid2: CSSProperties = { display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }
+export const smallBtn: CSSProperties = { ...buttonSecondaryStyle, padding: '6px 12px', fontSize: 13 }
+export const meta: CSSProperties = { color: colors.muted, fontSize: 13 }
+export const grid2: CSSProperties = { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }
 
+/** Filter chip: a segmented pill. Selected reads as a raised thumb, not a brand fill. */
 export function chip(active: boolean): CSSProperties {
   return {
     ...smallBtn,
     borderRadius: 999,
-    background: active ? colors.accent : 'transparent',
-    color: active ? colors.accentText : colors.text,
+    background: active ? 'var(--surface-overlay, var(--card))' : 'var(--fill-selected)',
+    color: colors.text,
+    boxShadow: active ? 'var(--elevation-low)' : 'none',
+    fontWeight: active ? 650 : 500,
   }
 }
 
@@ -37,17 +40,34 @@ const STATUS_TONE: Record<string, string> = {
 export function StatusTag({ status, label }: { status: string; label?: string }) {
   const c = STATUS_TONE[status] || 'var(--muted, #888)'
   return (
-    <span style={{ border: `1px solid ${c}`, color: c, borderRadius: 999, padding: '1px 8px', fontSize: 12, whiteSpace: 'nowrap' }}>
+    <span
+      style={{
+        background: `color-mix(in srgb, ${c} 12%, transparent)`,
+        color: c,
+        borderRadius: 999,
+        padding: '2px 10px',
+        fontSize: 12,
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+      }}
+    >
       {label || (status === 'canceled' ? 'Cancelled' : status.charAt(0).toUpperCase() + status.slice(1))}
     </span>
   )
 }
 
+const sectionHeadingStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-section, 1.1875rem)',
+  fontWeight: 700,
+  letterSpacing: 'var(--tracking-section, -0.018em)',
+}
+
 export function Section({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section style={{ ...cardStyle, display: 'grid', gap: 12 }} aria-label={title}>
+    <section style={{ ...cardStyle, display: 'grid', gap: 16 }} aria-label={title}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>{title}</h2>
+        <h2 style={sectionHeadingStyle}>{title}</h2>
         {actions}
       </div>
       {children}

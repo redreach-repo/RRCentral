@@ -63,6 +63,16 @@ const THEME_CYCLE: ThemeMode[] = ['system', 'light', 'dark']
 
 const NAV_SECTION_KEY = 'rrcentral_nav_section'
 
+/** Tile colour per sidebar group and Home link (macOS style icon tiles). */
+const GROUP_TONE: Record<string, string> = {
+  connect: 'blue',
+  sales: 'red',
+  ops: 'orange',
+  finance: 'green',
+  admin: 'grey',
+}
+const TOP_LINK_TONES = ['indigo', 'teal', 'orange', 'purple', 'blue', 'green']
+
 /** Shortcut hint for the search field: the Command key on Apple devices. */
 const SHORTCUT_HINT =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
@@ -306,7 +316,7 @@ export default function Layout() {
             if (group.flat) {
               return (
                 <div key={group.id} className={styles.sideTopLinks}>
-                  {group.items.map((item) => {
+                  {group.items.map((item, idx) => {
                     const ItemIcon = item.icon
                     return (
                       <NavLink
@@ -318,7 +328,9 @@ export default function Layout() {
                         }
                         onClick={() => setSidebarOpen(false)}
                       >
-                        <ItemIcon size={17} strokeWidth={1.75} />
+                        <span className={styles.tile} data-tone={TOP_LINK_TONES[idx % TOP_LINK_TONES.length]} aria-hidden>
+                          <ItemIcon size={14} strokeWidth={2} />
+                        </span>
                         <span>{translateNavLabel(t, navItemKey(item.to), item.label)}</span>
                       </NavLink>
                     )
@@ -340,7 +352,9 @@ export default function Layout() {
                   aria-controls={`side-group-${group.id}`}
                   onClick={() => toggleSection(group.id)}
                 >
-                  <Icon size={17} strokeWidth={groupActive ? 2.1 : 1.75} />
+                  <span className={styles.tile} data-tone={GROUP_TONE[group.id] || 'grey'} aria-hidden>
+                    <Icon size={14} strokeWidth={2} />
+                  </span>
                   <span className={styles.sideGroupLabel}>{groupLabel}</span>
                   {hasDue ? (
                     <span className={styles.navBadge} aria-label={`${reminders.due} due`}>

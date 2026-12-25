@@ -24,9 +24,9 @@
   --focus-ring: #cb292c;
 
   /* Surface ladder: canvas, raised (cards), sunken (wells), overlay (menus, sheets). */
-  --surface-canvas: #ffffff;
-  --surface-raised: #fbfaf8;
-  --surface-sunken: #f5f2ef;
+  --surface-canvas: #f5f5f7;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f3f3f6;
   --surface-overlay: #ffffff;
 
   /* Text levels. All three pass WCAG AA on every surface above. */
@@ -35,14 +35,14 @@
   --text-tertiary: #6b6b6b;
 
   /* Legacy aliases used across the app */
-  --bg-elevated: #f7f4f1;
-  --sidebar: #f7f4f1;
+  --bg-elevated: #ffffff;
+  --sidebar: #f0f0f3;
   --surface-2: #ffffff;
   --accent-soft: #e8872a;
   --accent-muted: rgba(200, 50, 26, 0.12);
-  --card: #fbfaf8;
-  --border: rgba(26, 26, 26, 0.12);
-  --border-strong: rgba(26, 26, 26, 0.2);
+  --card: #ffffff;
+  --border: rgba(0, 0, 0, 0.09);
+  --border-strong: rgba(0, 0, 0, 0.16);
   --muted: #6e6e6e;
   --muted-2: #6b6b6b;
 
@@ -63,23 +63,30 @@
   --status-danger-fg: #a1201a;
   --status-danger-bg: #fbe5e3;
 
+  /* Card edge: barely there on the grey canvas, like grouped lists. */
+  --card-border: rgba(0, 0, 0, 0.05);
+  /* Accent tint for the selected sidebar row and segmented controls. */
+  --fill-accent: color-mix(in srgb, var(--primary) 11%, transparent);
+
   /* Interaction fills, layered over any surface. */
-  --fill-hover: rgba(26, 26, 26, 0.045);
-  --fill-selected: rgba(26, 26, 26, 0.075);
-  --fill-pressed: rgba(26, 26, 26, 0.1);
+  --fill-hover: rgba(0, 0, 0, 0.04);
+  --fill-selected: rgba(0, 0, 0, 0.065);
+  --fill-pressed: rgba(0, 0, 0, 0.09);
 
   /* Elevation: cards stay flat; only floating layers cast a shadow. */
   --shadow: 0 1px 0 rgba(26, 26, 26, 0.04), 0 12px 40px rgba(26, 26, 26, 0.08);
-  --elevation-low: 0 1px 2px rgba(26, 26, 26, 0.04);
-  --elevation-mid: 0 1px 2px rgba(26, 26, 26, 0.06), 0 8px 24px rgba(26, 26, 26, 0.1);
-  --elevation-high: 0 2px 6px rgba(26, 26, 26, 0.06), 0 24px 64px rgba(26, 26, 26, 0.16);
+  --elevation-low: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 10px rgba(0, 0, 0, 0.035);
+  --elevation-mid: 0 2px 6px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.09);
+  --elevation-high: 0 4px 12px rgba(0, 0, 0, 0.06), 0 30px 80px rgba(0, 0, 0, 0.18);
 
   /* Materials: translucent chrome with content scrolling underneath. */
-  --material-chrome: rgba(255, 255, 255, 0.78);
-  --material-sidebar: rgba(247, 244, 241, 0.92);
-  --material-bar: rgba(251, 250, 248, 0.86);
+  --material-chrome: rgba(245, 245, 247, 0.78);
+  --material-sidebar: rgba(236, 236, 240, 0.82);
+  /* Muted text on the grey sidebar and top bar materials needs a step darker for 4.5:1. */
+  --sidebar-text-muted: #5f5f63;
+  --material-bar: rgba(255, 255, 255, 0.82);
   --material-blur: saturate(180%) blur(20px);
-  --scrim: rgba(26, 26, 26, 0.32);
+  --scrim: rgba(0, 0, 0, 0.28);
 }
 
 [data-theme='dark'] {
@@ -97,23 +104,23 @@
   --on-accent: #1a1a1a;
   --focus-ring: #e8872a;
 
-  --surface-canvas: #141414;
-  --surface-raised: #1c1c1c;
-  --surface-sunken: #101010;
-  --surface-overlay: #222222;
+  --surface-canvas: #000000;
+  --surface-raised: #1c1c1e;
+  --surface-sunken: #151517;
+  --surface-overlay: #29292b;
 
   --text-primary: #f7f4f1;
   --text-secondary: #b8b2ac;
   --text-tertiary: #9a948e;
 
-  --bg-elevated: #1a1a1a;
-  --sidebar: #141414;
-  --surface-2: #1f1f1f;
+  --bg-elevated: #1c1c1e;
+  --sidebar: #141416;
+  --surface-2: #2c2c2e;
   --accent-soft: #e8872a;
   --accent-muted: rgba(232, 135, 42, 0.14);
-  --card: #1c1c1c;
-  --border: rgba(247, 244, 241, 0.12);
-  --border-strong: rgba(247, 244, 241, 0.2);
+  --card: #1c1c1e;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --muted: #b8b2ac;
   --muted-2: rgba(184, 178, 172, 0.75);
 
@@ -133,18 +140,22 @@
   --status-danger-fg: #ff9a9f;
   --status-danger-bg: #3a1716;
 
-  --fill-hover: rgba(247, 244, 241, 0.06);
-  --fill-selected: rgba(247, 244, 241, 0.1);
-  --fill-pressed: rgba(247, 244, 241, 0.14);
+  --card-border: rgba(255, 255, 255, 0.07);
+  --fill-accent: color-mix(in srgb, var(--primary) 24%, transparent);
+
+  --fill-hover: rgba(255, 255, 255, 0.06);
+  --fill-selected: rgba(255, 255, 255, 0.1);
+  --fill-pressed: rgba(255, 255, 255, 0.14);
 
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 40px rgba(0, 0, 0, 0.35);
-  --elevation-low: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --elevation-mid: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4);
-  --elevation-high: 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 64px rgba(0, 0, 0, 0.55);
+  --elevation-low: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --elevation-mid: 0 2px 6px rgba(0, 0, 0, 0.45), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --elevation-high: 0 4px 12px rgba(0, 0, 0, 0.5), 0 30px 80px rgba(0, 0, 0, 0.65);
 
-  --material-chrome: rgba(20, 20, 20, 0.78);
-  --material-sidebar: rgba(17, 17, 17, 0.9);
-  --material-bar: rgba(28, 28, 28, 0.84);
+  --material-chrome: rgba(0, 0, 0, 0.72);
+  --material-sidebar: rgba(24, 24, 26, 0.86);
+  --sidebar-text-muted: #b8b2ac;
+  --material-bar: rgba(28, 28, 30, 0.84);
   --scrim: rgba(0, 0, 0, 0.55);
 }
 
@@ -155,8 +166,8 @@
   --radius-sm: 8px;
   --radius: 10px;
   --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
   --radius-pill: 999px;
 
   /* Spacing in rem, so it grows with the reader's text size. */
@@ -171,16 +182,16 @@
   --space-page: clamp(20px, 2.4vw, 32px);
 
   /* Type scale. Hierarchy comes from weight, size and leading together. */
-  --text-display: 1.875rem;
-  --text-page-title: 1.5rem;
-  --text-section: 1rem;
+  --text-display: 2.5rem;
+  --text-page-title: 2rem;
+  --text-section: 1.1875rem;
   --text-body: 0.875rem;
   --text-secondary-size: 0.8125rem;
   --text-caption: 0.75rem;
   --text-table-head: 0.6875rem;
-  --tracking-display: -0.022em;
-  --tracking-title: -0.02em;
-  --tracking-section: -0.01em;
+  --tracking-display: -0.035em;
+  --tracking-title: -0.028em;
+  --tracking-section: -0.018em;
   --tracking-caps: 0.06em;
   --leading-tight: 1.2;
   --leading-snug: 1.35;
@@ -195,12 +206,12 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* Controls: compact for a mouse, 44 px for fingers. */
-  --control-height: 2.375rem;
+  --control-height: 2.5rem;
   --control-min-touch: 0px;
 
   /* Theme studio typography / density (overridden by brand kit CSS vars). */
-  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-heading: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   --rr-density: 1;
   --space-control-y: calc(9px * var(--rr-density));
   --space-control-x: calc(14px * var(--rr-density));
@@ -219,16 +230,16 @@
   [data-theme='light'] {
     --border: rgba(26, 26, 26, 0.35);
     --border-strong: rgba(26, 26, 26, 0.55);
-    --material-chrome: #ffffff;
-    --material-sidebar: #f7f4f1;
+    --material-chrome: #f5f5f7;
+    --material-sidebar: #ececf0;
     --material-bar: #ffffff;
   }
   [data-theme='dark'] {
     --border: rgba(247, 244, 241, 0.35);
     --border-strong: rgba(247, 244, 241, 0.55);
-    --material-chrome: #141414;
-    --material-sidebar: #141414;
-    --material-bar: #1c1c1c;
+    --material-chrome: #000000;
+    --material-sidebar: #18181a;
+    --material-bar: #1c1c1e;
   }
 }
 
@@ -236,15 +247,15 @@
 @media (prefers-reduced-transparency: reduce) {
   :root,
   [data-theme='light'] {
-    --material-chrome: #ffffff;
-    --material-sidebar: #f7f4f1;
-    --material-bar: #fbfaf8;
+    --material-chrome: #f5f5f7;
+    --material-sidebar: #ececf0;
+    --material-bar: #ffffff;
     --material-blur: none;
   }
   [data-theme='dark'] {
-    --material-chrome: #141414;
-    --material-sidebar: #111111;
-    --material-bar: #1c1c1c;
+    --material-chrome: #000000;
+    --material-sidebar: #18181a;
+    --material-bar: #1c1c1e;
     --material-blur: none;
   }
 }
