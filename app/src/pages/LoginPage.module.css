@@ -214,3 +214,19 @@
   color: var(--danger, #f07178);
   text-align: center;
 }
+
+.linkBtn {
+  background: none;
+  border: 0;
+  padding: 8px;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.notice {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+}

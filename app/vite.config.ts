@@ -17,6 +17,7 @@ function spaFallback404(): Plugin {
   const spaDirs = [
     'app',
     'login',
+    'reset-password',
     'crm',
     'follow-ups',
     'quotations',
