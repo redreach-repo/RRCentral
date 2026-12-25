@@ -63,6 +63,8 @@ const AgreementTemplatePage = lazy(() => import('./pages/AgreementTemplatePage')
 const NdaTemplatePage = lazy(() => import('./pages/NdaTemplatePage'))
 const ClauseLibraryPage = lazy(() => import('./pages/ClauseLibraryPage'))
 const ObligationsBoardPage = lazy(() => import('./pages/ObligationsBoardPage'))
+const AgreementsPage = lazy(() => import('./pages/AgreementsPage'))
+const AgreementDetailPage = lazy(() => import('./pages/AgreementDetailPage'))
 const LegalSignPage = lazy(() => import('./pages/LegalSignPage'))
 const ClientHealthPage = lazy(() => import('./pages/ClientHealthPage'))
 const MrrPage = lazy(() => import('./pages/MrrPage'))
@@ -222,6 +224,8 @@ export default function App() {
               <Route path="nda-template" element={<NdaTemplatePage />} />
               <Route path="clause-library" element={<ClauseLibraryPage />} />
               <Route path="obligations" element={<ObligationsBoardPage />} />
+              <Route path="agreements" element={<AgreementsPage />} />
+              <Route path="agreements/:id" element={<AgreementDetailPage />} />
               <Route path="client-health" element={<ClientHealthPage />} />
               <Route path="client-reports" element={<ClientReportsPage />} />
               <Route path="mrr" element={<MrrPage />} />

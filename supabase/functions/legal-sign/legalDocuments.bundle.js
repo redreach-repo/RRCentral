@@ -1957,6 +1957,10 @@ function legalSignView(doc, link, now = /* @__PURE__ */ new Date()) {
 function legalDocLabel(docType) {
   if (docType === "nda") return "NDA";
   if (docType === "service_agreement") return "Service agreement";
+  if (docType === "introducer") return "Introducer agreement";
+  if (docType === "partnership") return "Partnership agreement";
+  if (docType === "consultancy") return "Consultancy agreement";
+  if (docType === "employment") return "Employment agreement";
   return "Document";
 }
 export {

@@ -66,7 +66,7 @@ describe('Settings > Modules switches still hide the same pages', () => {
     ['sales', ['/quick-add', '/deals', '/crm', '/follow-ups', '/sales', '/ctrm', '/outreach']],
     ['documents', ['/clients', '/quotations', '/quote-followup', '/invoices', '/service-contracts', '/receivables', '/client-pos', '/delivery-notes', '/customer-files']],
     ['clients', ['/accounts', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
-    ['delivery', ['/products', '/delivery-settings', '/build-templates', '/agreement-template', '/nda-template', '/clause-library', '/obligations', '/vault']],
+    ['delivery', ['/products', '/delivery-settings', '/build-templates', '/agreements', '/agreement-template', '/nda-template', '/clause-library', '/obligations', '/vault']],
     ['ops', ['/app/wanders', '/catalog', '/inventory', '/purchase-orders', '/projects', '/construction-sites', '/eng-register', '/templates', '/domains']],
     ['finance', ['/payments', '/expenses', '/vendors', '/supplier-advances', '/ledger', '/reports', '/planning-goals', '/mrr', '/insights', '/duplicates']],
     ['hr', ['/hr/people', '/hr/leave', '/hr/attendance']],
