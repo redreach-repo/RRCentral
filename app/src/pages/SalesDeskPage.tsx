@@ -22,7 +22,7 @@ import {
 } from '../lib/salesDesk'
 import { loadDeskDeals, loadDeskOutreach, loadUserNames } from '../lib/salesDeskStore'
 import { loadProspectingCosts, type DealCost } from '../lib/timesheetsStore'
-import { kpiGridStyle, tableStyle, tdStyle, thStyle } from '../lib/uiStyles'
+import { kpiGridStyle, kpiLabelStyle, kpiTileStyle, kpiValueStyle, tableStyle, tdStyle, thStyle } from '../lib/uiStyles'
 
 /**
  * Sales Desk (HighMast Phase 3D): the salesperson's daily cockpit. Read only:
@@ -38,9 +38,9 @@ const isoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12 }}>
-      <div style={meta}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 600 }}>{value}</div>
+    <div style={kpiTileStyle}>
+      <div style={kpiLabelStyle}>{label}</div>
+      <div style={kpiValueStyle}>{value}</div>
       {hint ? <div style={meta}>{hint}</div> : null}
     </div>
   )
@@ -127,9 +127,9 @@ export default function SalesDeskPage() {
   }, [costs])
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div style={{ display: 'grid', gap: 24 }}>
       <PageHeader title="Sales Desk" subtitle="Today's outreach, follow-ups, stale deals and chase lists in one place. Nothing here sends a message on its own." />
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div style={{ display: 'flex', gap: 6, marginTop: -8 }}>
         <button type="button" style={chip(!mineOnly)} onClick={() => setMineOnly(false)}>
           All deals
         </button>
@@ -162,8 +162,8 @@ export default function SalesDeskPage() {
                   {funnel[k].map((r) => (
                     <div key={r.stage} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 36px', gap: 6, alignItems: 'center', fontSize: 13 }}>
                       <span>{r.label}</span>
-                      <span aria-hidden="true" style={{ height: 10, borderRadius: 5, background: 'var(--accent)', width: `${Math.max(2, (r.count * 100) / max)}%`, opacity: r.count ? 1 : 0.2 }} />
-                      <span style={{ textAlign: 'right' }}>{r.count}</span>
+                      <span aria-hidden="true" style={{ height: 8, borderRadius: 999, background: 'var(--accent)', width: `${Math.max(2, (r.count * 100) / max)}%`, opacity: r.count ? 1 : 0.2 }} />
+                      <span className="rr-num" style={{ textAlign: 'end' }}>{r.count}</span>
                     </div>
                   ))}
                 </div>

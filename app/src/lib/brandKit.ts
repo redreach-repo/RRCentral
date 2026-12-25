@@ -26,9 +26,10 @@ export type BrandKit = {
   fonts: BrandFonts
 }
 
+/** System UI (San Francisco on Apple devices) since the Apple-style overhaul. */
 export const DEFAULT_BRAND_FONTS: BrandFonts = {
-  heading: 'dm_sans',
-  body: 'dm_sans',
+  heading: 'system',
+  body: 'system',
   density: 'comfortable',
 }
 
@@ -36,7 +37,11 @@ export const BRAND_FONT_OPTIONS: Array<{ key: BrandFontChoice; label: string; cs
   { key: 'dm_sans', label: 'DM Sans', css: "'DM Sans', system-ui, -apple-system, sans-serif" },
   { key: 'ibm_plex_sans', label: 'IBM Plex Sans', css: "'IBM Plex Sans', system-ui, sans-serif" },
   { key: 'source_serif', label: 'Source Serif 4', css: "'Source Serif 4', Georgia, serif" },
-  { key: 'system', label: 'System UI', css: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif' },
+  {
+    key: 'system',
+    label: 'System UI',
+    css: "-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif",
+  },
 ]
 
 export const BRAND_DENSITY_OPTIONS: Array<{ key: BrandDensity; label: string; scale: string }> = [

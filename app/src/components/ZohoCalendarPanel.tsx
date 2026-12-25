@@ -259,9 +259,10 @@ export default function ZohoCalendarPanel({ crmEntries }: Props) {
           padding: compact ? '8px 12px' : '5px 10px',
           fontSize: 12,
           minHeight: compact ? 40 : undefined,
-          background: active ? 'rgba(232, 93, 4, 0.22)' : buttonSecondaryStyle.background,
-          borderColor: active ? colors.accent : colors.border,
-          color: active ? colors.text : colors.muted,
+          background: active ? 'var(--surface-overlay, var(--card))' : buttonSecondaryStyle.background,
+          borderColor: 'transparent',
+          boxShadow: active ? 'var(--elevation-low)' : 'none',
+          color: colors.text,
         }}
       >
         {label}

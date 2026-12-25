@@ -18,12 +18,12 @@ import {
 } from './brandKit'
 
 describe('brandKit', () => {
-  it('seeds Red Reach brand colors and default fonts', () => {
+  it('seeds Red Reach brand colors and default fonts (System UI since the Apple-style overhaul)', () => {
     expect(REDREACH_DEFAULT_BRAND.primary_color).toBe('#CB292C')
     expect(REDREACH_DEFAULT_BRAND.logo_horizontal_path).toContain('redreach-middle-east-fze.png')
     expect(REDREACH_DEFAULT_BRAND.fonts).toEqual({
-      heading: 'dm_sans',
-      body: 'dm_sans',
+      heading: 'system',
+      body: 'system',
       density: 'comfortable',
     })
   })
@@ -49,13 +49,13 @@ describe('hex helpers', () => {
 describe('fonts + density', () => {
   it('normalizes empty / unknown fonts jsonb', () => {
     expect(normalizeBrandFonts({})).toEqual({
-      heading: 'dm_sans',
-      body: 'dm_sans',
+      heading: 'system',
+      body: 'system',
       density: 'comfortable',
     })
     expect(normalizeBrandFonts({ heading: 'source_serif', body: 'nope', density: 'spacious' })).toEqual({
       heading: 'source_serif',
-      body: 'dm_sans',
+      body: 'system',
       density: 'spacious',
     })
   })
@@ -105,7 +105,7 @@ describe('draft validation', () => {
     expect(patch.primary_color).toBe('#CB292C')
     expect(patch.fonts).toEqual({
       heading: 'source_serif',
-      body: 'dm_sans',
+      body: 'system',
       density: 'spacious',
     })
   })

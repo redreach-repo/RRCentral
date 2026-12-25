@@ -12,7 +12,7 @@
   display: flex;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg);
+  background: var(--surface-canvas);
   color: var(--text);
   position: relative;
   isolation: isolate;
@@ -54,6 +54,7 @@
 /* Sidebar */
 
 .sidebar {
+  --text-muted: var(--sidebar-text-muted, #5f5f63);
   width: var(--sidebar-width);
   flex-shrink: 0;
   display: flex;
@@ -74,8 +75,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: var(--topbar-height);
-  padding: 10px 16px;
+  min-height: calc(var(--topbar-height) + 8px);
+  padding: 14px 18px 10px;
   flex-shrink: 0;
 }
 
@@ -163,6 +164,44 @@
   font-weight: 550;
 }
 
+/* macOS style coloured icon tiles on top links and group headings. */
+.tile {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  color: #ffffff;
+  background: #8e8e93;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+.tile[data-tone='red'] {
+  background: var(--primary);
+}
+.tile[data-tone='blue'] {
+  background: #0a6cff;
+}
+.tile[data-tone='indigo'] {
+  background: #5856d6;
+}
+.tile[data-tone='teal'] {
+  background: #0f8a96;
+}
+.tile[data-tone='orange'] {
+  background: #d9620b;
+}
+.tile[data-tone='green'] {
+  background: #23883f;
+}
+.tile[data-tone='purple'] {
+  background: #8e4ec6;
+}
+.tile[data-tone='grey'] {
+  background: #6e6e73;
+}
+
 .sideGroup {
   display: flex;
   flex-direction: column;
@@ -176,14 +215,14 @@
   gap: 10px;
   width: 100%;
   margin: 0;
-  min-height: 36px;
-  padding: 7px 10px;
+  min-height: 38px;
+  padding: 6px 8px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text);
   font: inherit;
-  font-size: var(--text-secondary-size);
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: start;
   cursor: pointer;
@@ -230,17 +269,16 @@
   flex-direction: column;
   gap: 1px;
   padding: 2px 0 10px;
-  padding-inline-start: 14px;
+  padding-inline-start: 26px;
   transform-origin: top;
   animation: rrDropIn var(--duration-base) var(--ease-out);
 }
 
 .panelSectionLabel {
-  margin: 10px 10px 4px;
-  font-size: var(--text-table-head);
+  margin: 12px 10px 4px;
+  font-size: 0.71875rem;
   font-weight: 650;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -253,12 +291,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 32px;
+  min-height: 34px;
   padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  border-radius: var(--radius-md);
+  color: var(--text);
   text-decoration: none;
-  font-size: var(--text-secondary-size);
+  font-size: 0.84375rem;
   font-weight: 500;
   transition:
     background-color var(--duration-fast) ease,
@@ -288,23 +326,23 @@
   line-height: 18px;
 }
 
-/* Active page: a soft fill plus a small brand red marker. */
-.navItemActive {
-  background: var(--fill-selected);
-  color: var(--text);
-  font-weight: 600;
+/* Sub-page icons stay quiet; the selected row gets a brand tint. */
+.sideItems .navItem svg {
+  color: var(--text-muted);
 }
 
-.navItemActive::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  top: 50%;
-  width: 3px;
-  height: 16px;
-  margin-top: -8px;
-  border-radius: var(--radius-pill);
-  background: var(--primary);
+.navItemActive {
+  background: var(--fill-accent);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.sideItems .navItemActive svg {
+  color: var(--primary-text);
+}
+
+.topLink.navItemActive {
+  background: var(--fill-selected);
 }
 
 /* Main column and top bar */
@@ -320,6 +358,7 @@
 }
 
 .topbar {
+  --text-muted: var(--sidebar-text-muted, #5f5f63);
   height: var(--topbar-height);
   display: flex;
   align-items: center;
@@ -357,10 +396,8 @@
 
 .topbarEyebrow {
   margin: 0;
-  font-size: var(--text-table-head);
-  font-weight: 650;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  font-size: var(--text-caption);
+  font-weight: 550;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -369,8 +406,8 @@
 
 .title {
   margin: 0;
-  font-size: var(--text-body);
-  font-weight: 650;
+  font-size: 0.9375rem;
+  font-weight: 700;
   letter-spacing: var(--tracking-section);
   line-height: var(--leading-snug);
   overflow: hidden;
@@ -386,9 +423,9 @@
   width: clamp(200px, 26vw, 340px);
   height: 34px;
   padding: 0 8px 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--surface-sunken);
+  background: var(--fill-selected);
   color: var(--text-muted);
   font: inherit;
   font-size: var(--text-secondary-size);
@@ -516,12 +553,12 @@
   min-width: 120px;
   height: 32px;
   padding: 0 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: var(--fill-selected);
   color: var(--text);
   font-size: var(--text-secondary-size);
-  font-weight: 550;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -544,10 +581,10 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-pill);
-  background: var(--fill-selected);
-  color: var(--text);
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #ffffff;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 700;
   flex-shrink: 0;
 }
 
@@ -592,10 +629,10 @@
 
 .content {
   flex: 1;
-  padding: var(--space-page, 28px);
-  padding-left: max(var(--space-page, 28px), env(safe-area-inset-left));
-  padding-right: max(var(--space-page, 28px), env(safe-area-inset-right));
-  padding-bottom: max(var(--space-page, 28px), env(safe-area-inset-bottom));
+  padding: clamp(24px, 3vw, 40px);
+  padding-left: max(clamp(24px, 3vw, 40px), env(safe-area-inset-left));
+  padding-right: max(clamp(24px, 3vw, 40px), env(safe-area-inset-right));
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
   overflow-x: clip;
   container-type: inline-size;
   container-name: crm-main;

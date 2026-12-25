@@ -1,11 +1,11 @@
-/* Quotations — table layout with cleaner chrome */
+/* Document lists (quotes, invoices and more): Apple style grouped table. */
 
 .page {
   --q-ink: var(--text, #f4f5f7);
   --q-muted: var(--muted, rgba(244, 245, 247, 0.58));
   --q-faint: var(--muted-2, rgba(244, 245, 247, 0.38));
   --q-line: var(--border, rgba(255, 255, 255, 0.08));
-  --q-panel: rgba(255, 255, 255, 0.03);
+  --q-panel: var(--card);
   --q-accent: var(--accent);
   color: var(--q-ink);
   min-height: 100%;
@@ -19,53 +19,58 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 8px 0 20px;
-  border-bottom: 1px solid var(--q-line);
-  margin-bottom: 16px;
+  padding: 4px 0 8px;
+  margin-bottom: 20px;
 }
 
 .kicker {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--q-faint);
+  margin: 0 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--primary-text);
 }
 
 .title {
   margin: 0;
-  font-size: clamp(22px, 2.2vw, 28px);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  font-size: clamp(1.75rem, 1.2rem + 1.2vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  line-height: 1.1;
 }
 
 .subtitle {
   margin: 8px 0 0;
-  font-size: 14px;
-  color: var(--q-muted);
-  max-width: 48ch;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  max-width: 52ch;
 }
 
 .newBtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 18px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   background: var(--primary);
   color: var(--on-primary);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   font-family: inherit;
+  box-shadow: var(--elevation-low);
 }
 
 .newBtn:hover {
-  filter: brightness(1.05);
+  filter: brightness(1.06);
+}
+
+@media (pointer: coarse) {
+  .newBtn {
+    min-height: 44px;
+  }
 }
 
 .controls {
@@ -77,13 +82,13 @@
   margin-bottom: 14px;
 }
 
+/* Segmented control */
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  border: 1px solid var(--q-line);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--fill-selected);
   overflow-x: auto;
   max-width: 100%;
 }
@@ -92,29 +97,36 @@
 .tabActive {
   border: none;
   background: transparent;
-  color: var(--q-muted);
+  color: var(--text);
   font-size: 13px;
-  font-weight: 600;
-  padding: 8px 12px;
-  border-radius: 10px;
+  font-weight: 550;
+  padding: 6px 14px;
+  border-radius: 7px;
   cursor: pointer;
   white-space: nowrap;
   font-family: inherit;
 }
 
+.tab:hover {
+  background: var(--fill-hover);
+}
+
 .tabActive {
-  background: rgba(232, 93, 4, 0.18);
+  background: var(--surface-overlay);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgba(232, 93, 4, 0.35);
+  font-weight: 650;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
 
 .search {
   flex: 1 1 220px;
   max-width: 320px;
-  height: 42px;
-  border-radius: 12px;
-  border: 1px solid var(--q-line);
-  background: var(--surface-2);
+  height: 38px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: var(--fill-selected);
   color: var(--q-ink);
   padding: 0 14px;
   font-size: 14px;
@@ -126,14 +138,15 @@
 }
 
 .search:focus {
-  outline: none;
-  border-color: rgba(232, 93, 4, 0.55);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
 }
 
 .tableShell {
-  border: 1px solid var(--q-line);
-  border-radius: 16px;
-  background: var(--q-panel);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--elevation-low);
   overflow: hidden;
 }
 
@@ -150,23 +163,31 @@
 }
 
 .table th {
-  text-align: left;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--q-faint);
-  padding: 9px 8px;
+  text-align: start;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 12px 12px;
   border-bottom: 1px solid var(--q-line);
-  background: var(--surface-2);
+  background: var(--card);
   white-space: nowrap;
 }
 
+.table th:first-child,
+.table td:first-child {
+  padding-inline-start: 20px;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-inline-end: 20px;
+}
+
 .table td {
-  padding: 9px 8px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .table tbody tr:last-child td {
@@ -174,7 +195,7 @@
 }
 
 .table tbody tr:hover td {
-  background: color-mix(in srgb, var(--text) 3%, transparent);
+  background: var(--fill-hover);
 }
 
 /* Slightly tighter data columns; Actions gets the leftover width for wrapping chips. */
@@ -218,9 +239,9 @@
 }
 
 .ref {
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: -0.01em;
-  font-size: 12.5px;
+  font-size: 13px;
   word-break: break-word;
 }
 
@@ -230,9 +251,9 @@
 }
 
 .meta {
-  margin-top: 2px;
-  font-size: 10.5px;
-  color: var(--q-faint);
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-muted);
   line-height: 1.3;
 }
 
@@ -244,7 +265,7 @@
   font-variant-numeric: tabular-nums;
   font-weight: 650;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .actionsCell {
@@ -254,9 +275,10 @@
 
 .empty,
 .loading {
-  border: 1px solid var(--q-line);
-  border-radius: 16px;
-  background: var(--q-panel);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--elevation-low);
   padding: 28px 20px;
   color: var(--q-muted);
 }
