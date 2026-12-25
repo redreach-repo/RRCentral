@@ -9,10 +9,24 @@ const visiblePaths = (role: UserRole, flags: Record<string, boolean> = {}) =>
 const visibleIds = (role: UserRole, flags: Record<string, boolean> = {}) =>
   visibleAppModules(role, {}, flags).map((m) => m.id)
 
-describe('sidebar groups (rebuilt Nov 2026)', () => {
-  it('is Home links, then Mail/calendar/contacts, Sales, Operations, Finance, HR and admin', () => {
-    expect(APP_MODULES.map((m) => m.id)).toEqual(['overview', 'connect', 'sales', 'ops', 'finance', 'admin'])
+describe('sidebar groups (regrouped by job, Dec 2026)', () => {
+  it('is Home links, then eight job groups in a fixed order', () => {
+    expect(APP_MODULES.map((m) => m.id)).toEqual(['overview', 'connect', 'sales', 'care', 'ops', 'contracts', 'finance', 'people', 'admin'])
     expect(APP_MODULES.filter((m) => m.flat).map((m) => m.id)).toEqual(['overview'])
+  })
+
+  it('names every group after the job it is for', () => {
+    expect(APP_MODULES.map((m) => m.label)).toEqual([
+      'Home',
+      'Clients and inbox',
+      'Sales',
+      'Client care',
+      'Delivery and projects',
+      'Contracts',
+      'Money',
+      'People and HR',
+      'Settings and admin',
+    ])
   })
 
   it('puts every page in exactly one place', () => {
@@ -21,29 +35,34 @@ describe('sidebar groups (rebuilt Nov 2026)', () => {
     expect(dupes).toEqual([])
   })
 
-  it('keeps mail, calendar and contacts together', () => {
-    expect(groupPaths('connect')).toEqual(['/mail', '/follow-ups', '/accounts'])
-  })
-
-  it('keeps HR, payroll and admin pages in one group', () => {
-    const admin = groupPaths('admin')
-    for (const to of ['/hr/people', '/hr/leave', '/hr/attendance', '/payroll', '/settings', '/approvals', '/system-check', '/ai-connector', '/ai-approvals', '/saas-billing', '/industry-packs', '/country-packs']) {
-      expect(admin, to).toContain(to)
-    }
+  it('keeps mail, follow-ups and client records together', () => {
+    expect(groupPaths('connect')).toEqual(['/mail', '/follow-ups', '/accounts', '/clients'])
   })
 
   it('gives Sales its own pages only', () => {
-    expect(groupPaths('sales')).toEqual(['/quick-add', '/sales-desk', '/deals', '/crm', '/sales', '/ctrm', '/clients', '/quotations', '/quote-followup', '/client-pos', '/marketing', '/outreach'])
+    expect(groupPaths('sales')).toEqual(['/quick-add', '/sales-desk', '/deals', '/crm', '/sales', '/ctrm', '/quotations', '/quote-followup', '/client-pos', '/marketing', '/outreach'])
   })
 
-  it('gives Operations client care, delivery, contracts, projects, stock and files', () => {
+  it('gives Client care its own short list, uniform sizes included', () => {
+    expect(groupPaths('care')).toEqual(['/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes'])
+  })
+
+  it('gives Delivery and projects delivery, projects, stock and files', () => {
     const ops = APP_MODULES.find((m) => m.id === 'ops')!
     const sections = [...new Set(ops.items.map((i) => i.section))]
-    expect(sections).toEqual(['Client care', 'Delivery', 'Contracts', 'Projects', 'Stock and buying', 'Web and files'])
-    // Extension links land inside their section, not at the end.
-    const care = ops.items.filter((i) => i.section === 'Client care').map((i) => i.to)
-    expect(care).toContain('/uniform-sizes')
-    expect(ops.items.findIndex((i) => i.to === '/uniform-sizes')).toBeLessThan(ops.items.findIndex((i) => i.to === '/products'))
+    expect(sections).toEqual(['Delivery', 'Projects', 'Stock and buying', 'Web and files'])
+  })
+
+  it('keeps contracts in their own group', () => {
+    expect(groupPaths('contracts')).toEqual(['/agreements', '/vault', '/obligations', '/agreement-template', '/nda-template', '/clause-library'])
+  })
+
+  it('splits people pages from settings and system pages', () => {
+    expect(groupPaths('people')).toEqual(['/hr/people', '/hr/requests', '/hr/leave', '/hr/attendance', '/payroll'])
+    const admin = groupPaths('admin')
+    for (const to of ['/settings', '/settings#account', '/approvals', '/system-check', '/ai-connector', '/ai-approvals', '/saas-billing', '/industry-packs', '/country-packs']) {
+      expect(admin, to).toContain(to)
+    }
   })
 
   it('keeps sections in unbroken runs inside every group', () => {
@@ -91,7 +110,10 @@ describe('Settings > Modules switches still hide the same pages', () => {
 
   it('drops a group once all its pages are switched off', () => {
     expect(visibleIds('admin', { finance: false, documents: false })).not.toContain('finance')
-    expect(visibleIds('admin', { mail: false, sales: false, clients: false })).not.toContain('connect')
+    expect(visibleIds('admin', { mail: false, sales: false, clients: false, documents: false })).not.toContain('connect')
+    expect(visibleIds('admin', { clients: false })).not.toContain('care')
+    expect(visibleIds('admin', { delivery: false })).not.toContain('contracts')
+    expect(visibleIds('admin', { hr: false, payroll: false })).not.toContain('people')
     expect(visibleIds('manager', { overview: false })).not.toContain('overview')
   })
 
@@ -112,7 +134,11 @@ describe('moduleIdForPath / titleForPath', () => {
     expect(moduleIdForPath('/client-pos')).toBe('sales')
     expect(moduleIdForPath('/app/wanders')).toBe('ops')
     expect(moduleIdForPath('/app')).toBe('overview')
-    expect(moduleIdForPath('/payroll')).toBe('admin')
+    expect(moduleIdForPath('/payroll')).toBe('people')
+    expect(moduleIdForPath('/support/abc')).toBe('care')
+    expect(moduleIdForPath('/agreements/abc')).toBe('contracts')
+    expect(moduleIdForPath('/clients')).toBe('connect')
+    expect(moduleIdForPath('/settings')).toBe('admin')
     expect(titleForPath('/deals')).toBe('Pipeline')
     expect(titleForPath('/crm')).toBe('My Day')
     expect(titleForPath('/follow-ups')).toBe('Follow-ups')
