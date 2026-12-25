@@ -24,3 +24,39 @@ describe('parseLegalSignForm', () => {
     expect(r.data.signature_png.startsWith('data:image/png')).toBe(true)
   })
 })
+
+describe('parseLegalSignForm with signer details', () => {
+  it('needs an email', () => {
+    const r = parseLegalSignForm(
+      { name: 'Sara Ali', date: '2026-11-14', agreed: true, signaturePng: okSig, email: 'nope', method: 'drawn' },
+      now,
+    )
+    expect(r.ok).toBe(false)
+  })
+
+  it('needs a known style when typed', () => {
+    const r = parseLegalSignForm(
+      { name: 'Sara Ali', date: '2026-11-14', agreed: true, signaturePng: okSig, email: 'sara@example.com', method: 'typed', typedFont: 'comic' },
+      now,
+    )
+    expect(r.ok).toBe(false)
+  })
+
+  it('passes method, style and email through', () => {
+    const r = parseLegalSignForm(
+      { name: 'Sara Ali', date: '2026-11-14', agreed: true, signaturePng: okSig, email: ' sara@example.com ', method: 'typed', typedFont: 'script' },
+      now,
+    )
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.data).toMatchObject({ email: 'sara@example.com', method: 'typed', typed_font: 'script' })
+  })
+
+  it('never accepts a saved signature from the public form', () => {
+    const r = parseLegalSignForm(
+      { name: 'Sara Ali', date: '2026-11-14', agreed: true, signaturePng: okSig, email: 'sara@example.com', method: 'saved' },
+      now,
+    )
+    expect(r.ok).toBe(false)
+  })
+})

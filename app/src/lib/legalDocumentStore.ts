@@ -1,5 +1,5 @@
 import { db } from './db'
-import { isMissingRelationError } from './errors'
+import { isMissingFunctionError, isMissingRelationError, isUndefinedColumnError } from './errors'
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseConfig'
 import {
   hashLegalSignToken,
@@ -132,7 +132,7 @@ export async function listSignLinks(legalDocumentId: string): Promise<LegalSignL
 export async function listSignatures(legalDocumentId: string): Promise<LegalSignature[]> {
   const { data, error } = await db
     .from('legal_signatures')
-    .select('id, link_id, legal_document_id, signed_name, signed_date, signed_at, ip, user_agent')
+    .select('*')
     .eq('legal_document_id', legalDocumentId)
     .order('signed_at', { ascending: false })
   if (error) {
@@ -151,7 +151,10 @@ export async function createLegalSignLink(input: {
   createdBy: string
   appUrl: string
   expiresAt?: string
+  /** 'review' shares the PDF for comments only and leaves the status alone. */
+  purpose?: 'sign' | 'review'
 }): Promise<{ link: LegalSignLink; url: string; token: string }> {
+  const purpose = input.purpose || 'sign'
   const pdf = input.pdfBase64.trim()
   if (!pdf) throw new Error('Generate the NDA PDF before sending.')
   if (pdf.length > LEGAL_SIGN_PDF_MAX_CHARS) throw new Error('That PDF is too large to send for signature.')
@@ -175,10 +178,11 @@ export async function createLegalSignLink(input: {
       last_opened_at: null,
       signed_at: null,
       signed_name: '',
+      ...(purpose === 'review' ? { purpose } : {}),
     }),
   )
   check(await db.from('legal_sign_pdfs').insert({ link_id: linkId, pdf_base64: pdf }))
-  check(
+  if (purpose === 'sign') check(
     await db
       .from('legal_documents')
       .update({
@@ -202,6 +206,7 @@ export async function createLegalSignLink(input: {
     last_opened_at: null,
     signed_at: null,
     signed_name: '',
+    purpose,
   }
   return { link, url: legalSignLink(input.appUrl, token), token }
 }
@@ -231,6 +236,67 @@ export async function callLegalSign(
   })
   if (error) {
     let message = 'This link does not work any more. Ask Red Reach for a new one.'
+    let status: number | undefined
+    try {
+      const errBody = await (error as { context?: Response }).context?.json()
+      if (errBody?.error) message = String(errBody.error)
+      status = (error as { context?: Response }).context?.status
+    } catch {
+      // keep default
+    }
+    return { ok: false, error: message, status }
+  }
+  return { ok: true, data: (data || {}) as Record<string, unknown> }
+}
+
+/** True when the error means the Phase 2C e-sign SQL (20261360090000) has not run yet. */
+export function needsEsignSql(error: unknown): boolean {
+  return isUndefinedColumnError(error) || isMissingFunctionError(error) || isMissingRelationError(error)
+}
+
+export type SavedSignatureStatus = { saved: boolean; updatedAt: string | null; allowed: boolean; ready: boolean }
+
+/** Whether I may keep a saved signature (manager or admin, two step on) and whether one is stored. */
+export async function savedSignatureStatus(): Promise<SavedSignatureStatus> {
+  const { data, error } = await db.rpc('rr_saved_signature_status')
+  if (error) {
+    if (needsEsignSql(error)) return { saved: false, updatedAt: null, allowed: false, ready: false }
+    throw error
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as { saved?: boolean; updated_at?: string | null; allowed?: boolean } | null
+  return { saved: !!row?.saved, updatedAt: row?.updated_at || null, allowed: !!row?.allowed, ready: true }
+}
+
+/** Store my signature encrypted on the server. Never used for external signers. */
+export async function saveMySignature(png: string): Promise<void> {
+  check(await db.rpc('rr_saved_signature_set', { p_png: png }))
+}
+
+export async function clearMySignature(): Promise<void> {
+  check(await db.rpc('rr_saved_signature_clear'))
+}
+
+/** Countersign a document the counterparty has signed. Uses my signed in session. */
+export async function countersignDocument(input: {
+  documentId: string
+  name: string
+  method: 'drawn' | 'typed' | 'saved'
+  typedFont?: string
+  signaturePng?: string
+}): Promise<LegalSignViewResult> {
+  if (!isSupabaseConfigured()) return { ok: false, error: `${PRODUCT.name} is not connected to Supabase.` }
+  const { data, error } = await getSupabaseClient().functions.invoke('legal-sign', {
+    body: {
+      action: 'countersign',
+      document_id: input.documentId,
+      name: input.name,
+      method: input.method,
+      typed_font: input.typedFont || '',
+      signature_png: input.method === 'saved' ? '' : input.signaturePng || '',
+    },
+  })
+  if (error) {
+    let message = 'Countersigning did not work. Try again in a moment.'
     let status: number | undefined
     try {
       const errBody = await (error as { context?: Response }).context?.json()

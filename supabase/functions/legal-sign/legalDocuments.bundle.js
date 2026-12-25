@@ -1943,7 +1943,12 @@ function signProblem(input, now = /* @__PURE__ */ new Date()) {
   return null;
 }
 function legalSignView(doc, link, now = /* @__PURE__ */ new Date()) {
+  const ref = doc.agreement_number ? `${doc.agreement_number}${doc.version_no && doc.version_no > 1 ? ` v${doc.version_no}` : ""}` : "";
   return {
+    purpose: link.purpose || "sign",
+    expires_at: link.expires_at,
+    party_email: doc.party_email || "",
+    reference: ref,
     title: doc.title || "Document",
     company: doc.company_name || "",
     party_name: doc.party_name || "",
@@ -1959,19 +1964,154 @@ function legalDocLabel(docType) {
   if (docType === "service_agreement") return "Service agreement";
   return "Document";
 }
+var TYPED_SIGNATURE_FONTS = [
+  { value: "script", label: "Script", css: "'Segoe Script', 'Brush Script MT', 'Snell Roundhand', 'URW Chancery L', cursive" },
+  { value: "italic", label: "Italic", css: "'Lucida Handwriting', 'Apple Chancery', 'Comic Sans MS', cursive" },
+  { value: "formal", label: "Formal", css: "'Zapfino', 'Palace Script MT', 'Edwardian Script ITC', cursive" }
+];
+var LEGAL_SIGN_COMPLIANCE_NOTE = "This certificate records electronic assent: the signer opened a private link, read the document and confirmed agreement with a drawn or typed signature. It is not a UAE Qualified or Advanced Electronic Signature under Federal Decree-Law No. 46 of 2021.";
+function isSignMethod(v) {
+  return v === "drawn" || v === "typed" || v === "saved";
+}
+function isEmailLike(v) {
+  return /^[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+\.[a-z]{2,}$/i.test(v.trim()) && v.trim().length <= 254;
+}
+function signerProblem(input) {
+  if (!isEmailLike(input.email)) return "Type your email address so we can send you the signed copy.";
+  if (input.method !== "drawn" && input.method !== "typed") return "Draw or type your signature.";
+  if (input.method === "typed" && !TYPED_SIGNATURE_FONTS.some((f) => f.value === input.typedFont)) {
+    return "Choose a signature style.";
+  }
+  return null;
+}
+function hex(buf) {
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function sha256Hex(bytes) {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return hex(await globalThis.crypto.subtle.digest("SHA-256", copy.buffer));
+}
+var DUBAI_OFFSET_MS = 4 * 36e5;
+function dubaiTime(iso) {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  const d = new Date(t + DUBAI_OFFSET_MS);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm} (Dubai, UTC+4)`;
+}
+function utcStamp(iso) {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  return `${new Date(t).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+}
+function pdfSafeText(text, max = 200) {
+  let out = "";
+  for (const ch of String(text || "").slice(0, max)) {
+    const code = ch.codePointAt(0) || 0;
+    if (code === 10 || code === 13 || code === 9) out += " ";
+    else if (code >= 32 && code <= 126 || code >= 160 && code <= 255) out += ch;
+    else if (ch === "\u2018" || ch === "\u2019") out += "'";
+    else if (ch === "\u201C" || ch === "\u201D") out += '"';
+    else if (ch === "\u2013" || ch === "\u2014") out += "-";
+    else out += "?";
+  }
+  return out;
+}
+function completionCertificateLines(input) {
+  const lines = [
+    { label: "Document", value: input.title || "Document" }
+  ];
+  if (input.reference) lines.push({ label: "Reference", value: input.reference });
+  if (input.company) lines.push({ label: "Counterparty", value: input.company });
+  lines.push({ label: "Document SHA-256 (as sent)", value: input.documentSha256 || "not recorded" });
+  input.signers.forEach((s, i) => {
+    const who = s.role === "countersigner" ? "Countersigned by" : "Signed by";
+    lines.push({ label: `${i + 1}. ${who}`, value: `${s.name}${s.email ? ` <${s.email}>` : ""}` });
+    lines.push({ label: "    Method", value: s.method === "typed" ? "Typed signature" : s.method === "saved" ? "Saved signature (internal)" : "Drawn signature" });
+    lines.push({ label: "    Time (UTC)", value: utcStamp(s.signedAt) });
+    lines.push({ label: "    Time (Dubai)", value: dubaiTime(s.signedAt) });
+    lines.push({ label: "    IP address", value: s.ip || "not recorded" });
+    lines.push({ label: "    Browser", value: (s.userAgent || "not recorded").slice(0, 110) });
+  });
+  return lines;
+}
+function dueReminders(link, now, sent, days = [3, 7], before = 2) {
+  const made = Date.parse(link.created_at);
+  if (Number.isNaN(made)) return [];
+  const expires = link.expires_at ? Date.parse(link.expires_at) : NaN;
+  if (!Number.isNaN(expires) && expires <= now.getTime()) return [];
+  const done = new Set(sent.map((s) => `${s.kind}:${s.day_mark}`));
+  const ageDays = Math.floor((now.getTime() - made) / 864e5);
+  const out = [];
+  const after = [...new Set(days)].filter((d) => d > 0 && d <= ageDays).sort((a, b) => b - a)[0];
+  if (after && !done.has(`after_send:${after}`)) out.push({ kind: "after_send", day_mark: after });
+  if (!Number.isNaN(expires) && before >= 0) {
+    const left = (expires - now.getTime()) / 864e5;
+    if (left <= before && !done.has(`before_expiry:${before}`)) out.push({ kind: "before_expiry", day_mark: before });
+  }
+  return out;
+}
+function reminderEmail(input) {
+  const sent = input.sentAt ? dubaiTime(input.sentAt).split(",")[0] : "recently";
+  const until = input.expiresAt ? dubaiTime(input.expiresAt) : "";
+  const subject = input.kind === "before_expiry" ? `Reminder: ${input.title} sign link expires soon` : `Reminder: ${input.title} is waiting for your signature`;
+  const body = [
+    `Dear ${input.partyName || "Sir or Madam"},`,
+    "",
+    `${input.senderCompany} sent you "${input.title}"${input.company ? ` for ${input.company}` : ""} to sign on ${sent}.`,
+    until ? `The private sign link works until ${until}.` : "",
+    "Please open the link in our original message to read and sign it. For your security we never send the link again in a reminder; reply to this email if you need a new one.",
+    "",
+    `Kind regards,`,
+    input.senderCompany
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+  return { subject, body };
+}
+function signedCopyEmail(input) {
+  const ref = input.reference ? ` (${input.reference})` : "";
+  const subject = `Signed: ${input.title}${ref}`;
+  const lines = input.to === "counterparty" ? [
+    `Dear ${input.partyName || "Sir or Madam"},`,
+    "",
+    `Thank you for signing "${input.title}"${ref} on ${dubaiTime(input.signedAt)}.`,
+    `Download your signed copy, with its completion certificate: ${input.downloadUrl}`,
+    "Keep this email private: the link opens your document.",
+    "",
+    "The signing record is an electronic assent capture, not a UAE Qualified Electronic Signature.",
+    "",
+    "Kind regards,",
+    input.senderCompany
+  ] : [
+    `"${input.title}"${ref} was signed by ${input.partyName}${input.company ? ` for ${input.company}` : ""} on ${dubaiTime(input.signedAt)}.`,
+    input.downloadUrl ? `Signed PDF: ${input.downloadUrl}` : "The signed PDF is stored in HighMast (Google Drive was not connected)."
+  ];
+  return { subject, body: lines.join("\n") };
+}
 export {
   CLAUSE_SPAWN_RULES,
   LEGAL_SIGNATURE_MAX_CHARS,
   LEGAL_SIGN_ASSENT_BLURB,
+  LEGAL_SIGN_COMPLIANCE_NOTE,
   LEGAL_SIGN_DONE_BLURB,
   LEGAL_SIGN_LINK_DAYS,
   LEGAL_SIGN_PDF_MAX_CHARS,
   LEGAL_SIGN_STATE_LABELS,
+  TYPED_SIGNATURE_FONTS,
   clauseKeysFromText,
   clauseMarker,
+  completionCertificateLines,
   defaultObligationsOnSign,
+  dubaiTime,
+  dueReminders,
   hashPortalToken as hashLegalSignToken,
+  isEmailLike,
   isPortalToken as isLegalSignToken,
+  isSignMethod,
   legalDocLabel,
   legalSignLink,
   legalSignLinkExpiry,
@@ -1979,5 +2119,11 @@ export {
   legalSignView,
   newPortalToken as newLegalSignToken,
   obligationsFromClauseKeys,
-  signProblem
+  pdfSafeText,
+  reminderEmail,
+  sha256Hex,
+  signProblem,
+  signedCopyEmail,
+  signerProblem,
+  utcStamp
 };

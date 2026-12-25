@@ -1134,6 +1134,8 @@ export interface LegalSignLink {
   last_opened_at: string | null
   signed_at: string | null
   signed_name: string
+  /** Phase 2C: sign (default), review (comments only) or countersign. */
+  purpose?: 'sign' | 'review' | 'countersign'
 }
 
 export interface LegalSignature {
@@ -1145,6 +1147,14 @@ export interface LegalSignature {
   signed_at: string
   ip: string
   user_agent: string
+  /** Phase 2C audit fields (absent until migration 20261360090000 runs). */
+  signer_email?: string
+  method?: 'drawn' | 'typed' | 'saved'
+  typed_font?: string
+  document_sha256?: string
+  signed_pdf_sha256?: string
+  signer_role?: 'counterparty' | 'countersigner'
+  signed_by_user?: string
 }
 
 /** Whether the client joined the monthly report call (feeds the health score). */
