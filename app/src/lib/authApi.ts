@@ -177,6 +177,11 @@ export type AuthApi = {
     name?: string,
   ) => Promise<{ error: { message: string } | null }>
   listSeedEmails?: () => Promise<string[]>
+  /**
+   * Emails a password reset link. Supabase only sends it to a registered
+   * account and answers the same either way, so nobody can probe for emails.
+   */
+  requestPasswordReset?: (email: string) => Promise<{ error: { message: string } | null }>
 }
 
 function supabaseAuthApi(): AuthApi {
@@ -208,6 +213,11 @@ function supabaseAuthApi(): AuthApi {
         return { data: { session: null, user: null }, error: { message: error.message } }
       }
       return { data: { session: data.session, user: data.user }, error: null }
+    },
+    requestPasswordReset: async (email) => {
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}reset-password`
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), { redirectTo })
+      return { error: error ? { message: error.message } : null }
     },
     updatePassword: async (newPassword) => {
       const pwdErr = assertPassword(newPassword)

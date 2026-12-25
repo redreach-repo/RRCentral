@@ -15,7 +15,7 @@ const highmastAssets = productAssetUrls(import.meta.env.BASE_URL)
 function friendlyAuthError(raw: string): string {
   const msg = raw.toLowerCase()
   if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
-    return 'Wrong email or password. Ask an admin to set or reset your password in Settings → User management.'
+    return 'Wrong email or password. Use “Forgot password?” below, or ask an admin to reset it.'
   }
   if (msg.includes('email not confirmed')) {
     return 'This account is not confirmed yet. Ask an admin to set your password again in User management.'
@@ -33,6 +33,8 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [sendingReset, setSendingReset] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -82,6 +84,26 @@ export default function LoginPage() {
       setError(friendlyAuthError(raw))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleForgotPassword() {
+    setError('')
+    setNotice('')
+    const address = normalizeEmail(email)
+    if (!address.includes('@')) {
+      setError(t('page.login.forgotNeedEmail'))
+      return
+    }
+    setSendingReset(true)
+    try {
+      // Same message whatever happens, so this can't be used to check which emails exist.
+      await authApi.requestPasswordReset?.(address)
+      setNotice(t('page.login.forgotSent'))
+    } catch {
+      setError(t('page.login.forgotFailed'))
+    } finally {
+      setSendingReset(false)
     }
   }
 
@@ -250,6 +272,21 @@ export default function LoginPage() {
           <button type="submit" className={styles.submitBtn} disabled={submitting}>
             {submitting ? t('page.login.signingIn') : t('page.login.signIn')}
           </button>
+          {!isLocalMode ? (
+            <button
+              type="button"
+              className={styles.linkBtn}
+              disabled={sendingReset}
+              onClick={() => void handleForgotPassword()}
+            >
+              {t('page.login.forgot')}
+            </button>
+          ) : null}
+          {notice ? (
+            <p className={styles.notice} role="status">
+              {notice}
+            </p>
+          ) : null}
         </form>
       </div>
     </div>
