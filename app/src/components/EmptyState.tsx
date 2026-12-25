@@ -17,13 +17,14 @@ const wrapStyle: CSSProperties = {
   textAlign: 'center',
   padding: '48px 24px',
   color: colors.muted,
+  animation: 'rrFadeIn var(--duration-base) var(--ease-out)',
 }
 
 const iconWrapStyle: CSSProperties = {
-  width: 56,
-  height: 56,
-  borderRadius: 14,
-  background: 'rgba(255,255,255,0.06)',
+  width: 52,
+  height: 52,
+  borderRadius: 'var(--radius-lg, 14px)',
+  background: colors.sunken,
   border: `1px solid ${colors.border}`,
   display: 'flex',
   alignItems: 'center',
@@ -34,14 +35,15 @@ const iconWrapStyle: CSSProperties = {
 
 const titleStyle: CSSProperties = {
   margin: '0 0 6px',
-  fontSize: 16,
+  fontSize: 'var(--text-section, 1rem)',
   fontWeight: 600,
+  letterSpacing: 'var(--tracking-section, -0.01em)',
   color: colors.text,
 }
 
 const subtitleStyle: CSSProperties = {
   margin: '0 0 20px',
-  fontSize: 13,
+  fontSize: 'var(--text-secondary-size, 0.8125rem)',
   color: colors.muted,
   maxWidth: 360,
   lineHeight: 1.5,

@@ -45,3 +45,38 @@ export function filterCommandPaletteItems(
   if (!q) return items
   return items.filter((item) => item.keywords.includes(q) || item.label.toLowerCase().includes(q))
 }
+
+export type CommandPaletteRow = CommandPaletteItem & {
+  /** Heading shown above this row when it starts a new section. */
+  section: string
+}
+
+/**
+ * Rows in display order. With no query, recently opened pages come first
+ * (newest first) under "Recent", then every page under its workspace group.
+ * With a query, matches stay grouped by workspace.
+ */
+export function orderCommandPaletteRows(
+  items: CommandPaletteItem[],
+  recentPaths: readonly string[],
+  query: string,
+  recentLabel = 'Recent',
+): CommandPaletteRow[] {
+  const filtered = filterCommandPaletteItems(items, query)
+  const rows: CommandPaletteRow[] = []
+  const seen = new Set<string>()
+  if (!query.trim()) {
+    for (const path of recentPaths) {
+      const hit = filtered.find((item) => item.to === path)
+      if (hit && !seen.has(hit.to)) {
+        rows.push({ ...hit, section: recentLabel })
+        seen.add(hit.to)
+      }
+    }
+  }
+  for (const item of filtered) {
+    if (seen.has(item.to)) continue
+    rows.push({ ...item, section: item.group })
+  }
+  return rows
+}

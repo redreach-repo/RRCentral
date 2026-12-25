@@ -4,7 +4,7 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 22px;
+  margin-bottom: var(--space-6, 1.5rem);
 }
 
 .copy {
@@ -14,17 +14,17 @@
 
 .title {
   margin: 0 0 4px;
-  font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.55rem);
+  font-size: clamp(1.3125rem, 1.1rem + 0.5vw, var(--text-page-title, 1.5rem));
   font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  color: var(--text, #f4f5f7);
+  letter-spacing: var(--tracking-title, -0.02em);
+  line-height: var(--leading-tight, 1.2);
+  color: var(--text);
 }
 
 .subtitle {
-  font-size: 14px;
-  color: var(--muted, rgba(244, 245, 247, 0.58));
-  line-height: 1.45;
+  font-size: var(--text-body, 0.875rem);
+  color: var(--text-muted);
+  line-height: var(--leading-body, 1.5);
   max-width: 48rem;
 }
 

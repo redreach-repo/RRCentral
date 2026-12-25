@@ -6,15 +6,34 @@ export const colors = {
   bg: 'var(--bg)',
   card: 'var(--card)',
   border: 'var(--border)',
+  borderStrong: 'var(--border-strong)',
   accent: 'var(--primary)',
   /** Brand red for text and links: lifted in dark mode so it stays readable. */
   accentText: 'var(--primary-text)',
   text: 'var(--text)',
   muted: 'var(--muted)',
   muted2: 'var(--muted-2)',
+  tertiary: 'var(--text-tertiary)',
+  raised: 'var(--surface-raised)',
+  sunken: 'var(--surface-sunken)',
+  overlay: 'var(--surface-overlay)',
+  hover: 'var(--fill-hover)',
+  selected: 'var(--fill-selected)',
   danger: 'var(--danger)',
   success: 'var(--success)',
   warn: 'var(--warn)',
+}
+
+/** Lined-up digits for money, quantities, dates, KPIs and timers. */
+export const numStyle: CSSProperties = {
+  fontVariantNumeric: 'tabular-nums',
+}
+
+/** A money or quantity table cell: tabular digits, aligned to the end. */
+export const moneyCellStyle: CSSProperties = {
+  fontVariantNumeric: 'tabular-nums',
+  textAlign: 'right',
+  whiteSpace: 'nowrap',
 }
 
 export const pageStyle: CSSProperties = {
@@ -45,86 +64,129 @@ export const kpiGridStyle: CSSProperties = {
   marginBottom: 24,
 }
 
+/** Flat card: a hairline, no shadow. Shadows are for floating layers only. */
 export const cardStyle: CSSProperties = {
   background: colors.card,
   border: `1px solid ${colors.border}`,
-  borderRadius: 10,
+  borderRadius: 'var(--radius-lg, 14px)',
   padding: 'var(--space-card, 18px)',
 }
 
-export const pageTitleStyle: CSSProperties = {
-  fontSize: 22,
+/** KPI tile: one clear number with tabular digits and a short label. */
+export const kpiTileStyle: CSSProperties = {
+  ...cardStyle,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
+}
+
+export const kpiValueStyle: CSSProperties = {
+  fontSize: '1.5rem',
   fontWeight: 650,
-  letterSpacing: '-0.02em',
+  letterSpacing: 'var(--tracking-title, -0.02em)',
+  lineHeight: 1.15,
+  fontVariantNumeric: 'tabular-nums',
+  color: colors.text,
+}
+
+export const kpiLabelStyle: CSSProperties = {
+  fontSize: 'var(--text-caption, 0.75rem)',
+  fontWeight: 550,
+  color: colors.muted,
+}
+
+export const pageTitleStyle: CSSProperties = {
+  fontSize: 'var(--text-page-title, 1.5rem)',
+  fontWeight: 650,
+  letterSpacing: 'var(--tracking-title, -0.02em)',
+  lineHeight: 'var(--leading-tight, 1.2)',
   margin: '0 0 4px',
 }
 
 export const pageSubtitleStyle: CSSProperties = {
-  fontSize: 14,
+  fontSize: 'var(--text-body, 0.875rem)',
   color: colors.muted,
+  lineHeight: 'var(--leading-body, 1.5)',
   margin: '0 0 24px',
 }
 
 export const sectionTitleStyle: CSSProperties = {
-  fontSize: 15,
+  fontSize: 'var(--text-section, 1rem)',
   fontWeight: 600,
-  letterSpacing: '-0.01em',
+  letterSpacing: 'var(--tracking-section, -0.01em)',
+  lineHeight: 'var(--leading-snug, 1.35)',
   margin: '0 0 14px',
 }
 
+const buttonBase: CSSProperties = {
+  borderRadius: 'var(--radius-sm, 8px)',
+  padding: '10px var(--space-control-x, 14px)',
+  /* 0 for a mouse (padding gives about 38 px), 44 px for fingers. */
+  minHeight: 'var(--control-min-touch, 0px)',
+  fontSize: 'var(--text-secondary-size, 0.8125rem)',
+  fontWeight: 600,
+  lineHeight: 1.2,
+  cursor: 'pointer',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 8,
+  whiteSpace: 'nowrap',
+}
+
+/** The one main action on a view: brand red fill. */
 export const buttonPrimaryStyle: CSSProperties = {
+  ...buttonBase,
   background: 'var(--primary)',
   color: 'var(--on-primary)',
-  border: 'none',
-  borderRadius: 8,
-  padding: '9px 14px',
-  minHeight: 44,
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 8,
+  border: '1px solid transparent',
+  boxShadow: 'var(--elevation-low)',
 }
 
+/** Everyday actions: a quiet neutral surface with a hairline. */
 export const buttonSecondaryStyle: CSSProperties = {
-  background: 'transparent',
+  ...buttonBase,
+  background: 'var(--surface-2)',
   color: colors.text,
   border: `1px solid ${colors.border}`,
-  borderRadius: 8,
-  padding: '9px 14px',
-  fontSize: 13,
-  fontWeight: 500,
-  cursor: 'pointer',
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 8,
+  fontWeight: 550,
 }
 
+/** Low emphasis actions next to content: no fill until hovered. */
+export const buttonTertiaryStyle: CSSProperties = {
+  ...buttonBase,
+  background: 'transparent',
+  color: colors.accentText,
+  border: '1px solid transparent',
+  fontWeight: 550,
+}
+
+/** Destructive actions use the danger colour, never the brand red fill. */
 export const buttonDangerStyle: CSSProperties = {
   ...buttonSecondaryStyle,
   color: colors.danger,
-  borderColor: 'rgba(240,113,120,0.35)',
+  borderColor: 'color-mix(in srgb, var(--danger) 40%, transparent)',
 }
 
 export const inputStyle: CSSProperties = {
   width: '100%',
+  minHeight: 'var(--control-height, 38px)',
   background: 'var(--surface-2)',
   border: `1px solid ${colors.border}`,
-  borderRadius: 8,
-  padding: '9px 12px',
+  borderRadius: 'var(--radius-sm, 8px)',
+  padding: '8px 12px',
   color: colors.text,
-  fontSize: 14,
-  outline: 'none',
+  fontSize: 'var(--text-body, 0.875rem)',
+  lineHeight: 1.35,
   boxSizing: 'border-box',
 }
 
 export const labelStyle: CSSProperties = {
   display: 'block',
-  fontSize: 12,
+  fontSize: 'var(--text-caption, 0.75rem)',
   color: colors.muted,
   marginBottom: 6,
-  fontWeight: 500,
+  fontWeight: 550,
 }
 
 export const fieldStyle: CSSProperties = {
@@ -137,38 +199,41 @@ export const tableWrapStyle: CSSProperties = {
   WebkitOverflowScrolling: 'touch',
   maxWidth: '100%',
   border: `1px solid ${colors.border}`,
-  borderRadius: 10,
-  background: 'rgba(255,255,255,0.02)',
+  borderRadius: 'var(--radius-lg, 14px)',
+  background: 'var(--bg)',
 }
 
 export const tableStyle: CSSProperties = {
   width: '100%',
   borderCollapse: 'collapse',
-  fontSize: 13,
+  fontSize: 'var(--text-secondary-size, 0.8125rem)',
+  fontVariantNumeric: 'tabular-nums',
 }
 
 export const thStyle: CSSProperties = {
   textAlign: 'left',
   padding: '10px 14px',
-  color: colors.muted2,
+  color: colors.muted,
   fontWeight: 600,
-  fontSize: 11,
+  fontSize: 'var(--text-table-head, 0.6875rem)',
   textTransform: 'uppercase',
-  letterSpacing: '0.06em',
+  letterSpacing: 'var(--tracking-caps, 0.06em)',
   borderBottom: `1px solid ${colors.border}`,
   whiteSpace: 'nowrap',
   position: 'sticky',
   top: 0,
-  background: 'var(--bg)',
-  backdropFilter: 'blur(8px)',
+  background: 'var(--material-chrome)',
+  backdropFilter: 'var(--material-blur)',
+  WebkitBackdropFilter: 'var(--material-blur)',
   zIndex: 1,
 }
 
 export const tdStyle: CSSProperties = {
-  padding: '12px 14px',
+  padding: '11px 14px',
   borderBottom: `1px solid var(--border)`,
   color: colors.text,
   verticalAlign: 'middle',
+  lineHeight: 'var(--leading-snug, 1.35)',
 }
 
 export const toolbarStyle: CSSProperties = {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
   createSavedView,
   deleteSavedView,
@@ -45,6 +45,7 @@ export default function SavedViewsBar({
   const [nameDraft, setNameDraft] = useState('')
   const [naming, setNaming] = useState(false)
   const [didApplyDefault, setDidApplyDefault] = useState(false)
+  const selectId = useId()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -143,9 +144,12 @@ export default function SavedViewsBar({
         marginBottom: 4,
       }}
     >
-      <label style={{ fontSize: 12, color: colors.muted, whiteSpace: 'nowrap' }}>View</label>
+      <label htmlFor={selectId} style={{ fontSize: 12, fontWeight: 550, color: colors.muted, whiteSpace: 'nowrap' }}>
+        View
+      </label>
       <select
-        style={{ ...selectStyle, maxWidth: 220, height: 36 }}
+        id={selectId}
+        style={{ ...selectStyle, width: 'auto', minWidth: 160, maxWidth: 220 }}
         value={selectedId}
         disabled={loading}
         aria-label="Saved view"
@@ -170,8 +174,9 @@ export default function SavedViewsBar({
         naming ? (
           <>
             <input
-              style={{ ...inputStyle, maxWidth: 180, height: 36 }}
+              style={{ ...inputStyle, maxWidth: 180 }}
               placeholder="View name"
+              aria-label="View name"
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
               onKeyDown={(e) => {

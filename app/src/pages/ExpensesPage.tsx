@@ -809,7 +809,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)' }}
             onClick={() => void syncRecurring().then(() => load())}
           >
             {t('page.expenses.syncMonthly')}
@@ -817,7 +817,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)' }}
             onClick={openCreateSupplierInvoice}
           >
             <FileUp size={16} /> Supplier invoice
@@ -825,7 +825,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)' }}
             onClick={openCreateStaffDisbursement}
           >
             <Wallet size={16} /> Staff disbursement

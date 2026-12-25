@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { colors } from '../lib/uiStyles'
@@ -16,7 +16,7 @@ interface ModalProps {
 const overlayStyle: CSSProperties = {
   position: 'fixed',
   inset: 0,
-  background: 'rgba(0,0,0,0.65)',
+  background: 'var(--scrim)',
   display: 'flex',
   alignItems: 'flex-start',
   justifyContent: 'center',
@@ -25,18 +25,22 @@ const overlayStyle: CSSProperties = {
     'max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))',
   overflowY: 'auto',
   WebkitOverflowScrolling: 'touch',
-  animation: 'rrModalFadeIn 160ms ease-out',
+  animation: 'rrFadeIn var(--duration-base) var(--ease-out)',
 }
 
+/** How long the close animation runs before the dialog leaves the page. */
+const EXIT_MS = 160
+
 const cardStyle: CSSProperties = {
-  background: 'var(--surface, #141518)',
+  background: 'var(--surface-overlay)',
   border: `1px solid ${colors.border}`,
-  borderRadius: 10,
+  borderRadius: 'var(--radius-xl, 20px)',
   width: '100%',
   maxHeight: '90dvh',
   overflow: 'auto',
-  boxShadow: 'var(--shadow, 0 12px 40px rgba(0,0,0,0.35))',
-  animation: 'rrModalSlideIn 180ms ease-out',
+  boxShadow: 'var(--elevation-high)',
+  animation: 'rrRiseIn var(--duration-slow) var(--ease-out)',
+  marginTop: 'min(8vh, 64px)',
 }
 
 const headerStyle: CSSProperties = {
@@ -44,18 +48,19 @@ const headerStyle: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: 12,
-  padding: '14px 16px',
+  padding: '14px 16px 14px 20px',
   borderBottom: `1px solid ${colors.border}`,
   position: 'sticky',
   top: 0,
-  background: 'var(--surface, #141518)',
+  background: 'var(--surface-overlay)',
   zIndex: 1,
 }
 
 const titleStyle: CSSProperties = {
   margin: 0,
-  fontSize: 16,
+  fontSize: 'var(--text-section, 1rem)',
   fontWeight: 650,
+  letterSpacing: 'var(--tracking-section, -0.01em)',
   color: colors.text,
   lineHeight: 1.25,
   minWidth: 0,
@@ -68,7 +73,7 @@ const closeBtnStyle: CSSProperties = {
   color: colors.muted,
   cursor: 'pointer',
   padding: 6,
-  borderRadius: 6,
+  borderRadius: 'var(--radius-pill, 999px)',
   display: 'inline-flex',
   alignItems: 'center',
   flexShrink: 0,
@@ -86,6 +91,26 @@ export default function Modal({ open, title, onClose, children, width = 520 }: M
   // first focusable element (the X close button).
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  // Keep the dialog on screen briefly after it closes so it leaves the way it
+  // came. It is inert while leaving, so input is never blocked by it.
+  const [leaving, setLeaving] = useState(false)
+  const lastChildren = useRef<ReactNode>(children)
+  const lastTitle = useRef(title)
+  const wasOpen = useRef(open)
+  if (open) {
+    lastChildren.current = children
+    lastTitle.current = title
+  }
+  useEffect(() => {
+    if (wasOpen.current && !open) {
+      setLeaving(true)
+      const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
+      wasOpen.current = open
+      return () => window.clearTimeout(t)
+    }
+    if (open) setLeaving(false)
+    wasOpen.current = open
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -113,7 +138,8 @@ export default function Modal({ open, title, onClose, children, width = 520 }: M
     }
   }, [open])
 
-  if (!open || typeof document === 'undefined') return null
+  if ((!open && !leaving) || typeof document === 'undefined') return null
+  const closing = !open
 
   const maxWidth =
     compact
@@ -130,33 +156,32 @@ export default function Modal({ open, title, onClose, children, width = 520 }: M
           ? 'max(0px, env(safe-area-inset-top)) 0 max(0px, env(safe-area-inset-bottom)) 0'
           : overlayStyle.padding,
         alignItems: compact ? 'stretch' : 'flex-start',
+        ...(closing
+          ? { opacity: 0, pointerEvents: 'none', transition: `opacity ${EXIT_MS}ms var(--ease-in)`, animation: 'none' }
+          : null),
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (!closing && e.target === e.currentTarget) onClose()
       }}
       role="presentation"
+      inert={closing || undefined}
     >
-      <style>{`
-        @keyframes rrModalFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes rrModalSlideIn {
-          from { opacity: 0; transform: translateY(12px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          * { animation: none !important; }
-        }
-      `}</style>
       <div
         ref={panelRef}
         style={{
           ...cardStyle,
           maxWidth,
-          borderRadius: compact ? 0 : 12,
+          borderRadius: compact ? 0 : cardStyle.borderRadius,
           maxHeight: compact ? '100dvh' : '90dvh',
           minHeight: compact ? '100dvh' : undefined,
+          marginTop: compact ? 0 : cardStyle.marginTop,
+          ...(closing
+            ? {
+                transform: 'translateY(8px) scale(0.98)',
+                transition: `transform ${EXIT_MS}ms var(--ease-in)`,
+                animation: 'none',
+              }
+            : null),
         }}
         role="dialog"
         aria-modal="true"
@@ -165,13 +190,13 @@ export default function Modal({ open, title, onClose, children, width = 520 }: M
       >
         <div style={headerStyle}>
           <h2 id={titleId} style={titleStyle}>
-            {title}
+            {closing ? lastTitle.current : title}
           </h2>
           <button type="button" style={closeBtnStyle} onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
-        <div style={{ padding: compact ? 14 : 20 }}>{children}</div>
+        <div style={{ padding: compact ? 14 : 20 }}>{closing ? lastChildren.current : children}</div>
       </div>
     </div>,
     document.body,

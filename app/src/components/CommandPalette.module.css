@@ -5,59 +5,78 @@
   display: grid;
   place-items: start center;
   padding: 14vh 16px 24px;
-  background: rgba(0, 0, 0, 0.55);
-  animation: rrCmdFade 140ms ease-out;
+  background: var(--scrim);
+  animation: rrFadeIn var(--duration-base) var(--ease-out);
 }
 
 .panel {
-  width: min(520px, 100%);
-  border-radius: 12px;
-  background: var(--surface, #141518);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  box-shadow: var(--shadow, 0 12px 40px rgba(0, 0, 0, 0.35));
+  width: min(560px, 100%);
+  border-radius: var(--radius-xl);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation-high);
   overflow: hidden;
-  animation: rrCmdSlide 160ms ease-out;
+  transform-origin: top center;
+  animation: rrDropIn var(--duration-base) var(--ease-out);
 }
 
 .searchRow {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  color: var(--muted, rgba(244, 245, 247, 0.58));
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .input {
   flex: 1;
+  min-width: 0;
   border: 0;
   outline: none;
   font: inherit;
-  font-size: 15px;
+  font-size: 1rem;
+  letter-spacing: -0.005em;
   background: transparent;
-  color: var(--text, #f4f5f7);
+  color: var(--text);
 }
 
-.input::placeholder {
-  color: var(--muted-2, rgba(244, 245, 247, 0.38));
+/* The panel itself shows focus (the caret is in the field), so no extra ring. */
+.searchRow .input:focus-visible {
+  outline: none !important;
 }
 
 .kbd {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-family: inherit;
+  font-weight: 600;
   padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  color: var(--muted-2, rgba(244, 245, 247, 0.38));
-  background: transparent;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--surface-sunken);
 }
 
 .list {
   list-style: none;
   margin: 0;
   padding: 6px;
-  max-height: min(52vh, 360px);
+  max-height: min(56vh, 420px);
   overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.section {
+  margin: 10px 10px 4px;
+  font-size: var(--text-table-head);
+  font-weight: 650;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+li:first-child > .section {
+  margin-top: 4px;
 }
 
 .option,
@@ -69,48 +88,47 @@
   gap: 12px;
   border: 0;
   background: transparent;
-  text-align: left;
-  padding: 10px 12px;
-  border-radius: 8px;
+  text-align: start;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font: inherit;
-  color: var(--text, #f4f5f7);
+  color: var(--text);
+}
+
+.option:active,
+.optionActive:active {
+  transform: none;
 }
 
 .optionActive {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--fill-selected);
 }
 
 .optionLabel {
-  font-size: 14px;
-  font-weight: 560;
+  font-size: var(--text-body);
+  font-weight: 550;
 }
 
 .optionGroup {
-  font-size: 12px;
-  color: var(--muted, rgba(244, 245, 247, 0.58));
+  font-size: var(--text-caption);
+  color: var(--text-muted);
 }
 
 .empty {
   padding: 16px 12px;
-  font-size: 13px;
-  color: var(--muted, rgba(244, 245, 247, 0.58));
+  font-size: var(--text-secondary-size);
+  color: var(--text-muted);
 }
 
-@keyframes rrCmdFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes rrCmdSlide {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay,
-  .panel {
-    animation: none;
+@media (pointer: coarse) {
+  .option,
+  .optionActive {
+    min-height: 44px;
   }
+}
+
+/* On the selected row the group name reads in full text colour (AA on the fill). */
+.optionActive .optionGroup {
+  color: var(--text);
 }

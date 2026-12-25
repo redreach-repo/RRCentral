@@ -9,27 +9,12 @@ interface ToastProps {
   onClose: () => void
 }
 
-const typeStyles: Record<ToastType, { bg: string; border: string; color: string; Icon: typeof Info }> =
-  {
-    success: {
-      bg: 'rgba(34,197,94,0.15)',
-      border: 'rgba(34,197,94,0.35)',
-      color: '#4ade80',
-      Icon: CheckCircle2,
-    },
-    error: {
-      bg: 'rgba(239,68,68,0.15)',
-      border: 'rgba(239,68,68,0.35)',
-      color: '#f87171',
-      Icon: XCircle,
-    },
-    info: {
-      bg: 'rgba(59,130,246,0.15)',
-      border: 'rgba(59,130,246,0.35)',
-      color: '#60a5fa',
-      Icon: Info,
-    },
-  }
+/** Status colour for the icon and edge; the toast body stays a neutral material. */
+const typeStyles: Record<ToastType, { tone: string; Icon: typeof Info }> = {
+  success: { tone: 'var(--success)', Icon: CheckCircle2 },
+  error: { tone: 'var(--danger)', Icon: XCircle },
+  info: { tone: 'var(--info)', Icon: Info },
+}
 
 export default function Toast({ message, type, onClose }: ToastProps) {
   const t = typeStyles[type]
@@ -40,28 +25,20 @@ export default function Toast({ message, type, onClose }: ToastProps) {
     alignItems: 'flex-start',
     gap: 10,
     padding: '12px 14px',
-    borderRadius: 8,
-    background: 'var(--surface, #141518)',
-    border: `1px solid ${t.border}`,
-    boxShadow: 'var(--shadow)',
+    borderRadius: 'var(--radius-lg, 14px)',
+    background: 'var(--surface-overlay)',
+    border: '1px solid var(--border)',
+    boxShadow: 'var(--elevation-mid)',
+    backdropFilter: 'var(--material-blur)',
     color: 'var(--text)',
     pointerEvents: 'auto',
-    animation: 'rrToastIn 180ms ease-out',
+    animation: 'rrToastIn var(--duration-base) var(--ease-out)',
   }
 
   return (
     <div style={style} role={type === 'error' ? 'alert' : 'status'}>
-      <style>{`
-        @keyframes rrToastIn {
-          from { opacity: 0; transform: translateX(12px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          * { animation: none !important; }
-        }
-      `}</style>
-      <Icon size={18} style={{ color: t.color, flexShrink: 0, marginTop: 1 }} />
-      <div style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>{message}</div>
+      <Icon size={18} aria-hidden style={{ color: t.tone, flexShrink: 0, marginTop: 1 }} />
+      <div style={{ flex: 1, fontSize: 'var(--text-secondary-size, 0.8125rem)', lineHeight: 1.45 }}>{message}</div>
       <button
         type="button"
         onClick={onClose}
@@ -71,7 +48,9 @@ export default function Toast({ message, type, onClose }: ToastProps) {
           border: 'none',
           color: 'var(--text-muted)',
           cursor: 'pointer',
-          padding: 2,
+          padding: 4,
+          margin: -2,
+          borderRadius: 'var(--radius-xs, 6px)',
           display: 'inline-flex',
         }}
       >

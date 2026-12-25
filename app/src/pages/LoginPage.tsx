@@ -159,7 +159,6 @@ export default function LoginPage() {
 
   return (
     <div className={styles.page} data-theme="dark">
-      <div className={styles.glow} aria-hidden />
       <div className={styles.card}>
         <img
           src={highmastAssets.stackedReverse}

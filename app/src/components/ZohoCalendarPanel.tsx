@@ -309,6 +309,7 @@ export default function ZohoCalendarPanel({ crmEntries }: Props) {
             }}
             value={daysAhead}
             onChange={(e) => setDaysAhead(Number(e.target.value))}
+            aria-label="Schedule range"
           >
             <option value={7}>Next 7 days</option>
             <option value={14}>Next 14 days</option>

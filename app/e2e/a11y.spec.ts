@@ -5,7 +5,7 @@ import { KNOWN_VIOLATIONS } from './a11y-baseline'
 
 /**
  * Brief step 4: automated accessibility checks for the sign in page, Home,
- * a list, a form and a PDF (document view), in light and dark mode.
+ * the command palette, a list, a form and a PDF (document view), in light and dark mode.
  *
  * WCAG 2.1 A and AA rules. A page fails on any violation beyond the known
  * baseline in e2e/a11y-baseline.ts (a new rule, or more failing elements),
@@ -16,7 +16,7 @@ import { KNOWN_VIOLATIONS } from './a11y-baseline'
 const THEME_KEY = 'highmast.themeMode'
 const MODES = ['light', 'dark'] as const
 type Mode = (typeof MODES)[number]
-export type PageId = 'sign-in' | 'home' | 'list' | 'form' | 'pdf'
+export type PageId = 'sign-in' | 'home' | 'palette' | 'list' | 'form' | 'pdf'
 
 async function axe(page: Page) {
   const result = await new AxeBuilder({ page })
@@ -88,6 +88,19 @@ for (const mode of MODES) {
     await test.step('Home', async () => {
       await page.waitForLoadState('networkidle')
       check('home', mode, await axe(page))
+    })
+
+    await test.step('command palette (Ctrl+K)', async () => {
+      await page.keyboard.press('Control+k')
+      await expect(page.getByRole('dialog', { name: 'Jump to' })).toBeVisible()
+      // Let the enter fade finish so contrast is measured on the settled screen.
+      await page.waitForFunction(() => {
+        const doc = (globalThis as unknown as { document: { getAnimations(): { playState: string }[] } }).document
+        return doc.getAnimations().every((a) => a.playState !== 'running')
+      })
+      check('palette', mode, await axe(page))
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog', { name: 'Jump to' })).toBeHidden()
     })
 
     const docPath = await createDraftQuote(page)
