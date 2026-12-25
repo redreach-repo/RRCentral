@@ -59,6 +59,10 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   // Phase 4: callerFrom (supabase/functions/_shared/phase4Http.ts) reads the JWT with auth.getUser and the active member row.
   "ai-provider-manage": { kind: "signed in admin (JWT read in code)", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*rr_is_admin[\s\S]*isAdmin !== true/ },
   "ai-copilot": { kind: "signed in team member (JWT read in code), not viewers", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*caller\.role === "viewer"/ },
+  "integration-manage": { kind: "signed in member; admin for every change (JWT read in code)", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*rr_is_admin[\s\S]*if \(!admin\) return/ },
+  "whatsapp-webhook": { kind: "Meta X-Hub-Signature-256 HMAC with the tenant app secret", pattern: /verifyMetaSignature\([\s\S]*if \(!signed\) return/ },
+  "whatsapp-cloud-send": { kind: "signed in team member, not viewers, confirm required", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*caller\.role === "viewer"[\s\S]*body\.confirm !== true/ },
+  "morning-briefing": { kind: "signed in member (JWT read in code), own session reads", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\) return/ },
 }
 
 async function publicFunctions(): Promise<string[]> {

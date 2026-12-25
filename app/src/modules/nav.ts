@@ -3,6 +3,7 @@
  */
 import {
   Activity,
+  MessageCircle,
   Archive,
   Banknote,
   BarChart3,
@@ -98,6 +99,7 @@ const CORE_MODULES: ModuleManifest[] = [
     items: [
       { to: '/follow-ups', label: 'Calendar and follow-ups', icon: CalendarClock, flag: 'sales' },
       { to: '/accounts', label: 'Clients and contacts', icon: Contact, forStaff: true, flag: 'clients' },
+      { to: '/whatsapp', label: 'WhatsApp inbox', icon: MessageCircle, forStaff: true, flag: 'clients' },
     ],
   },
   {

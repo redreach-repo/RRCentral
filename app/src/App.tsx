@@ -101,6 +101,8 @@ const TeamRequestsPage = lazy(() => import('./pages/TeamRequestsPage'))
 const SalesDeskPage = lazy(() => import('./pages/SalesDeskPage'))
 const ApprovalsInboxPage = lazy(() => import('./pages/ApprovalsInboxPage'))
 const AiKeysPage = lazy(() => import('./pages/phase4/AiKeysPage'))
+const WhatsAppSettingsPage = lazy(() => import('./pages/phase4/WhatsAppSettingsPage'))
+const WhatsAppInboxPage = lazy(() => import('./pages/phase4/WhatsAppInboxPage'))
 const DomainsPage = lazy(() => import('./pages/DomainsPage'))
 const CustomerFilesPage = lazy(() => import('./pages/CustomerFilesPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
@@ -273,6 +275,8 @@ export default function App() {
               <Route path="domains" element={<DomainsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="settings/ai" element={<AiKeysPage />} />
+              <Route path="settings/whatsapp" element={<WhatsAppSettingsPage />} />
+              <Route path="whatsapp" element={<WhatsAppInboxPage />} />
               <Route path="audit-log" element={<AuditLogPage />} />
               <Route path="deletion-log" element={<DeletionLogPage />} />
               <Route path="dsr" element={<DsrPage />} />

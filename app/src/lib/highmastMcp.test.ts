@@ -41,6 +41,8 @@ describe('MCP tool list', () => {
         'get_client_360',
         // Sales Desk (Phase 3D, read only)
         'sales_desk_summary',
+        // Morning briefing (Phase 4C, read only)
+        'get_morning_briefing',
       ].sort(),
     )
   })

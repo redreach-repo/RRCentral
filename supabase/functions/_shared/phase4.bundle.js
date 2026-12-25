@@ -754,6 +754,145 @@ function companyDocKind(category) {
   if (category === "insurance") return "insurance";
   return "document";
 }
+
+// src/lib/phase4/whatsappCloud.ts
+var WA_STATUSES = ["queued", "sent", "delivered", "read", "failed"];
+var WA_MAX_TEXT = 4096;
+var WA_SERVICE_WINDOW_HOURS = 24;
+var RANK = { queued: 0, sent: 1, delivered: 2, read: 3, failed: 4 };
+function nextStatus(current, incoming) {
+  if (current === "failed") return "failed";
+  if (incoming === "failed") return current === "read" || current === "delivered" ? current : "failed";
+  return RANK[incoming] > RANK[current] ? incoming : current;
+}
+function isWaStatus(v) {
+  return typeof v === "string" && WA_STATUSES.includes(v);
+}
+function toWaNumber(raw, countryCode = "971") {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("00")) d = d.slice(2);
+  const cc = String(countryCode || "971").replace(/\D/g, "") || "971";
+  if (d.startsWith(cc) && d.length >= cc.length + 7) return d;
+  if (d.startsWith("0")) d = d.slice(1);
+  if (d.length <= 9) return cc + d;
+  return d;
+}
+async function verifyMetaSignature(appSecret, rawBody, header) {
+  if (!appSecret || !header) return false;
+  const m = /^sha256=([0-9a-f]{64})$/i.exec(header.trim());
+  if (!m) return false;
+  const expected = await hmacSha256Hex(appSecret, rawBody);
+  return safeEqual(expected, m[1].toLowerCase());
+}
+function verifyChallenge(params, verifyToken) {
+  if (!verifyToken) return null;
+  if (params.get("hub.mode") !== "subscribe") return null;
+  const token = params.get("hub.verify_token") || "";
+  const challenge = params.get("hub.challenge") || "";
+  if (!challenge || !safeEqual(token, verifyToken)) return null;
+  return challenge;
+}
+var obj = (v) => v && typeof v === "object" ? v : {};
+var arr = (v) => Array.isArray(v) ? v : [];
+var str2 = (v) => typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
+function isoFromUnix(ts) {
+  const n = Number(ts);
+  return Number.isFinite(n) && n > 0 ? new Date(n * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
+}
+function parseWebhook(body) {
+  const messages = [];
+  const statuses = [];
+  for (const entry of arr(obj(body).entry)) {
+    for (const change of arr(obj(entry).changes)) {
+      const value = obj(obj(change).value);
+      const phoneNumberId = str2(obj(value.metadata).phone_number_id);
+      const names = /* @__PURE__ */ new Map();
+      for (const c of arr(value.contacts)) names.set(str2(obj(c).wa_id), str2(obj(obj(c).profile).name));
+      for (const m of arr(value.messages)) {
+        const mm = obj(m);
+        const type = str2(mm.type) || "unknown";
+        const media = obj(mm[type]);
+        const text = type === "text" ? str2(obj(mm.text).body) : type === "button" ? str2(obj(mm.button).text) : type === "interactive" ? str2(obj(obj(mm.interactive).button_reply).title) || str2(obj(obj(mm.interactive).list_reply).title) : str2(media.caption);
+        messages.push({
+          waMessageId: str2(mm.id),
+          from: str2(mm.from),
+          name: names.get(str2(mm.from)) || "",
+          phoneNumberId,
+          type,
+          text: text.slice(0, WA_MAX_TEXT),
+          mediaId: str2(media.id),
+          timestamp: isoFromUnix(str2(mm.timestamp))
+        });
+      }
+      for (const s of arr(value.statuses)) {
+        const ss = obj(s);
+        const st = str2(ss.status);
+        if (!isWaStatus(st)) continue;
+        const err = obj(arr(ss.errors)[0]);
+        statuses.push({
+          waMessageId: str2(ss.id),
+          status: st,
+          recipient: str2(ss.recipient_id),
+          timestamp: isoFromUnix(str2(ss.timestamp)),
+          error: str2(err.title) || str2(err.message)
+        });
+      }
+    }
+  }
+  return { messages: messages.filter((m) => m.waMessageId && m.from), statuses: statuses.filter((s) => s.waMessageId) };
+}
+function inServiceWindow(lastInboundIso, nowIso) {
+  if (!lastInboundIso) return false;
+  const diff = Date.parse(nowIso) - Date.parse(lastInboundIso);
+  return Number.isFinite(diff) && diff >= 0 && diff < WA_SERVICE_WINDOW_HOURS * 3600 * 1e3;
+}
+function sendProblem(input, lastInboundIso, nowIso) {
+  if (!/^\d{8,15}$/.test(input.to)) return "The phone number is not valid. Use the full number with country code.";
+  if (input.kind === "text") {
+    const t = input.text.trim();
+    if (!t) return "Type a message first.";
+    if (t.length > WA_MAX_TEXT) return `Messages can be at most ${WA_MAX_TEXT} characters.`;
+    if (!inServiceWindow(lastInboundIso, nowIso)) {
+      return "WhatsApp only allows a free reply within 24 hours of the client's last message. Send an approved template instead.";
+    }
+    return null;
+  }
+  if (!/^[a-z0-9_]{1,512}$/.test(input.template)) return "Pick an approved template.";
+  if (!/^[a-z]{2}(_[A-Z]{2})?$/.test(input.language)) return "Pick the template language.";
+  return null;
+}
+function sendPayload(input) {
+  if (input.kind === "text") {
+    return { messaging_product: "whatsapp", recipient_type: "individual", to: input.to, type: "text", text: { preview_url: true, body: input.text.trim() } };
+  }
+  return {
+    messaging_product: "whatsapp",
+    to: input.to,
+    type: "template",
+    template: {
+      name: input.template,
+      language: { code: input.language },
+      ...input.params.length ? { components: [{ type: "body", parameters: input.params.map((p) => ({ type: "text", text: String(p).slice(0, 1024) })) }] } : {}
+    }
+  };
+}
+function touchpointNote(direction, channel, body, docLabel = "") {
+  const what = direction === "inbound" ? "WhatsApp from client" : channel === "wa_me" ? "WhatsApp opened to client" : "WhatsApp sent to client";
+  const snippet = body.replace(/\s+/g, " ").trim().slice(0, 160);
+  return [what + (docLabel ? ` (${docLabel})` : ""), snippet].filter(Boolean).join(": ");
+}
+function agreementShareText(input) {
+  const hi = input.partyName ? `Hello ${input.partyName},` : "Hello,";
+  return `${hi}
+
+Please review and sign "${input.title}" here:
+${input.url}
+
+The link works for ${input.days} days.
+
+${input.company}`;
+}
 export {
   AI_PROVIDERS,
   AI_PROVIDER_IDS,
@@ -766,7 +905,11 @@ export {
   SECRET_BOX_PREFIX,
   UAE_TRN_RE,
   UAE_VAT_RATE,
+  WA_MAX_TEXT,
+  WA_SERVICE_WINDOW_HOURS,
+  WA_STATUSES,
   addDaysIso,
+  agreementShareText,
   baseUrlProblem,
   briefingText,
   buildAlerts,
@@ -785,16 +928,20 @@ export {
   hmacSha256Hex,
   hrDocKind,
   importSecretBoxKey,
+  inServiceWindow,
   isProviderId,
   isSealed,
+  isWaStatus,
   isWorkflow,
   last4,
   maskSecret,
   monthStartIso,
+  nextStatus,
   openSecret,
   parseBusinessCard,
   parseChatResponse,
   parseReceipt,
+  parseWebhook,
   randomToken,
   redactSensitive,
   resolveBaseUrl,
@@ -802,6 +949,12 @@ export {
   screenFromPath,
   scrubEmDashes,
   sealSecret,
+  sendPayload,
+  sendProblem,
   systemPrompt,
-  termDays
+  termDays,
+  toWaNumber,
+  touchpointNote,
+  verifyChallenge,
+  verifyMetaSignature
 };

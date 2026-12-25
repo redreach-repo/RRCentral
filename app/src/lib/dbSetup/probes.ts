@@ -203,4 +203,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261357090000_gl_journal_draft_checks', label: 'Ledger: journal drafts checked in the database (one call, same company, postable accounts)' },
   { migration: '20261357100000_a1_hr_payroll_server_reads', label: 'HR People and payroll read salary, IBAN and pay through the database (needs A1)', hold: 'Wait: run after the two A1 files (staging first, docs/STAGING.md).' },
   { migration: '20261366090000_ai_byok_vault', label: 'Phase 4B: your own AI keys (sealed) and the AI usage log', table: 'tenant_ai_usage_logs', column: 'channel' },
+  { migration: '20261367090000_whatsapp_cloud', label: 'Phase 4C: two-way WhatsApp (your own number) and conversations', table: 'whatsapp_messages', column: 'channel' },
 ]

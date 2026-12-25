@@ -57,3 +57,14 @@ Deno.test({ name: "ai-copilot refuses anyone not signed in, before any AI call",
   assertEquals((await call("ai-copilot", post("ai-copilot", { workflow: "ask", question: "salary of Sara" }))).status, 401)
   assertEquals((await call("ai-copilot", post("ai-copilot", { workflow: "briefing" }, { Authorization: "Bearer someone" }))).status, 401)
 } })
+
+Deno.test({ name: "4C functions refuse anyone not signed in, and the webhook needs a tenant", ...opts, fn: async () => {
+  assertEquals((await call("integration-manage", post("integration-manage", { action: "whatsapp_save", access_token: "EAAGsecretsecretsecretsecret" }))).status, 401)
+  const send = await call("whatsapp-cloud-send", post("whatsapp-cloud-send", { to: "971501234567", text: "Hi", confirm: true }))
+  assertEquals(send.status, 401)
+  assertEquals((await call("morning-briefing", post("morning-briefing", {}))).status, 401)
+  const hook = await call("whatsapp-webhook", post("whatsapp-webhook", { entry: [] }, { "X-Hub-Signature-256": "sha256=00" }))
+  assertEquals(hook.status, 404)
+  const hook2 = await call("whatsapp-webhook", new Request(URL_BASE + "whatsapp-webhook?tenant=nope&hub.mode=subscribe&hub.challenge=1"))
+  assertEquals(hook2.status, 404)
+} })

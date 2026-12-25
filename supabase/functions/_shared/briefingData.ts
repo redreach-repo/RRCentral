@@ -21,7 +21,7 @@ export function dubaiToday(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" })
 }
 
-export async function loadBriefing(db: SupabaseClient, today = dubaiToday()) {
+export async function loadBriefing(db: SupabaseClient, today = dubaiToday(), limit = 12) {
   const horizon = addDaysIso(today, 90)
   const [hrDocs, companyDocs, contracts, agreements, invoices, payments, quotes] = await Promise.all([
     rows(db.from("hr_employee_documents").select("id, doc_type, title, expires_on, hr_employees(full_name)").not("expires_on", "is", null).lte("expires_on", horizon).limit(200)),
@@ -74,5 +74,5 @@ export async function loadBriefing(db: SupabaseClient, today = dubaiToday()) {
     },
     today,
   )
-  return buildBriefing(alerts, today)
+  return buildBriefing(alerts, today, limit)
 }

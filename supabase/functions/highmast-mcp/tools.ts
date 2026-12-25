@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import type { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.2/server/mcp.js"
 import { z } from "npm:zod@3.25.76"
 import type { McpKey } from "./auth.ts"
+import { loadBriefing } from "../_shared/briefingData.ts"
 import {
   ACCOUNT_TYPE_VALUES,
   AGING_BUCKET_KEYS,
@@ -1065,6 +1066,20 @@ export const TOOLS: ToolDef[] = [
         max: typeof a.max === "number" ? a.max : 15,
       }) as Row
       return { ...summary, outreach_visible: outreach.ok }
+    },
+  },
+  {
+    name: "get_morning_briefing",
+    title: "Morning briefing",
+    description:
+      "The key member's morning briefing: documents expiring in 90, 60, 30 or 7 days (visas, Emirates IDs, trade licences, insurance, contracts, agreements), overdue invoices with the balance due, and sent quotes waiting more than 5 days, most urgent first, plus a suggested first action. Read only, and scoped by the member's own access: it never sends, approves or changes anything.",
+    readOnly: true,
+    input: {
+      max: z.number().int().min(1).max(30).optional().describe("Most alerts to list (default 12)."),
+    },
+    run: async (a, ctx) => {
+      const b = await loadBriefing(ctx.db, isoDay(ctx.now()), typeof a.max === "number" ? a.max : 12)
+      return b as unknown as Row
     },
   },
   {

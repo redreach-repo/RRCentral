@@ -22,7 +22,7 @@ describe('sidebar groups (rebuilt Nov 2026)', () => {
   })
 
   it('keeps mail, calendar and contacts together', () => {
-    expect(groupPaths('connect')).toEqual(['/mail', '/follow-ups', '/accounts'])
+    expect(groupPaths('connect')).toEqual(['/mail', '/follow-ups', '/accounts', '/whatsapp'])
   })
 
   it('keeps HR, payroll and admin pages in one group', () => {
@@ -65,7 +65,7 @@ describe('Settings > Modules switches still hide the same pages', () => {
     ['overview', ['/app', '/my-space', '/inbox', '/guide', '/dashboards']],
     ['sales', ['/quick-add', '/sales-desk', '/deals', '/crm', '/follow-ups', '/sales', '/ctrm', '/outreach']],
     ['documents', ['/clients', '/quotations', '/quote-followup', '/invoices', '/service-contracts', '/receivables', '/client-pos', '/delivery-notes', '/customer-files']],
-    ['clients', ['/accounts', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
+    ['clients', ['/accounts', '/whatsapp', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
     ['delivery', ['/products', '/delivery-settings', '/build-templates', '/agreements', '/agreement-template', '/nda-template', '/clause-library', '/obligations', '/vault']],
     ['ops', ['/app/wanders', '/catalog', '/inventory', '/purchase-orders', '/projects', '/construction-sites', '/eng-register', '/templates', '/domains']],
     ['finance', ['/payments', '/expenses', '/vendors', '/supplier-advances', '/ledger', '/reports', '/planning-goals', '/mrr', '/insights', '/duplicates']],

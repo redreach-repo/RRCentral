@@ -54,6 +54,10 @@ export const SYSTEM_FUNCTIONS: SystemFunction[] = [
   { name: 'client-updates', feature: 'Weekly CTRM Next client updates to approve', liveTest: '30' },
   { name: 'ai-provider-manage', feature: 'Phase 4: save, test and revoke your own AI keys (Settings, AI and API keys)', liveTest: '-' },
   { name: 'ai-copilot', feature: 'Phase 4: HighMast Copilot (briefing, ask, drafts, receipt and card scans, dossiers)', liveTest: '-' },
+  { name: 'integration-manage', feature: 'Phase 4: connect and test WhatsApp, Telegram and tax providers (Settings, Integrations)', liveTest: '-' },
+  { name: 'whatsapp-webhook', feature: 'Phase 4: WhatsApp Cloud API inbound messages and status ticks (signed by Meta)', liveTest: '-' },
+  { name: 'whatsapp-cloud-send', feature: 'Phase 4: send a WhatsApp reply or template after you press Send', liveTest: '-' },
+  { name: 'morning-briefing', feature: 'Phase 4: your morning briefing (expiries, overdue invoices, waiting quotes)', liveTest: '-' },
 ]
 
 export type PingResult = {

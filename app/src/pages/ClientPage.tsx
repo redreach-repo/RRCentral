@@ -9,6 +9,7 @@ import { errorMessage } from '../lib/errors'
 import { roleAtLeast } from '../lib/permissions'
 import { buttonSecondaryStyle, inputStyle } from '../lib/uiStyles'
 import ClientAgreements from '../components/clients/ClientAgreements'
+import WhatsAppPanel from '../components/whatsapp/WhatsAppPanel'
 import styles from './ClientPage.module.css'
 
 const smallBtn = { ...buttonSecondaryStyle, padding: '6px 10px', fontSize: 13 }
@@ -199,6 +200,11 @@ export default function ClientPage() {
       {shown.map((k) => (
         <section key={k} aria-label={CLIENT_SECTIONS.find((x) => x.key === k)?.label}>
           {printing ? <h2 style={{ fontSize: 16 }}>{CLIENT_SECTIONS.find((x) => x.key === k)?.label}</h2> : null}
+          {k === 'timeline' && !printing && view.header.id ? (
+            <div style={{ marginBlockEnd: 16, padding: 16, borderRadius: 16, background: 'var(--card)', border: '1px solid var(--card-border)' }}>
+              <WhatsAppPanel clientId={view.header.id} defaultPhone={view.contacts.find((c) => c.phone)?.phone} name={view.header.short_name || view.header.legal_name} />
+            </div>
+          ) : null}
           <Section k={k} view={view} filter={filter} />
         </section>
       ))}
