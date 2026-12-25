@@ -1,5 +1,5 @@
 import { db } from '../db'
-import { isMissingRelationError } from '../errors'
+import { isMissingFunctionError, isMissingRelationError } from '../errors'
 import { isSupabaseConfigured } from '../supabaseConfig'
 import {
   canPostJournal,
@@ -159,6 +159,18 @@ export async function createDraftJournal(input: {
   const lines = input.lines.map(normalizeLine).filter((l): l is NonNullable<typeof l> => Boolean(l))
   const bal = journalBalance(lines)
   if (!bal.balanced) throw new Error('Journal must be balanced before save')
+
+  // Phase 1A: the database makes the header and lines in one call, checks the
+  // balance and accounts, and gives the number. Old two-insert path until applied.
+  const { data: serverJournal, error: rpcErr } = await db.rpc('rr_gl_create_draft', {
+    p_entry_date: input.entryDate,
+    p_memo: input.memo.trim(),
+    p_source_type: input.sourceType || 'manual',
+    p_source_id: input.sourceId || '',
+    p_lines: lines.map((l) => ({ account_id: l.accountId, debit: String(l.debit), credit: String(l.credit), memo: l.memo || '' })),
+  })
+  if (!rpcErr && serverJournal) return serverJournal as GlJournal
+  if (rpcErr && !isMissingFunctionError(rpcErr)) throw rpcErr
 
   const existing = await listGlJournals()
   const journal_number = nextJournalNumber(

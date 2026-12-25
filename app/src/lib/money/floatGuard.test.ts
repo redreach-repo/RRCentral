@@ -25,8 +25,9 @@ export const MONEY_PATH = [
 /** Float rounding / parsing patterns that must not touch money. */
 const FORBIDDEN = [/Math\.round\(/, /Math\.(floor|ceil|trunc)\([^)]*\*\s*100\b/, /\.toFixed\(/, /parseFloat\(/, /\*\s*100\)\s*\/\s*100/]
 
-// Float rounding patterns outside MONEY_PATH on 2026-11-15 (some are percentages, not money). Shrink only.
-const FLOAT_MONEY_BASELINE = 175
+// Float rounding patterns outside MONEY_PATH (some are percentages, not money). Shrink only.
+// 175 on 2026-11-15; 138 on 2026-12-25 after Phase 1A (VAT splits, PO / landed cost, Wanders, statements).
+const FLOAT_MONEY_BASELINE = 138
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

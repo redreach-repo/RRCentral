@@ -17,6 +17,17 @@
 
 Done and tested: see `docs/RUN_STATE.md`.
 
+## Phase 1A update (2026-12-25, branch `fix/highmast-phase-1a-step-a1`)
+
+| Item | Status |
+|---|---|
+| 1. Float money outside the core path | Partly. VAT splits (`finance.ts`), PO and landed cost (`purchasing.ts`, `clientPurchaseOrders.ts`, PO page), Wanders booking money, statement CSV/XLSX and maker-checker labels now use `lib/money`. Baseline 175 → 138. CTRM commission has no float maths in the app (amounts are typed in and stored). Reports, documents, quotations page and client portal remain. |
+| 2. Invoice / quote `numeric(14,2)` | Unchanged (owner-approved migration later). |
+| 3. Edge Functions reading tokens | Done for every function that reads secrets from `app_settings`: the Zoho mail helper (`_shared/zohoMail.ts`, used by the daily digest, payment reminder and others) and `zoho-proxy` now read through `_shared/appSecrets.ts` → `rr_app_secret()`, with a plain fallback. Code beats the old note here: Gmail, Microsoft 365 and Google Drive never read tokens from `app_settings`; their refresh tokens live in `gmail_connection`, `m365_connection` and `drive_connection` (service role only, not covered by `fle.enforce.settings`). Encrypting those tables is a separate follow-up. |
+| 4. HR People page and CSV export | Done. List shows masks (`rr_hr_people_masked`); plain salary and IBAN only after "Show pay" or for the CSV export, through `rr_hr_people_pay` (manager/admin, rate limited, logged). End of service needs "Show pay" first. Falls back to the plain columns until the SQL is applied. |
+| 5. Payroll line amounts | Prepared. The payroll page reads `rr_payroll_lines_read` (amounts from `pay_enc`). Blanking is not switched on; see `docs/modules/field-level-encryption.md` "Payroll amounts". |
+| 7. Journal drafts | Done. `rr_gl_create_draft` plus insert/line triggers (`20261357090000`). |
+
 ## A1 not done (carry forward)
 
 1. **Float money outside the core path.** 175 float rounding patterns remain in other files (reports, CTRM commission, Wanders booking money, expenses page, PO pages, CSVs, some are percentages). `app/src/lib/money/floatGuard.test.ts` stops the count growing; lower `FLOAT_MONEY_BASELINE` as files move to `lib/money`. Commission and PO maths are the next to convert.
