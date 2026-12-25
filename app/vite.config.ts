@@ -1,8 +1,43 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { stripeCheckoutPlugin } from './vite-plugin-stripe-checkout.ts'
+import { SHOP_PAGES, type StaticPage } from './src/shop/staticPages.ts'
+
+const ORIGIN = 'https://highmast.redreach.ae'
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** The app shell with one public page's own title, description and share tags. */
+function shopHtml(shell: string, page: StaticPage): string {
+  const title = escapeHtml(page.title)
+  const description = escapeHtml(page.description)
+  const url = `${ORIGIN}/${page.path}`
+  const image = `${ORIGIN}/site/share-1200x630.jpg`
+  const tags = [
+    page.index ? '' : '<meta name="robots" content="noindex" />',
+    `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="Tee Tribe" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:image" content="${image}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${title}" />`,
+    `<meta name="twitter:description" content="${description}" />`,
+    `<meta name="twitter:image" content="${image}" />`,
+  ]
+    .filter(Boolean)
+    .join('\n    ')
+  return shell
+    .replace(/\s*<meta name="robots" content="noindex" \/>/, '')
+    .replace(/<title>.*?<\/title>/s, () => `<title>${title}</title>`)
+    .replace(/<meta\s+name="description"[^>]*>/s, () => `<meta name="description" content="${description}" />`)
+    .replace('</head>', () => `    ${tags}\n  </head>`)
+}
 
 /**
  * GitHub Pages SPA helpers:
@@ -36,7 +71,11 @@ function spaFallback404(): Plugin {
     'audit-log',
     'app-errors',
     'system-check',
-    'shop',
+    // Private links sent to clients; they should open with a 200 too.
+    'portal',
+    'accept',
+    'sign',
+    'workspace-setup',
   ]
   const iosAssets = [
     'apple-touch-icon.png',
@@ -67,6 +106,14 @@ function spaFallback404(): Plugin {
           const src = join(outDir, asset)
           if (existsSync(src)) copyFileSync(src, join(destDir, asset))
         }
+      }
+      const shell = readFileSync(index, 'utf8')
+      // The staging copy stays noindex everywhere.
+      const staging = process.env.VITE_APP_ENV === 'staging'
+      for (const page of SHOP_PAGES) {
+        const destDir = join(outDir, page.path)
+        mkdirSync(destDir, { recursive: true })
+        writeFileSync(join(destDir, 'index.html'), shopHtml(shell, staging ? { ...page, index: false } : page))
       }
     },
   }

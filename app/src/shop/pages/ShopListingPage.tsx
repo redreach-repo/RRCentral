@@ -69,7 +69,7 @@ export default function ShopListingPage({ saleOnly = false }: { saleOnly?: boole
       : meta?.label || 'All tees'
   const lede = saleOnly
     ? 'Markdowns on one-liners, faith tees and blanks.'
-    : meta?.lede || 'Every Tee Tribe collection in one grid. Filter like Namshi, search like Amazon.'
+    : meta?.lede || 'Every Tee Tribe collection in one place. Search and filter to find yours.'
 
   return (
     <div className="tt-listing">
@@ -137,7 +137,6 @@ export default function ShopListingPage({ saleOnly = false }: { saleOnly?: boole
             >
               <option value="featured">Featured</option>
               <option value="newest">New in</option>
-              <option value="rating">Top rated</option>
               <option value="price-asc">Price: low to high</option>
               <option value="price-desc">Price: high to low</option>
             </select>

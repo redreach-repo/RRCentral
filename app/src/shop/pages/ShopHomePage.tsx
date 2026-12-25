@@ -64,15 +64,15 @@ export default function ShopHomePage() {
         <div className="tt-banner">
           <div>
             <div className="tt-hero-kicker">From RR Threads</div>
-            <h2>Same floor. Retail cut.</h2>
+            <h2>Uniform quality. Retail cut.</h2>
             <p className="tt-muted" style={{ color: '#cfc6ba', maxWidth: 420 }}>
-              Midweight cotton, set prints, QC on every piece — then sold like Namshi: search, filter, bag,
-              Stripe.
+              Midweight cotton and set prints, checked before they ship. Search, filter and pay securely
+              with Stripe.
             </p>
           </div>
-          <Link to="/threads" className="tt-btn tt-btn-light">
+          <a href="https://redreach.ae/businesses/threads/" className="tt-btn tt-btn-light">
             Uniforms for teams
-          </Link>
+          </a>
         </div>
       </section>
 
@@ -107,7 +107,7 @@ export default function ShopHomePage() {
           </article>
           <article>
             <h3>RR Threads QC</h3>
-            <p className="tt-muted">Printed and checked on the same floor as our uniforms.</p>
+            <p className="tt-muted">Checked by RR Threads, our uniforms division.</p>
           </article>
         </div>
       </section>

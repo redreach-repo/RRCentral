@@ -42,6 +42,7 @@ export default function Seo({ title, description, path = '/', image = DEFAULT_OG
     upsertMeta('name', 'twitter:card', 'summary_large_image')
     upsertMeta('name', 'twitter:title', title)
     upsertMeta('name', 'twitter:description', description)
+    upsertMeta('name', 'twitter:image', imageUrl)
     upsertLink('canonical', url)
 
     let script = document.getElementById('site-jsonld') as HTMLScriptElement | null

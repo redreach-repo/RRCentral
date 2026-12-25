@@ -4,15 +4,16 @@ import Seo from '../../site/components/Seo'
 import { COLORS, SIZES, productBySlug, relatedProducts } from '../catalog'
 import { formatAed, filsUntilFreeShipping } from '../format'
 import { startCheckout } from '../startCheckout'
+import { subtotalFils } from '../cart'
 import { useShop } from '../ShopContext'
-import ProductCard, { Stars } from '../components/ProductCard'
+import ProductCard from '../components/ProductCard'
 import TeeMockup from '../components/TeeMockup'
 import { errorMessage } from '../../lib/errors'
 
 export default function ProductPage() {
   const { slug } = useParams()
   const product = slug ? productBySlug(slug) : undefined
-  const { addToBag, toggleWish, hasWish } = useShop()
+  const { lines, addToBag, toggleWish, hasWish } = useShop()
   const [colorId, setColorId] = useState(product?.defaultColor || 'black')
   const [size, setSize] = useState('M')
   const [qty, setQty] = useState(1)
@@ -33,7 +34,7 @@ export default function ProductPage() {
 
   const selected = product
   const color = COLORS[colorId] || COLORS[selected.defaultColor]
-  const remaining = filsUntilFreeShipping(selected.priceFils * qty)
+  const remaining = filsUntilFreeShipping(subtotalFils(lines) + selected.priceFils * qty)
 
   async function buyNow() {
     setError('')
@@ -66,7 +67,6 @@ export default function ProductPage() {
           {product.sku}
         </p>
         <h1>{product.name}</h1>
-        <Stars rating={product.rating} count={product.reviewCount} />
         <div className="tt-price" style={{ fontSize: 22, margin: '12px 0 8px' }}>
           <span>{formatAed(product.priceFils)}</span>
           {product.compareAtFils ? <s>{formatAed(product.compareAtFils)}</s> : null}
@@ -132,10 +132,10 @@ export default function ProductPage() {
         <div className="tt-ship" style={{ marginTop: 18 }}>
           Get it in 2–5 working days across the UAE.
           {remaining > 0
-            ? ` Add ${formatAed(remaining)} for free delivery.`
-            : ' Free delivery on this bag.'}
+            ? ` Spend ${formatAed(remaining)} more to get free delivery.`
+            : ' Delivery is free on this order.'}
         </div>
-        <div className="tt-ship">Pay with Stripe. Card details stay on Stripe — never on this site.</div>
+        <div className="tt-ship">Pay with Stripe. Your card details stay with Stripe and never touch this site.</div>
 
         <section style={{ marginTop: 28 }}>
           <h2 className="tt-section-head" style={{ display: 'block', fontFamily: 'Syne, sans-serif' }}>
