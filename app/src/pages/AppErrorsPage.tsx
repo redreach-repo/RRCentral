@@ -111,7 +111,7 @@ export default function AppErrorsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!errors.length}
             onClick={() => {
               exportListCsv(
@@ -134,7 +134,7 @@ export default function AppErrorsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'none' }}
             disabled={loading}
             onClick={() => void load()}
           >

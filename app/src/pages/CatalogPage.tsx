@@ -354,7 +354,7 @@ export default function CatalogPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing}
             onClick={() => importInputRef.current?.click()}
           >
@@ -363,7 +363,7 @@ export default function CatalogPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!filtered.length}
             onClick={() => {
               exportListCsv(
@@ -387,7 +387,7 @@ export default function CatalogPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             onClick={() => setShowArchived((v) => !v)}
           >
             {showArchived ? 'Hide archived' : 'Show archived'}
@@ -395,7 +395,7 @@ export default function CatalogPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'none' }}
             disabled={syncing}
             onClick={() => void syncCatalogueSkus()}
             title="Load / refresh RR Threads catalogue SKUs"
@@ -405,7 +405,7 @@ export default function CatalogPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'none' }}
             disabled={syncing}
             onClick={() => void syncDivisionServices()}
             title="Load Marketing, Connect (Konekt+) and Trading service rows"
@@ -572,8 +572,8 @@ export default function CatalogPage() {
                         style={{
                           ...buttonSecondaryStyle,
                           padding: '4px 10px',
-                          background: p.active ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.06)',
-                          color: p.active ? '#4ade80' : colors.muted,
+                          background: p.active ? 'var(--status-success-bg)' : 'var(--fill-selected)',
+                          color: p.active ? 'var(--status-success-fg)' : colors.muted,
                         }}
                       >
                         {p.active ? 'Active' : 'Inactive'}

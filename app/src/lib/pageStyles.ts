@@ -1,4 +1,16 @@
 import type { CSSProperties } from 'react'
+import {
+  buttonDangerStyle,
+  buttonPrimaryStyle,
+  buttonSecondaryStyle,
+  cardStyle,
+  inputStyle,
+  labelStyle,
+  tableStyle,
+  tableWrapStyle,
+  tdStyle,
+  thStyle,
+} from './uiStyles'
 
 /** Prefer design tokens; keep semantic status colours separate from brand. */
 export const colors = {
@@ -17,10 +29,12 @@ export const colors = {
   info: 'var(--info)',
 } as const
 
+/* Legacy page kit: now a thin layer over the shared uiStyles primitives so
+   these pages follow the same Apple-style look in light and dark. */
 export const page: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  gap: 16,
+  gap: 24,
   minHeight: 0,
 }
 
@@ -34,123 +48,49 @@ export const pageHeader: CSSProperties = {
 
 export const pageTitle: CSSProperties = {
   margin: 0,
-  fontSize: 22,
+  fontSize: 'clamp(1.625rem, 1.2rem + 1vw, 2rem)',
   fontWeight: 700,
   color: colors.text,
-  letterSpacing: '-0.02em',
+  letterSpacing: 'var(--tracking-title, -0.028em)',
+  lineHeight: 1.1,
 }
 
 export const pageSub: CSSProperties = {
-  margin: '4px 0 0',
-  fontSize: 13,
+  margin: '6px 0 0',
+  fontSize: '0.9375rem',
   color: colors.muted,
 }
 
-export const card: CSSProperties = {
-  background: colors.card,
-  border: `1px solid ${colors.border}`,
-  borderRadius: 10,
-  padding: 16,
-}
+export const card: CSSProperties = { ...cardStyle }
 
-export const btn: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  padding: '8px 14px',
-  borderRadius: 8,
-  border: `1px solid ${colors.border}`,
-  background: 'rgba(255,255,255,0.04)',
-  color: colors.text,
-  fontSize: 13,
-  fontWeight: 500,
-  cursor: 'pointer',
-  whiteSpace: 'nowrap',
-}
+export const btn: CSSProperties = { ...buttonSecondaryStyle }
 
-export const btnPrimary: CSSProperties = {
-  ...btn,
-  background: 'var(--primary)',
-  borderColor: 'var(--primary)',
-  color: 'var(--on-primary)',
-}
+export const btnPrimary: CSSProperties = { ...buttonPrimaryStyle }
 
-export const btnDanger: CSSProperties = {
-  ...btn,
-  background: 'rgba(239,68,68,0.15)',
-  borderColor: 'rgba(239,68,68,0.4)',
-  color: '#fca5a5',
-}
+export const btnDanger: CSSProperties = { ...buttonDangerStyle }
 
 export const btnGhost: CSSProperties = {
-  ...btn,
+  ...buttonSecondaryStyle,
   background: 'transparent',
 }
 
-export const input: CSSProperties = {
-  width: '100%',
-  padding: '9px 12px',
-  borderRadius: 8,
-  border: `1px solid ${colors.border}`,
-  background: 'var(--surface-2)',
-  color: colors.text,
-  fontSize: 13,
-  outline: 'none',
-  boxSizing: 'border-box',
-}
+export const input: CSSProperties = { ...inputStyle }
 
-export const label: CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 500,
-  color: colors.muted,
-  marginBottom: 6,
-}
+export const label: CSSProperties = { ...labelStyle }
 
-export const tableWrap: CSSProperties = {
-  overflowX: 'auto',
-  borderRadius: 10,
-  border: `1px solid ${colors.border}`,
-  background: colors.card,
-}
+export const tableWrap: CSSProperties = { ...tableWrapStyle }
 
-export const table: CSSProperties = {
-  width: '100%',
-  borderCollapse: 'collapse',
-  fontSize: 13,
-  minWidth: 0,
-}
+export const table: CSSProperties = { ...tableStyle, minWidth: 0 }
 
-export const th: CSSProperties = {
-  textAlign: 'left',
-  padding: '12px 14px',
-  borderBottom: `1px solid ${colors.border}`,
-  color: colors.muted2,
-  fontWeight: 600,
-  fontSize: 11,
-  textTransform: 'uppercase',
-  letterSpacing: '0.04em',
-  whiteSpace: 'nowrap',
-  position: 'sticky',
-  top: 0,
-  background: 'var(--bg)',
-  backdropFilter: 'blur(8px)',
-  zIndex: 1,
-}
+export const th: CSSProperties = { ...thStyle }
 
-export const td: CSSProperties = {
-  padding: '12px 14px',
-  borderBottom: `1px solid var(--border)`,
-  color: colors.text,
-  verticalAlign: 'middle',
-}
+export const td: CSSProperties = { ...tdStyle }
 
 export const overlay: CSSProperties = {
   position: 'fixed',
   inset: 0,
-  background: 'rgba(0,0,0,0.65)',
-  backdropFilter: 'blur(3px)',
+  background: 'var(--scrim, rgba(0,0,0,0.4))',
+  backdropFilter: 'blur(6px)',
   zIndex: 100,
   display: 'flex',
   alignItems: 'center',
@@ -159,14 +99,14 @@ export const overlay: CSSProperties = {
 }
 
 export const modal: CSSProperties = {
-  background: '#141518',
-  border: `1px solid ${colors.border}`,
-  borderRadius: 10,
+  background: 'var(--surface-overlay, var(--card))',
+  border: '1px solid var(--card-border, var(--border))',
+  borderRadius: 'var(--radius-xl, 22px)',
   width: '100%',
   maxWidth: 560,
   maxHeight: '90vh',
   overflow: 'auto',
-  boxShadow: '0 12px 40px rgba(0,0,0,0.35)',
+  boxShadow: 'var(--elevation-high)',
 }
 
 export const modalLarge: CSSProperties = {
@@ -178,19 +118,19 @@ export const modalHeader: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  padding: '14px 16px',
+  padding: '18px 22px',
   borderBottom: `1px solid ${colors.border}`,
   position: 'sticky',
   top: 0,
-  background: '#141518',
+  background: 'var(--surface-overlay, var(--card))',
   zIndex: 1,
 }
 
 export const modalBody: CSSProperties = {
-  padding: 16,
+  padding: 22,
   display: 'flex',
   flexDirection: 'column',
-  gap: 12,
+  gap: 14,
 }
 
 export const modalFooter: CSSProperties = {
@@ -198,33 +138,33 @@ export const modalFooter: CSSProperties = {
   flexWrap: 'wrap',
   gap: 8,
   justifyContent: 'flex-end',
-  padding: '12px 16px',
+  padding: '14px 22px',
   borderTop: `1px solid ${colors.border}`,
   position: 'sticky',
   bottom: 0,
-  background: '#141518',
+  background: 'var(--surface-overlay, var(--card))',
 }
 
 export const formGrid: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
-  gap: 12,
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
+  gap: 14,
 }
 
 export const emptyState: CSSProperties = {
   textAlign: 'center',
-  padding: '48px 24px',
+  padding: '56px 24px',
   color: colors.muted,
-  fontSize: 14,
+  fontSize: '0.9375rem',
 }
 
 export const errorBanner: CSSProperties = {
-  padding: '10px 14px',
-  borderRadius: 8,
-  background: 'rgba(239,68,68,0.12)',
-  border: '1px solid rgba(239,68,68,0.35)',
-  color: '#fca5a5',
-  fontSize: 13,
+  padding: '12px 16px',
+  borderRadius: 'var(--radius-md, 12px)',
+  background: 'var(--status-danger-bg)',
+  border: '1px solid transparent',
+  color: 'var(--status-danger-fg)',
+  fontSize: '0.875rem',
 }
 
 export const pill = (bg: string, fg: string): CSSProperties => ({
@@ -232,29 +172,29 @@ export const pill = (bg: string, fg: string): CSSProperties => ({
   alignItems: 'center',
   padding: '3px 10px',
   borderRadius: 999,
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 600,
   background: bg,
   color: fg,
   whiteSpace: 'nowrap',
 })
 
+type Family = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
+const tone = (f: Family): CSSProperties => pill(`var(--status-${f}-bg)`, `var(--status-${f}-fg)`)
+
 export function quoteStatusStyle(status: string): CSSProperties {
   const s = status.toLowerCase()
-  if (s === 'draft') return pill('rgba(148,163,184,0.2)', '#cbd5e1')
-  if (s === 'finalized') return pill('rgba(59,130,246,0.2)', '#93c5fd')
-  if (s === 'sent') return pill('rgba(6,182,212,0.2)', '#67e8f9')
-  if (s === 'awarded') return pill('rgba(34,197,94,0.2)', '#86efac')
-  if (s === 'not awarded') return pill('rgba(239,68,68,0.2)', '#fca5a5')
-  if (s === 'expired') return pill('rgba(245,158,11,0.2)', '#fcd34d')
-  if (s === 'superseded') return pill('rgba(100,116,139,0.25)', '#94a3b8')
-  return pill('rgba(148,163,184,0.2)', '#cbd5e1')
+  if (s === 'finalized' || s === 'sent') return tone('info')
+  if (s === 'awarded') return tone('success')
+  if (s === 'not awarded') return tone('danger')
+  if (s === 'expired') return tone('warning')
+  return tone('neutral')
 }
 
 export function paymentStatusStyle(status: string): CSSProperties {
   const s = status.toLowerCase()
-  if (s === 'paid') return pill('rgba(34,197,94,0.2)', '#86efac')
-  if (s === 'partial') return pill('rgba(245,158,11,0.2)', '#fcd34d')
-  if (s === 'overdue') return pill('rgba(239,68,68,0.2)', '#fca5a5')
-  return pill('rgba(148,163,184,0.2)', '#cbd5e1')
+  if (s === 'paid') return tone('success')
+  if (s === 'partial') return tone('warning')
+  if (s === 'overdue') return tone('danger')
+  return tone('neutral')
 }

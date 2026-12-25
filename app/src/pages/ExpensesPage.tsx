@@ -768,7 +768,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing || userRole === 'viewer'}
             onClick={() => importInputRef.current?.click()}
           >
@@ -777,7 +777,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!filtered.length}
             onClick={() => {
               exportListCsv(
@@ -801,7 +801,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             onClick={() => setShowArchived((v) => !v)}
           >
             {showArchived ? 'Hide archived' : 'Show archived'}
@@ -1096,9 +1096,10 @@ export default function ExpensesPage() {
                     left: 0,
                     right: 0,
                     top: '100%',
-                    background: '#1a1d22',
+                    background: 'var(--surface-overlay)',
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 8,
+                    borderRadius: 12,
+                    boxShadow: 'var(--elevation-mid)',
                     maxHeight: 180,
                     overflow: 'auto',
                   }}

@@ -193,7 +193,7 @@ export default function ClientReportsPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               disabled={importing || !queue?.drafts.length}
               onClick={() => importInputRef.current?.click()}
             >
@@ -203,7 +203,7 @@ export default function ClientReportsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!queue?.drafts.length}
             onClick={() => {
               if (!queue?.drafts.length) return

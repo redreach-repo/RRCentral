@@ -896,7 +896,7 @@ export default function ReportsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={loading || importing}
             onClick={() => importInputRef.current?.click()}
           >
@@ -909,7 +909,7 @@ export default function ReportsPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               onClick={() => {
                 setCsvFiltered(false)
                 setImportedSlice(null)
@@ -1656,7 +1656,7 @@ export default function ReportsPage() {
 function StatementKpi({ label, value, color, sub }: { label: string; value: string; color: string; sub: string }) {
   return (
     <div style={cardStyle}>
-      <div style={{ fontSize: 12, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: colors.muted }}>{label}</div>
       <div style={{ fontSize: 22, fontWeight: 800, color, margin: '6px 0 4px' }}>{value}</div>
       <div style={{ fontSize: 12, color: colors.muted }}>{sub}</div>
     </div>

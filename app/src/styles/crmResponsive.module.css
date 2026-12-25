@@ -91,14 +91,14 @@
 /* Sticky My Day + search under app topbar while scrolling deals */
 .stickyFilters {
   position: sticky;
-  /* Sit just under Layout topbar (56–60px + safe area on phone) */
+  /* Sit just under Layout topbar (56 to 60px plus safe area on phone) */
   top: calc(-1 * env(safe-area-inset-top, 0px));
   z-index: 12;
   margin: 0 -4px 10px;
   padding: 8px 4px 6px;
-  background: rgba(11, 12, 14, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  background: var(--material-chrome, var(--bg));
+  backdrop-filter: var(--material-blur, blur(20px));
+  border-bottom: 1px solid var(--border);
 }
 
 @media (max-width: 1024px) {
@@ -123,11 +123,11 @@
 }
 
 .boardStageChip {
-  background: transparent;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  color: var(--text-muted);
-  border-radius: 8px;
-  padding: 7px 11px;
+  background: var(--fill-selected);
+  border: 1px solid transparent;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 7px 14px;
   font: inherit;
   font-size: 12px;
   font-weight: 650;
@@ -136,10 +136,8 @@
 }
 
 .boardStageChipActive {
-  color: var(--text, #f4f5f7);
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.12));
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  box-shadow: inset 0 -2px 0 var(--accent);
+  color: var(--text);
+  background: var(--fill-accent, var(--fill-pressed));
 }
 
 .toolbarSearch {
@@ -324,29 +322,34 @@
 }
 
 .dueTile {
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: 10px;
-  background: transparent;
-  padding: 10px 12px;
-  text-align: left;
+  border: 1px solid var(--card-border, var(--border));
+  border-radius: var(--radius-lg, 16px);
+  background: var(--card);
+  box-shadow: var(--elevation-low);
+  padding: 12px 14px;
+  text-align: start;
   cursor: pointer;
   color: inherit;
   font: inherit;
   min-width: 0;
   min-height: 60px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: background var(--duration-fast, 120ms) ease;
   -webkit-tap-highlight-color: transparent;
 }
 
 .dueTileActive {
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.12));
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--fill-accent, var(--fill-selected));
+  box-shadow: none;
+}
+
+.dueTileActive .dueTileLabel {
+  color: var(--text);
 }
 
 .dueTileValue {
   display: block;
-  font-size: 20px;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -355,26 +358,27 @@
 .dueTileLabel {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .viewToggle {
   display: inline-flex;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 2px;
+  padding: 3px;
+  border: none;
+  border-radius: 999px;
+  background: var(--fill-selected);
   flex-shrink: 0;
 }
 
 .viewToggle button {
   background: transparent;
   border: none;
-  color: var(--text-muted);
-  padding: 7px 11px;
+  border-radius: 999px;
+  color: var(--text);
+  padding: 6px 12px;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -385,17 +389,19 @@
 }
 
 .viewToggle button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  color: var(--text, #f4f5f7);
+  background: var(--surface-overlay, var(--card));
+  box-shadow: var(--elevation-low);
+  color: var(--text);
 }
 
 .sheetTabs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 10px;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill-selected);
 }
 
 .sheetDetailsToggle {
@@ -405,20 +411,20 @@
   gap: 8px;
   width: 100%;
   margin: 0 0 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--text) 3%, transparent);
-  color: var(--text-muted);
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--fill-hover);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .sheetDetailsToggle:hover {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
+  background: var(--fill-selected);
   color: var(--text);
 }
 
@@ -432,17 +438,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 11px;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: 8px;
-  background: transparent;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--fill-hover);
   text-decoration: none;
   color: inherit;
 }
 
 .sheetMoneyRow:hover {
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.12));
-  background: color-mix(in srgb, var(--text) 3%, transparent);
+  background: var(--fill-selected);
 }
 
 .sheetMoneyMeta {
@@ -454,9 +459,9 @@
 .sheetTab {
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text-muted);
-  border-radius: 8px;
-  padding: 8px 6px;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 7px 6px;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -466,10 +471,10 @@
 }
 
 .sheetTabActive {
-  color: var(--text, #f4f5f7);
+  color: var(--text);
   border-color: transparent;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  box-shadow: inset 0 -2px 0 var(--accent);
+  background: var(--surface-overlay, var(--card));
+  box-shadow: var(--elevation-low);
 }
 
 .sheetActions {
@@ -508,7 +513,7 @@
 .board {
   width: 100%;
   overflow-x: auto;
-  WebkitOverflowScrolling: touch;
+  -webkit-overflow-scrolling: touch;
   margin: 0 -4px;
   padding: 0 4px 8px;
 }
@@ -523,9 +528,9 @@
 .boardCol {
   flex: 0 0 min(280px, 84vw);
   max-width: 300px;
-  background: color-mix(in srgb, var(--text) 2%, transparent);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: 10px;
+  background: var(--fill-hover);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg, 16px);
   min-height: 160px;
   display: flex;
   flex-direction: column;
@@ -542,26 +547,26 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  font-size: 12px;
-  font-weight: 650;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: -0.01em;
-  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid transparent;
   position: sticky;
   top: 0;
-  background: rgba(11, 12, 14, 0.96);
-  border-radius: 10px 10px 0 0;
+  background: transparent;
+  border-radius: var(--radius-lg, 16px) var(--radius-lg, 16px) 0 0;
   z-index: 1;
 }
 
 .boardCount {
   font-size: 11px;
   font-weight: 650;
-  color: var(--text-muted);
-  background: transparent;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  color: var(--text);
+  background: var(--fill-selected);
+  border: 1px solid transparent;
   border-radius: 999px;
-  padding: 1px 7px;
+  padding: 1px 8px;
 }
 
 .boardColBody {
@@ -581,11 +586,11 @@
 }
 
 .boardCard {
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-left: 2px solid var(--border-strong);
-  border-radius: 8px;
-  background: transparent;
-  padding: 10px;
+  border: 1px solid var(--card-border, var(--border));
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--elevation-low);
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -597,20 +602,20 @@
   min-width: 0;
   box-sizing: border-box;
   background: var(--surface-2);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   color: var(--text);
   font: inherit;
   font-size: 12px;
-  padding: 5px 8px;
+  padding: 6px 10px;
 }
 
 .boardLogBtn {
-  background: transparent;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  color: var(--text, #f4f5f7);
-  border-radius: 8px;
-  padding: 5px 9px;
+  background: var(--fill-selected);
+  border: 1px solid transparent;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 12px;
   font: inherit;
   font-size: 12px;
   font-weight: 650;

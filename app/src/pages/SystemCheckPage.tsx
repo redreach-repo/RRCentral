@@ -226,7 +226,7 @@ export default function SystemCheckPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing || loading}
             onClick={() => importInputRef.current?.click()}
           >
@@ -235,7 +235,7 @@ export default function SystemCheckPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!visibleChecks.length}
             onClick={() => {
               exportListCsv(
@@ -260,7 +260,7 @@ export default function SystemCheckPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               onClick={() => {
                 setCsvFiltered(false)
                 setImportedChecks(null)
@@ -272,7 +272,7 @@ export default function SystemCheckPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'none' }}
             disabled={loading}
             onClick={() => void load()}
           >

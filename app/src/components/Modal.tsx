@@ -48,8 +48,8 @@ const headerStyle: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: 12,
-  padding: '14px 16px 14px 20px',
-  borderBottom: `1px solid ${colors.border}`,
+  padding: '18px 18px 14px 24px',
+  borderBottom: '1px solid transparent',
   position: 'sticky',
   top: 0,
   background: 'var(--surface-overlay)',
@@ -58,8 +58,8 @@ const headerStyle: CSSProperties = {
 
 const titleStyle: CSSProperties = {
   margin: 0,
-  fontSize: 'var(--text-section, 1rem)',
-  fontWeight: 650,
+  fontSize: '1.25rem',
+  fontWeight: 700,
   letterSpacing: 'var(--tracking-section, -0.01em)',
   color: colors.text,
   lineHeight: 1.25,
@@ -68,7 +68,7 @@ const titleStyle: CSSProperties = {
 }
 
 const closeBtnStyle: CSSProperties = {
-  background: 'transparent',
+  background: 'var(--fill-selected)',
   border: 'none',
   color: colors.muted,
   cursor: 'pointer',
@@ -196,7 +196,7 @@ export default function Modal({ open, title, onClose, children, width = 520 }: M
             <X size={18} />
           </button>
         </div>
-        <div style={{ padding: compact ? 14 : 20 }}>{closing ? lastChildren.current : children}</div>
+        <div style={{ padding: compact ? '4px 16px 16px' : '4px 24px 24px' }}>{closing ? lastChildren.current : children}</div>
       </div>
     </div>,
     document.body,

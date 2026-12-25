@@ -368,7 +368,7 @@ export default function WandersPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing}
             onClick={() => importInputRef.current?.click()}
           >
@@ -377,7 +377,7 @@ export default function WandersPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!deals.length}
             onClick={() => {
               exportListCsv(
@@ -406,7 +406,8 @@ export default function WandersPage() {
             type="button"
             className={docsStyles.newBtn}
             style={{
-              background: mode === 'leads' ? undefined : 'rgba(255,255,255,0.08)',
+              background: mode === 'leads' ? undefined : 'var(--fill-selected)',
+              color: mode === 'leads' ? undefined : 'var(--text)',
             }}
             onClick={() => setMode('leads')}
           >
@@ -416,7 +417,8 @@ export default function WandersPage() {
             type="button"
             className={docsStyles.newBtn}
             style={{
-              background: mode === 'tourops' ? undefined : 'rgba(255,255,255,0.08)',
+              background: mode === 'tourops' ? undefined : 'var(--fill-selected)',
+              color: mode === 'tourops' ? undefined : 'var(--text)',
             }}
             onClick={() => setMode('tourops')}
           >
@@ -595,7 +597,8 @@ export default function WandersPage() {
                     type="button"
                     style={{
                       ...buttonSecondaryStyle,
-                      background: tab === id ? colors.accent : 'rgba(255,255,255,0.06)',
+                      background: tab === id ? colors.accent : 'var(--fill-selected)',
+                      color: tab === id ? 'var(--on-primary)' : colors.text,
                       borderColor: tab === id ? colors.accent : colors.border,
                     }}
                     onClick={() => setTab(id)}

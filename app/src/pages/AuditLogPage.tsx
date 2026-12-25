@@ -254,7 +254,7 @@ export default function AuditLogPage() {
               padding: '6px 12px',
               fontSize: 13,
               borderColor: focus === f ? colors.accent : undefined,
-              background: focus === f ? 'rgba(232,93,4,0.15)' : undefined,
+              background: focus === f ? 'var(--fill-accent)' : undefined,
             }}
           >
             {f ? AUDIT_FOCUS[f].label : 'Everything'}

@@ -465,7 +465,7 @@ export default function HrPeoplePage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing}
             onClick={() => importInputRef.current?.click()}
           >
@@ -474,7 +474,7 @@ export default function HrPeoplePage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!rows.length || payBusy}
             onClick={async () => {
               let exportPay: Map<string, HrPay> | null = null
@@ -516,7 +516,7 @@ export default function HrPeoplePage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={payBusy}
             aria-pressed={Boolean(pay)}
             onClick={() => void togglePay()}
@@ -526,7 +526,7 @@ export default function HrPeoplePage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             onClick={() => setShowArchived((v) => !v)}
           >
             {showArchived ? 'Hide archived' : 'Show archived'}

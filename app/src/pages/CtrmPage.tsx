@@ -424,7 +424,7 @@ export default function CtrmPage() {
         onDragEnd={() => setDragId(null)}
         data-deal={nameOf(d)}
         style={{
-          background: 'rgba(255,255,255,0.05)',
+          background: 'var(--fill-hover)',
           border: `1px solid ${isOverdue(d, now) ? 'rgba(239,68,68,0.5)' : colors.border}`,
           borderRadius: 10,
           padding: 10,
@@ -442,9 +442,9 @@ export default function CtrmPage() {
           {nameOf(d)}
         </button>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          <span style={chip('rgba(255,255,255,0.08)', colors.muted)}>{regionLabel(d.region)}</span>
+          <span style={chip('var(--fill-selected)', colors.text)}>{regionLabel(d.region)}</span>
           {isStale(d, now) ? (
-            <span style={chip('rgba(245,158,11,0.18)', '#fbbf24')}>
+            <span style={chip('var(--status-warning-bg)', 'var(--status-warning-fg)')}>
               No touch {differenceInCalendarDays(now, parseISO(d.last_touch_at))}d
             </span>
           ) : null}
@@ -529,14 +529,14 @@ export default function CtrmPage() {
           <Link
             to="/ctrm/summary"
             className={docsStyles.newBtn}
-            style={{ textDecoration: 'none', background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ textDecoration: 'none', background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'none' }}
           >
             {t('page.ctrmDetail.weeklySummary')}
           </Link>
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             onClick={() => setShowArchived((v) => !v)}
           >
             {showArchived ? 'Hide archived' : 'Show archived'}
@@ -555,7 +555,7 @@ export default function CtrmPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               disabled={importing}
               onClick={() => importInputRef.current?.click()}
             >
@@ -565,7 +565,7 @@ export default function CtrmPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!filtered.length}
             onClick={() => {
               exportListCsv(

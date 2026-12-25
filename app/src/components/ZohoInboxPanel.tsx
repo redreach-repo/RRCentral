@@ -325,7 +325,7 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
         <p style={{ color: colors.muted, fontSize: 13, margin: 0, lineHeight: 1.5 }}>
           Zoho credentials are saved, but Mail is set to <strong>no</strong>. Set{' '}
           <em>Mail (send + inbox)</em> to <strong>yes</strong> in Settings, and ensure your refresh
-          token includes <code style={{ color: '#ff9f4a' }}>ZohoMail.messages.READ</code>.
+          token includes <code style={{ color: 'var(--accent-text)' }}>ZohoMail.messages.READ</code>.
         </p>
       </div>
     )
@@ -513,10 +513,10 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
         <div
           style={{
             padding: '12px 14px',
-            borderRadius: 10,
-            background: 'rgba(239,68,68,0.1)',
-            border: '1px solid rgba(239,68,68,0.35)',
-            color: '#fca5a5',
+            borderRadius: 12,
+            background: 'var(--status-danger-bg)',
+            border: '1px solid transparent',
+            color: 'var(--status-danger-fg)',
             fontSize: 13,
             lineHeight: 1.45,
           }}
@@ -525,9 +525,9 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
           {error}
           <div style={{ marginTop: 8, color: colors.muted }}>
             Tip: regenerate your Zoho refresh token with{' '}
-            <code style={{ color: '#ff9f4a' }}>ZohoMail.messages.READ</code> +{' '}
-            <code style={{ color: '#ff9f4a' }}>ZohoMail.folders.READ</code> +{' '}
-            <code style={{ color: '#ff9f4a' }}>ZohoMail.accounts.READ</code>
+            <code style={{ color: 'var(--accent-text)' }}>ZohoMail.messages.READ</code> +{' '}
+            <code style={{ color: 'var(--accent-text)' }}>ZohoMail.folders.READ</code> +{' '}
+            <code style={{ color: 'var(--accent-text)' }}>ZohoMail.accounts.READ</code>
             , then Test connection in Settings.
           </div>
           <Link to="/settings" style={{ color: colors.accentText, display: 'inline-flex', gap: 6, marginTop: 10 }}>
@@ -625,7 +625,7 @@ export default function ZohoInboxPanel({ crmEntries }: Props) {
 
 function InboxCard({ message: m, mailbox }: { message: InboxRow; mailbox: Mailbox }) {
   return (
-    <article className={resp.card} style={m.status === 'unread' ? { borderColor: 'rgba(232,93,4,0.45)' } : undefined}>
+    <article className={resp.card} style={m.status === 'unread' ? { borderColor: 'color-mix(in srgb, var(--primary) 45%, transparent)' } : undefined}>
       <div className={resp.cardTop}>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className={resp.cardTitle} style={{ cursor: 'default' }}>

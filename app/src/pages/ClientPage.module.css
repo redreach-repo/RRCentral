@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   max-width: 1200px;
 }
 
@@ -11,16 +11,17 @@
 
 .kicker {
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted, #6b7280);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary-text);
 }
 
 .name {
   margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
+  font-size: clamp(1.75rem, 1.3rem + 1.2vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: var(--tracking-title, -0.028em);
+  line-height: 1.1;
 }
 
 .facts {
@@ -48,10 +49,11 @@
 }
 
 .tile {
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: var(--surface, transparent);
+  border: 1px solid var(--card-border, var(--border));
+  border-radius: var(--radius-lg, 16px);
+  padding: 16px 18px;
+  background: var(--card);
+  box-shadow: var(--elevation-low);
 }
 
 .tileLabel {
@@ -60,8 +62,10 @@
 }
 
 .tileValue {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-top: 4px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -71,28 +75,32 @@
 
 .tabs {
   display: flex;
-  gap: 6px;
+  gap: 2px;
   overflow-x: auto;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border, #e5e7eb);
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill-selected);
+  width: fit-content;
+  max-width: 100%;
 }
 
 .tab {
   border: 1px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-radius: 999px;
   background: transparent;
-  color: var(--muted, #6b7280);
-  padding: 8px 10px;
+  color: var(--text);
+  padding: 7px 14px;
+  font: inherit;
   font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .tabActive {
-  color: var(--text, inherit);
-  border-color: var(--border, #e5e7eb);
-  border-bottom-color: transparent;
-  font-weight: 600;
+  background: var(--surface-overlay, var(--card));
+  box-shadow: var(--elevation-low);
+  font-weight: 650;
 }
 
 .filters {
@@ -111,6 +119,10 @@
 
 .tableWrap {
   overflow-x: auto;
+  border: 1px solid var(--card-border, var(--border));
+  border-radius: var(--radius-lg, 16px);
+  background: var(--card);
+  box-shadow: var(--elevation-low);
 }
 
 .table {
@@ -121,8 +133,8 @@
 
 .table th,
 .table td {
-  text-align: left;
-  padding: 8px 10px;
+  text-align: start;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border, #e5e7eb);
   vertical-align: top;
 }
@@ -134,7 +146,7 @@
 }
 
 .num {
-  text-align: right !important;
+  text-align: end !important;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -156,13 +168,19 @@
 }
 
 .notice {
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md, 12px);
+  background: var(--fill-hover);
+  padding: 12px 16px;
   font-size: 13px;
 }
 
 @media print {
+  .tile,
+  .tableWrap {
+    box-shadow: none;
+  }
+
   .noPrint {
     display: none !important;
   }

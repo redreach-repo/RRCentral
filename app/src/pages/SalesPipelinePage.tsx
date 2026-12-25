@@ -438,10 +438,10 @@ export default function SalesPipelinePage() {
         </button>
         {hasQuote(d) ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            <span style={chip('rgba(255,255,255,0.08)', colors.muted)}>
+            <span style={chip('var(--fill-selected)', colors.text)}>
               {pkg?.name ?? 'Package'} {d.option}
             </span>
-            <span style={chip('rgba(34,197,94,0.15)', '#4ade80')}>{formatAED(Number(d.monthly_fee))} a month</span>
+            <span style={chip('var(--status-success-bg)', 'var(--status-success-fg)')}>{formatAED(Number(d.monthly_fee))} a month</span>
           </div>
         ) : null}
         <div style={{ fontSize: 12 }}>{nextLine(d)}</div>
@@ -538,7 +538,7 @@ export default function SalesPipelinePage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             onClick={() => setShowArchived((v) => !v)}
           >
             {showArchived ? 'Hide archived' : 'Show archived'}
@@ -557,7 +557,7 @@ export default function SalesPipelinePage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               disabled={importing}
               onClick={() => importInputRef.current?.click()}
             >
@@ -567,7 +567,7 @@ export default function SalesPipelinePage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!visibleDeals.length}
             onClick={() => {
               exportListCsv(

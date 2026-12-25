@@ -283,7 +283,7 @@ export default function ProductsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing || !canAdd}
             onClick={() => importInputRef.current?.click()}
           >
@@ -292,7 +292,7 @@ export default function ProductsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!filteredChurches.length}
             onClick={() => {
               exportListCsv(
@@ -321,7 +321,7 @@ export default function ProductsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'none' }}
             onClick={() => void refreshLive()}
             disabled={!live}
           >

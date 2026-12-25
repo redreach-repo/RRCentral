@@ -1,4 +1,4 @@
-/* A4 letterhead frame — standard for quotes, invoices, delivery notes.
+/* A4 letterhead frame: standard for quotes, invoices, delivery notes.
    Rails and bars sit on the physical page edges (full bleed in PDF/print). */
 
 .chrome {
@@ -94,7 +94,7 @@
 }
 
 .frame::after {
-  /* Inner corner ticks — subtle letterhead detail inset from rails */
+  /* Inner corner ticks, a subtle letterhead detail inset from rails */
   content: '';
   position: absolute;
   inset: 14px;

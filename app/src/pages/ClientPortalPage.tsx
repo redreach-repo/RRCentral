@@ -41,12 +41,12 @@ import {
 
 const wrap: CSSProperties = {
   minHeight: '100vh',
-  background: colors.bg,
+  background: 'var(--surface-canvas, var(--bg))',
   color: colors.text,
-  padding: '24px 16px 48px',
+  padding: 'clamp(24px, 4vw, 48px) 16px 56px',
   boxSizing: 'border-box',
 }
-const column: CSSProperties = { maxWidth: 880, margin: '0 auto', display: 'grid', gap: 16 }
+const column: CSSProperties = { maxWidth: 880, margin: '0 auto', display: 'grid', gap: 20 }
 const muted: CSSProperties = { color: colors.muted, fontSize: 13 }
 const smallButton: CSSProperties = { ...buttonSecondaryStyle, padding: '6px 10px', fontSize: 13 }
 const money = (n: number, currency: string) =>
@@ -55,7 +55,7 @@ const rowStyle: CSSProperties = {
   display: 'flex',
   justifyContent: 'space-between',
   gap: 12,
-  padding: '8px 0',
+  padding: '12px 0',
   borderTop: `1px solid ${colors.border}`,
   fontSize: 14,
 }
@@ -233,7 +233,7 @@ export default function ClientPortalPage() {
         </header>
 
         <div>
-          <h1 style={{ fontSize: 26, margin: '8px 0 4px' }}>{view.account.name}</h1>
+          <h1 style={{ fontSize: 'clamp(1.875rem, 1.4rem + 1.4vw, 2.5rem)', fontWeight: 700, letterSpacing: 'var(--tracking-display, -0.035em)', lineHeight: 1.08, margin: '12px 0 6px' }}>{view.account.name}</h1>
           <p style={{ ...muted, margin: 0 }}>
             {view.plan
               ? t('page.clientPortal.package').replace('{name}', view.plan.packageName)
@@ -395,7 +395,7 @@ export default function ClientPortalPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                style={{ background: 'transparent', color: colors.muted, border: `1px solid ${colors.border}`, borderRadius: 8, padding: '6px 10px', cursor: 'pointer' }}
+                style={{ background: 'var(--fill-selected)', color: colors.text, border: '1px solid transparent', borderRadius: 999, padding: '6px 12px', cursor: 'pointer' }}
               >
                 {t('page.clientPortal.print')}
               </button>

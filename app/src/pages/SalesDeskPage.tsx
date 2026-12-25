@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
-import { Notice, Section, chip, meta } from '../components/myspace/shared'
+import { Notice, Section, meta, segment, segmentTrack } from '../components/myspace/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { loadAgingData } from '../lib/arChaseStore'
 import { add, moneyOrZero, zero } from '../lib/money/index'
@@ -129,11 +129,11 @@ export default function SalesDeskPage() {
   return (
     <div style={{ display: 'grid', gap: 24 }}>
       <PageHeader title="Sales Desk" subtitle="Today's outreach, follow-ups, stale deals and chase lists in one place. Nothing here sends a message on its own." />
-      <div style={{ display: 'flex', gap: 6, marginTop: -8 }}>
-        <button type="button" style={chip(!mineOnly)} onClick={() => setMineOnly(false)}>
+      <div style={{ ...segmentTrack, marginTop: -8 }}>
+        <button type="button" style={segment(!mineOnly)} onClick={() => setMineOnly(false)}>
           All deals
         </button>
-        <button type="button" style={chip(mineOnly)} onClick={() => setMineOnly(true)}>
+        <button type="button" style={segment(mineOnly)} onClick={() => setMineOnly(true)}>
           My deals
         </button>
       </div>

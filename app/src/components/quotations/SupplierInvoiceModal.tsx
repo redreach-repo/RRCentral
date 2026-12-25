@@ -450,9 +450,10 @@ export default function SupplierInvoiceModal({ quote, vendors, vatRate, who, onC
                 left: 0,
                 right: 0,
                 top: '100%',
-                background: '#1a1d22',
+                background: 'var(--surface-overlay)',
                 border: `1px solid ${colors.border}`,
-                borderRadius: 8,
+                borderRadius: 12,
+                boxShadow: 'var(--elevation-mid)',
                 maxHeight: 180,
                 overflow: 'auto',
               }}

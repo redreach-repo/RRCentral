@@ -10,7 +10,7 @@ import PoliciesTab from '../components/myspace/PoliciesTab'
 import ProfileTab from '../components/myspace/ProfileTab'
 import TimeOffTab from '../components/myspace/TimeOffTab'
 import TimesheetTab from '../components/myspace/TimesheetTab'
-import { Notice, chip } from '../components/myspace/shared'
+import { Notice, segment, segmentTrack } from '../components/myspace/shared'
 import { errorMessage } from '../lib/errors'
 import type { MyProfile } from '../lib/mySpace'
 import { MySpaceSetupNeeded, loadMyProfile } from '../lib/mySpaceStore'
@@ -65,7 +65,7 @@ export default function MySpacePage() {
   const current = TABS.find((t) => t.id === tab) ?? TABS[0]
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div style={{ display: 'grid', gap: 24 }}>
       <PageHeader title="My Space" subtitle="Your profile, documents, time off, payslips, claims and timesheet in one place." />
       {state === 'setup' ? (
         <Notice tone="warn">My Space is waiting for its database update. Ask an admin to run the Phase 3 SQL, then reload this page.</Notice>
@@ -73,14 +73,14 @@ export default function MySpacePage() {
       {state === 'error' ? <Notice tone="danger">{error}</Notice> : null}
       {state === 'ready' ? (
         <>
-          <div role="tablist" aria-label="My Space sections" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div role="tablist" aria-label="My Space sections" style={segmentTrack}>
             {TABS.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 role="tab"
                 aria-selected={tab === t.id}
-                style={chip(tab === t.id)}
+                style={segment(tab === t.id)}
                 onClick={() => setParams(t.id === 'profile' ? {} : { tab: t.id }, { replace: true })}
               >
                 {t.label}
