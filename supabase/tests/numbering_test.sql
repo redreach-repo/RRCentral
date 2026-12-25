@@ -1,5 +1,8 @@
 -- Numbering allocate (RRCRM M2). Run after migrations + tenant fixtures.
 \set ON_ERROR_STOP 1
+-- Signed in users here have finished two step sign in (20261358090000 checks aal2
+-- for admin, manager and Sales). modules/phase1bc_security_settings_test.sql tests aal1.
+set request.jwt.claim.aal = 'aal2';
 
 create or replace function pg_temp.expect(ok boolean, what text) returns void language plpgsql as $$
 begin

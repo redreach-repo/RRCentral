@@ -310,3 +310,15 @@ No database migrations. Documentation and `brand-assets/` only.
 **Rollback:** drop the triggers and functions listed at the top of each file. No data changes.
 
 **Tests:** `supabase/tests/modules/phase1a_server_reads_test.sql` (23 checks).
+
+## Phase 1B + 1C — `20261358090000_a2_security_settings_maker_checker.sql`
+
+**What**
+- `tenant_security_settings` (RLS on, tenant isolation): maker-checker (off), credit note limit (5000), sensitive field scope (`manager_admin`), `require_aal2` (on). Change only with `rr_security_settings_update()` (admin, aal2). Maker-checker cannot be switched on with fewer than two active managers or admins, and pauses itself if the team drops below two.
+- Two step in the database: `rr_session_aal()`, `rr_aal2_ok()` and a RESTRICTIVE "Two step sign in" policy on HR, payroll, ledger, field access log, API key and webhook tables. Staff, viewers, service role and AI connector key sessions are not affected.
+- Field permissions: `rr_sensitive_field_allowed(field)`; when A1 is applied, `rr_fle_can_read()` is replaced to use it.
+- Maker-checker triggers: `approval_requests` (requester and decider set by the database, no self-approval, decided requests are final), `payroll_runs` (approved/paid), `payment_log` (negative amounts), `invoices` (credit notes at or above the limit; skipped with a notice until `20261347090000` is applied).
+
+**Apply:** safe on live as it is. Maker-checker stays off until an admin switches it on in Settings. The two step check matches what the app already asks for. Re-run after `20261347090000` if credit notes were not there yet, and after A1 to pick up field permissions.
+
+**Tests:** `supabase/tests/modules/phase1bc_security_settings_test.sql` (29 checks). Test logins now carry `aal2`; `pg_temp.login_aal1()` tests password-only sessions.
