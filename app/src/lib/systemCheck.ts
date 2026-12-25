@@ -58,6 +58,7 @@ export const SYSTEM_FUNCTIONS: SystemFunction[] = [
   { name: 'whatsapp-webhook', feature: 'Phase 4: WhatsApp Cloud API inbound messages and status ticks (signed by Meta)', liveTest: '-' },
   { name: 'whatsapp-cloud-send', feature: 'Phase 4: send a WhatsApp reply or template after you press Send', liveTest: '-' },
   { name: 'morning-briefing', feature: 'Phase 4: your morning briefing (expiries, overdue invoices, waiting quotes)', liveTest: '-' },
+  { name: 'telegram-webhook', feature: 'Phase 4: Telegram bot (quotes, receipts, notes, briefing, approvals), secret token checked', liveTest: '-' },
 ]
 
 export type PingResult = {

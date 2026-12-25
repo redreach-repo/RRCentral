@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import Modal from '../components/Modal'
 import BriefingCard from '../components/phase4/BriefingCard'
+import MyTasksCard from '../components/phase4/MyTasksCard'
 import MobileCardList, { type MobileCardItem } from '../components/mobile/MobileCardList'
 import { Notice, Section, chip, smallBtn } from '../components/myspace/shared'
 import { useAuth } from '../contexts/AuthContext'
@@ -95,6 +96,7 @@ export default function ApprovalsInboxPage() {
     <div style={{ display: 'grid', gap: 16 }}>
       <PageHeader title="Approvals and tasks" subtitle="Everything waiting on you in one place: leave, claims, quotes, contracts and AI drafts." />
       <BriefingCard />
+      <MyTasksCard />
       {kinds.length > 1 ? (
         <div role="tablist" aria-label="Filter" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button type="button" role="tab" aria-selected={filter === 'all'} style={chip(filter === 'all')} onClick={() => setFilter('all')}>

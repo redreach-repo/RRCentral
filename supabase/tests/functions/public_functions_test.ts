@@ -63,6 +63,7 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   "whatsapp-webhook": { kind: "Meta X-Hub-Signature-256 HMAC with the tenant app secret", pattern: /verifyMetaSignature\([\s\S]*if \(!signed\) return/ },
   "whatsapp-cloud-send": { kind: "signed in team member, not viewers, confirm required", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*caller\.role === "viewer"[\s\S]*body\.confirm !== true/ },
   "morning-briefing": { kind: "signed in member (JWT read in code), own session reads", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\) return/ },
+  "telegram-webhook": { kind: "Telegram secret token header, then linked member only", pattern: /verifyTelegramSecret\([\s\S]*status: 401[\s\S]*unlinked_refused/ },
 }
 
 async function publicFunctions(): Promise<string[]> {

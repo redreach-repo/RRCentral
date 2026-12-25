@@ -3,9 +3,9 @@
 // src/lib/phase4/secretBox.ts
 var SECRET_BOX_PREFIX = "hmgcm:v1:";
 function b64encode(bytes) {
-  let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s);
+  let s2 = "";
+  for (const b of bytes) s2 += String.fromCharCode(b);
+  return btoa(s2);
 }
 function b64decode(text) {
   const bin = atob(text);
@@ -62,8 +62,8 @@ function isSealed(value) {
   return typeof value === "string" && value.startsWith(SECRET_BOX_PREFIX) && value.split(":").length === 4;
 }
 function last4(secret) {
-  const s = String(secret || "").trim();
-  return s.length >= 8 ? s.slice(-4) : "";
+  const s2 = String(secret || "").trim();
+  return s2.length >= 8 ? s2.slice(-4) : "";
 }
 function maskSecret(secret) {
   const tail = last4(secret);
@@ -73,8 +73,8 @@ function safeEqual(a, b) {
   const x = new TextEncoder().encode(String(a));
   const y = new TextEncoder().encode(String(b));
   let diff = x.length ^ y.length;
-  const n = Math.max(x.length, y.length);
-  for (let i = 0; i < n; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  const n2 = Math.max(x.length, y.length);
+  for (let i = 0; i < n2; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
   return diff === 0;
 }
 async function hmacSha256Hex(secret, body) {
@@ -169,8 +169,8 @@ function baseUrlProblem(url) {
   if (u.username || u.password) return "Do not put credentials in the address";
   return "";
 }
-function trimSlash(s) {
-  return s.replace(/\/+$/, "");
+function trimSlash(s2) {
+  return s2.replace(/\/+$/, "");
 }
 function partsOf(content) {
   return typeof content === "string" ? [{ type: "text", text: content }] : content;
@@ -344,10 +344,10 @@ function currencyDecimals(currency) {
   return 2;
 }
 var POW10 = [];
-function pow10(n) {
-  if (n < 0 || !Number.isInteger(n)) throw new RangeError(`bad power ${n}`);
-  if (POW10[n] === void 0) POW10[n] = 10n ** BigInt(n);
-  return POW10[n];
+function pow10(n2) {
+  if (n2 < 0 || !Number.isInteger(n2)) throw new RangeError(`bad power ${n2}`);
+  if (POW10[n2] === void 0) POW10[n2] = 10n ** BigInt(n2);
+  return POW10[n2];
 }
 function isDecimal(v) {
   return typeof v === "object" && v !== null && "coef" in v && "scale" in v;
@@ -357,8 +357,8 @@ function parseDecimal(input) {
   if (isDecimal(input)) return input;
   if (typeof input === "bigint") return { coef: input, scale: 0 };
   if (typeof input === "number" && !Number.isFinite(input)) throw new RangeError(`Not a finite amount: ${input}`);
-  const s = String(input).trim().replace(/_/g, "");
-  const m = DECIMAL_RE.exec(s);
+  const s2 = String(input).trim().replace(/_/g, "");
+  const m = DECIMAL_RE.exec(s2);
   if (!m || !m[2] && !m[3]) throw new RangeError(`Not a decimal amount: "${String(input)}"`);
   const sign = m[1] === "-" ? -1n : 1n;
   const frac = m[3] || "";
@@ -402,6 +402,11 @@ function roundToScale(d, scale, mode = "half-up") {
   if (v.scale <= scale) return v.coef * pow10(scale - v.scale);
   return roundRational(v.coef, pow10(v.scale - scale), mode);
 }
+function decMul(a, b) {
+  const x = parseDecimal(a);
+  const y = parseDecimal(b);
+  return { coef: x.coef * y.coef, scale: x.scale + y.scale };
+}
 function decimalToString(d) {
   const neg = d.coef < 0n;
   let digits = (neg ? -d.coef : d.coef).toString();
@@ -423,12 +428,28 @@ function money(amount, currency, mode = "half-up") {
 function moneyOrZero(amount, currency, mode = "half-up") {
   return money(toDecimalOrZero(amount), currency, mode);
 }
+function fromMinor(minor, currency) {
+  if (typeof minor === "number" && !Number.isSafeInteger(minor)) throw new RangeError(`Minor units must be a safe integer: ${minor}`);
+  return { minor: BigInt(minor), currency: normCurrency(currency) };
+}
+function zero(currency) {
+  return fromMinor(0n, currency);
+}
 function same(a, b) {
   if (a.currency !== b.currency) throw new RangeError(`Currency mismatch: ${a.currency} vs ${b.currency}`);
+}
+function add(a, b) {
+  same(a, b);
+  return { minor: a.minor + b.minor, currency: a.currency };
 }
 function sub(a, b) {
   same(a, b);
   return { minor: a.minor - b.minor, currency: a.currency };
+}
+function sum(items, currency) {
+  let total = zero(currency);
+  for (const m of items) total = add(total, m);
+  return total;
 }
 function toDecimal(m) {
   return { coef: m.minor, scale: currencyDecimals(m.currency) };
@@ -443,13 +464,18 @@ function toDecimalString(m) {
 function toNumber(m) {
   return Number(toDecimalString(m));
 }
-function roundAmount(n, currency = "AED") {
-  return toNumber(moneyOrZero(n, currency));
+function roundAmount(n2, currency = "AED") {
+  return toNumber(moneyOrZero(n2, currency));
 }
 function sumAmounts(values, currency = "AED") {
   let total = 0n;
   for (const v of values) total += moneyOrZero(v, currency).minor;
   return toNumber({ minor: total, currency: normCurrency(currency) });
+}
+function lineMoney(qty, unitPrice, vatRate, currency) {
+  const amount = money(decMul(qty, unitPrice), currency);
+  const vat = multiply(amount, vatRate);
+  return { amount, vat, total: add(amount, vat) };
 }
 
 // src/lib/phase4/copilot.ts
@@ -546,8 +572,8 @@ function extractJson(text) {
 }
 var str = (v) => typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
 var num = (v) => {
-  const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(n) ? roundAmount(n) : 0;
+  const n2 = typeof v === "number" ? v : Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n2) ? roundAmount(n2) : 0;
 };
 var UAE_VAT_RATE = 0.05;
 var UAE_TRN_RE = /^1\d{12}03$/;
@@ -662,8 +688,8 @@ var KIND_LABEL = {
   agreement: "Agreement",
   document: "Document"
 };
-function money2(n, currency = "AED") {
-  return `${currency} ${n.toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function money2(n2, currency = "AED") {
+  return `${currency} ${n2.toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 function buildAlerts(input, today) {
   const out = [];
@@ -797,8 +823,8 @@ var obj = (v) => v && typeof v === "object" ? v : {};
 var arr = (v) => Array.isArray(v) ? v : [];
 var str2 = (v) => typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
 function isoFromUnix(ts) {
-  const n = Number(ts);
-  return Number.isFinite(n) && n > 0 ? new Date(n * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
+  const n2 = Number(ts);
+  return Number.isFinite(n2) && n2 > 0 ? new Date(n2 * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
 }
 function parseWebhook(body) {
   const messages = [];
@@ -825,8 +851,8 @@ function parseWebhook(body) {
           timestamp: isoFromUnix(str2(mm.timestamp))
         });
       }
-      for (const s of arr(value.statuses)) {
-        const ss = obj(s);
+      for (const s2 of arr(value.statuses)) {
+        const ss = obj(s2);
         const st = str2(ss.status);
         if (!isWaStatus(st)) continue;
         const err = obj(arr(ss.errors)[0]);
@@ -840,7 +866,7 @@ function parseWebhook(body) {
       }
     }
   }
-  return { messages: messages.filter((m) => m.waMessageId && m.from), statuses: statuses.filter((s) => s.waMessageId) };
+  return { messages: messages.filter((m) => m.waMessageId && m.from), statuses: statuses.filter((s2) => s2.waMessageId) };
 }
 function inServiceWindow(lastInboundIso, nowIso) {
   if (!lastInboundIso) return false;
@@ -893,16 +919,223 @@ The link works for ${input.days} days.
 
 ${input.company}`;
 }
+
+// src/lib/phase4/telegram.ts
+var TELEGRAM_API = "https://api.telegram.org";
+var PAIR_CODE_MINUTES = 10;
+var PAIR_MAX_FAILURES = 5;
+function verifyTelegramSecret(header, expected) {
+  if (!expected || !header) return false;
+  return safeEqual(header, expected);
+}
+function isBotTokenShape(token) {
+  return /^\d{6,12}:[A-Za-z0-9_-]{30,64}$/.test(token.trim());
+}
+function isPairCode(v) {
+  return /^\d{6}$/.test(v.trim());
+}
+var o = (v) => v && typeof v === "object" ? v : {};
+var n = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
+var s = (v) => typeof v === "string" ? v : "";
+function parseUpdate(body) {
+  const u = o(body);
+  const base = { kind: "other", updateId: n(u.update_id), chatId: 0, fromId: 0, username: "", text: "", voiceFileId: "", photoFileId: "", caption: "", callbackId: "", callbackData: "", messageId: 0 };
+  const cb = o(u.callback_query);
+  if (cb.id) {
+    const msg = o(cb.message);
+    const chat2 = o(msg.chat);
+    if (s(chat2.type) && s(chat2.type) !== "private") return base;
+    return { ...base, kind: "callback", chatId: n(chat2.id), fromId: n(o(cb.from).id), username: s(o(cb.from).username), callbackId: s(cb.id), callbackData: s(cb.data), messageId: n(msg.message_id) };
+  }
+  const m = o(u.message);
+  if (!m.message_id) return base;
+  const chat = o(m.chat);
+  if (s(chat.type) !== "private") return base;
+  const photos = Array.isArray(m.photo) ? m.photo : [];
+  const biggest = photos.length ? photos[photos.length - 1] : null;
+  return {
+    ...base,
+    kind: "message",
+    chatId: n(chat.id),
+    fromId: n(o(m.from).id),
+    username: s(o(m.from).username),
+    text: s(m.text).slice(0, 4e3),
+    voiceFileId: s(o(m.voice).file_id) || s(o(m.audio).file_id),
+    photoFileId: biggest ? s(biggest.file_id) : s(o(m.document).mime_type).startsWith("image/") ? s(o(m.document).file_id) : "",
+    caption: s(m.caption).slice(0, 1e3),
+    messageId: n(m.message_id)
+  };
+}
+function parseCommand(text) {
+  const m = /^\/([a-z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(text.trim());
+  if (!m) return { command: "", arg: text.trim() };
+  return { command: m[1].toLowerCase(), arg: (m[2] || "").trim() };
+}
+var CALLBACK_ACTIONS = ["qsend", "qcancel", "csubmit", "task", "approve", "reject"];
+var APPROVAL_KINDS = ["leave", "claim", "quote"];
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function encodeCallback(action, id, kind) {
+  const out = kind ? `${action}:${kind}:${id}` : `${action}:${id}`;
+  if (out.length > 64) throw new Error("Callback data too long");
+  return out;
+}
+function decodeCallback(data) {
+  const parts = data.split(":");
+  const action = parts[0];
+  if (!CALLBACK_ACTIONS.includes(action)) return null;
+  if (action === "approve" || action === "reject") {
+    const kind = parts[1];
+    if (!APPROVAL_KINDS.includes(kind) || !UUID.test(parts[2] || "")) return null;
+    return { action, kind, id: parts[2] };
+  }
+  return UUID.test(parts[1] || "") ? { action, id: parts[1] } : null;
+}
+var link = (appUrl, path) => /^https:\/\//.test(appUrl) ? { text: "Open in HighMast", url: `${appUrl.replace(/\/$/, "")}${path}` } : null;
+function quoteKeyboard(quoteId, appUrl) {
+  const open = link(appUrl, `/document/quotation/${quoteId}`);
+  return {
+    inline_keyboard: [
+      [{ text: "Confirm and send PDF", callback_data: encodeCallback("qsend", quoteId) }],
+      [...open ? [open] : [], { text: "Cancel draft", callback_data: encodeCallback("qcancel", quoteId) }]
+    ]
+  };
+}
+function claimKeyboard(claimId, appUrl) {
+  const open = link(appUrl, "/my-space?tab=claims");
+  return { inline_keyboard: [[{ text: "Submit for approval", callback_data: encodeCallback("csubmit", claimId) }, ...open ? [{ ...open, text: "Edit in HighMast" }] : []]] };
+}
+function noteKeyboard(activityId) {
+  return { inline_keyboard: [[{ text: "Create follow-up task", callback_data: encodeCallback("task", activityId) }]] };
+}
+function approvalKeyboard(kind, id) {
+  return { inline_keyboard: [[{ text: "Approve", callback_data: encodeCallback("approve", id, kind) }, { text: "Reject", callback_data: encodeCallback("reject", id, kind) }]] };
+}
+function jsonFrom(text) {
+  const m = /\{[\s\S]*\}/.exec(text);
+  if (!m) return null;
+  try {
+    return o(JSON.parse(m[0]));
+  } catch {
+    return null;
+  }
+}
+function parseQuoteDraft(aiText) {
+  const j = jsonFrom(aiText);
+  if (!j) return { ok: false, problem: 'I could not read a quote from that. Try: "Quote ACME 50 polo shirts at 35 AED".' };
+  const client = s(j.client).trim().slice(0, 200);
+  if (!client) return { ok: false, problem: "Which client is the quote for?" };
+  const currency = (s(j.currency) || "AED").toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, problem: "The currency must be a 3-letter code such as AED." };
+  const vatRaw = Number(j.vat_rate ?? 0.05);
+  const vatRate = vatRaw > 1 ? vatRaw / 100 : vatRaw;
+  if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 0.3) return { ok: false, problem: "The VAT rate looks wrong." };
+  const lines = [];
+  for (const l of Array.isArray(j.lines) ? j.lines : []) {
+    const r = o(l);
+    const description = s(r.description).trim().slice(0, 500);
+    const qty = Number(r.qty ?? r.quantity);
+    const unit = Number(r.unit_price ?? r.price);
+    if (!description || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(unit) || unit < 0) continue;
+    lines.push({ description, qty, unit_price: unit });
+  }
+  if (!lines.length) return { ok: false, problem: "What items, quantities and prices should the quote have?" };
+  return { ok: true, draft: { client, currency, vatRate, lines: lines.slice(0, 50), notes: s(j.notes).trim().slice(0, 1e3) } };
+}
+function quoteTotals(d) {
+  const parts = d.lines.map((l) => lineMoney(toDecimalOrZero(l.qty), toDecimalOrZero(l.unit_price), toDecimalOrZero(d.vatRate), d.currency));
+  return {
+    subtotal: sum(parts.map((p) => p.amount), d.currency),
+    vat: sum(parts.map((p) => p.vat), d.currency),
+    total: sum(parts.map((p) => p.total), d.currency)
+  };
+}
+function quoteRows(d, opts) {
+  const t = quoteTotals(d);
+  const quotation = {
+    id: opts.id,
+    client: d.client,
+    account_id: opts.accountId || null,
+    vertical: "RR Threads",
+    division_code: "01",
+    description: d.lines.map((l) => l.description).join(", ").slice(0, 300),
+    notes: [d.notes, "Drafted from Telegram."].filter(Boolean).join("\n"),
+    date: opts.today,
+    amount: toNumber(t.total),
+    status: "Draft",
+    reference_number: "",
+    base_reference: "",
+    revision: 0,
+    quote_id: opts.quoteId,
+    created_by: opts.who,
+    updated_by: opts.who,
+    currency: d.currency,
+    quotation_currency: d.currency,
+    fx_rate: 1
+  };
+  const lines = d.lines.map((l, i) => {
+    const m = lineMoney(toDecimalOrZero(l.qty), toDecimalOrZero(l.unit_price), toDecimalOrZero(d.vatRate), d.currency);
+    return {
+      doc_type: "Quote",
+      reference: opts.quoteId,
+      line_no: i + 1,
+      description: l.description,
+      qty: l.qty,
+      unit_price: l.unit_price,
+      unit_cost: 0,
+      vat_rate: d.vatRate,
+      amount: toNumber(m.amount),
+      vat_amount: toNumber(m.vat),
+      line_total: toNumber(m.total),
+      remarks: ""
+    };
+  });
+  return { quotation, lines, totals: t };
+}
+var fmt = (m) => `${m.currency} ${toNumber(m).toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function quoteSummary(d) {
+  const t = quoteTotals(d);
+  const rows = d.lines.map((l) => `- ${l.qty} x ${l.description} at ${fmt(moneyOrZero(l.unit_price, d.currency))}`);
+  return [`Draft quote for ${d.client}`, ...rows, `Subtotal ${fmt(t.subtotal)}`, `VAT ${fmt(t.vat)}`, `Total ${fmt(t.total)}`, "", "Nothing has been sent to the client."].join("\n");
+}
+function parseIntent(aiText, fallback) {
+  const j = jsonFrom(aiText);
+  const intent = s(j?.intent);
+  return {
+    intent: intent === "quote" || intent === "note" ? intent : "question",
+    client: s(j?.client).trim().slice(0, 200),
+    text: (s(j?.text).trim() || fallback).slice(0, 4e3)
+  };
+}
+var INTENT_PROMPT = 'Classify the message from a sales person. Reply with JSON only: {"intent":"quote"|"note"|"question","client":"<client name or empty>","text":"<the note or question, cleaned up>"}. "quote" means they want a price quote drafted. "note" means it is a meeting or call note about a client. Anything else is "question".';
+var QUOTE_PROMPT = 'Turn the request into a draft quote. Reply with JSON only: {"client":"","currency":"AED","vat_rate":0.05,"lines":[{"description":"","qty":1,"unit_price":0}],"notes":""}. Use only numbers the user gave; never invent prices. If a price is missing, leave that line out.';
+var HELP_TEXT = [
+  "HighMast bot. Everything here is a draft until you press a button.",
+  "",
+  'Send a quote request (text or voice), for example: "Quote ACME 50 polo shirts at 35 AED".',
+  "Send a meeting note (text or voice) to add it to the client timeline.",
+  "Send a receipt photo to start an expense claim.",
+  "/briefing for your morning briefing.",
+  "/approvals for leave, expense claims and quotes waiting on you (managers).",
+  "/unlink to disconnect this chat."
+].join("\n");
 export {
   AI_PROVIDERS,
   AI_PROVIDER_IDS,
+  APPROVAL_KINDS,
   ASK_TABLES,
+  CALLBACK_ACTIONS,
   COPILOT_WORKFLOWS,
   DRAFT_KINDS,
   EXPIRY_BUCKETS,
   GUARD_RAILS,
+  HELP_TEXT,
+  INTENT_PROMPT,
+  PAIR_CODE_MINUTES,
+  PAIR_MAX_FAILURES,
+  QUOTE_PROMPT,
   QUOTE_WAIT_DAYS,
   SECRET_BOX_PREFIX,
+  TELEGRAM_API,
   UAE_TRN_RE,
   UAE_VAT_RATE,
   WA_MAX_TEXT,
@@ -910,6 +1143,7 @@ export {
   WA_STATUSES,
   addDaysIso,
   agreementShareText,
+  approvalKeyboard,
   baseUrlProblem,
   briefingText,
   buildAlerts,
@@ -919,16 +1153,21 @@ export {
   buildTranscriptionRequest,
   capAllows,
   citations,
+  claimKeyboard,
   clientIdFromPath,
   compactContext,
   companyDocKind,
   daysBetween,
+  decodeCallback,
+  encodeCallback,
   estimateCostUsd,
   expiryBucket,
   hmacSha256Hex,
   hrDocKind,
   importSecretBoxKey,
   inServiceWindow,
+  isBotTokenShape,
+  isPairCode,
   isProviderId,
   isSealed,
   isWaStatus,
@@ -937,11 +1176,20 @@ export {
   maskSecret,
   monthStartIso,
   nextStatus,
+  noteKeyboard,
   openSecret,
   parseBusinessCard,
   parseChatResponse,
+  parseCommand,
+  parseIntent,
+  parseQuoteDraft,
   parseReceipt,
+  parseUpdate,
   parseWebhook,
+  quoteKeyboard,
+  quoteRows,
+  quoteSummary,
+  quoteTotals,
   randomToken,
   redactSensitive,
   resolveBaseUrl,
@@ -956,5 +1204,6 @@ export {
   toWaNumber,
   touchpointNote,
   verifyChallenge,
-  verifyMetaSignature
+  verifyMetaSignature,
+  verifyTelegramSecret
 };

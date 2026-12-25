@@ -10,7 +10,7 @@ One commit per sub-phase. Nothing merged, nothing deployed, no SQL run on live.
 | 4A Mobile-first and installable PWA | Done | see git log |
 | 4B BYOK AI vault and Copilot | Done | see git log |
 | 4C WhatsApp Cloud API, alerts, briefing | Done | see git log |
-| 4D Telegram command bot | Not started | |
+| 4D Telegram command bot | Done | see git log |
 | 4E Integrations Hub, presets, demo, onboarding | Not started | |
 | 4F Global tax and e-invoicing engine | Not started | |
 
@@ -149,3 +149,43 @@ Decisions:
 
 Owed: SQL `20261367090000`; deploy `integration-manage`, `whatsapp-webhook`, `whatsapp-cloud-send`,
 `morning-briefing`, `highmast-mcp`; per tenant, Meta app setup (callback URL and verify token from Settings > WhatsApp).
+
+---
+
+## 4D Telegram command bot
+
+Built:
+- `tenant_telegram_bots` (migration `20261368090000_telegram_bot.sql`): sealed `bot_token` and
+  `webhook_secret_token`, `bot_username`, `is_active`, webhook and test status. Admins read metadata only.
+- `telegram_user_links` (tenant_id, user_id, telegram_user_id, telegram_chat_id, linked_at): made only by pairing,
+  never from the app. People see and remove their own link; admins see all.
+- Pairing: My Space > Profile > Connect Telegram makes a 6-digit code (`rr_telegram_pair_code()`, 10 minutes,
+  one a minute, stored as a SHA-256 hash with the tenant). `/start <code>` (or the t.me deep link) links the chat.
+  Five wrong codes in 10 minutes locks pairing for that Telegram account.
+- `telegram-webhook` (per-tenant URL): refuses any request without the right `X-Telegram-Bot-Api-Secret-Token`;
+  refuses unlinked accounts (logged); private chats only. Linked commands run as that member through a 5-minute
+  login token (their role and RLS, aal1, so two-step-only tables stay closed from chat).
+  - Workflow 1: quote by text or voice (voice transcribed when the tenant's AI provider has an audio model) to a
+    Draft quote with lines, then [Confirm and send PDF] / [Open in HighMast] / [Cancel draft]. Confirm sends a white
+    A4 draft quote PDF back to the chat only.
+  - Workflow 2: receipt photo to a draft expense claim (photo kept as the receipt in the person's own folder),
+    then [Submit for approval] / [Edit in HighMast].
+  - Workflow 3: meeting note (text or voice) to the client timeline, then [Create follow-up task].
+  - Workflow 4: `/briefing`; `/approvals` for managers with [Approve] / [Reject] on leave, expense claims and quote
+    approvals (no self-approval). Every action and decision is in `telegram_action_log` (member and time).
+- `hm_tasks`: personal follow-up tasks, shown as "My tasks" on Approvals and tasks.
+- Settings > Telegram (`/settings/telegram`): paste token (checked with getMe), Test and register webhook
+  (setWebhook with the secret), Test connection (getWebhookInfo), Disconnect (deleteWebhook, unlinks everyone).
+- Tests: SQL module test (23 checks); Deno tests with a mocked database and Telegram: wrong secret refused,
+  unlinked account refused and logged, staff cannot approve, unknown buttons do nothing, quote PDF renders.
+
+Decisions:
+- Chat sessions are aal1 by design: approvals that need two-step sign in answer "open HighMast to decide".
+- The Telegram quote stays a Draft (no RR number); issuing it and sending it to the client stay in HighMast.
+  The PDF sent back is a clean white A4 draft (pdf-lib); the full letterhead PDF stays the app's Download PDF.
+- Cancel draft archives the draft (`deleted_at`), it does not delete it.
+- Free questions are pointed to the in-app Copilot rather than answered in chat.
+- Login tokens reuse `MCP_JWT_SECRET` (already set for the AI connector).
+
+Owed: SQL `20261368090000`; deploy `telegram-webhook` and `integration-manage`; optional secret
+`HIGHMAST_APP_URL` (defaults to https://highmast.redreach.ae) for the Open in HighMast buttons.
