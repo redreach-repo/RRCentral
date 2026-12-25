@@ -1,3 +1,5 @@
+import { AGREEMENT_TYPES } from '../lib/agreements'
+import type { ClauseFormInput } from '../lib/schemas/clause'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
@@ -27,6 +29,9 @@ const card: CSSProperties = {
   gap: 10,
 }
 
+// Categories the database accepts before the agreements SQL (20261359090000) is run.
+const ORIGINAL_CATEGORIES: string[] = ['confidentiality', 'obligations', 'term', 'liability', 'general', 'other']
+
 const emptyForm = {
   clause_key: '',
   title: '',
@@ -35,6 +40,7 @@ const emptyForm = {
   status: 'draft' as ContractClauseStatus,
   sort_order: 100,
   notes: '',
+  agreement_types: [] as string[],
 }
 
 export default function ClauseLibraryPage() {
@@ -66,6 +72,7 @@ export default function ClauseLibraryPage() {
           status: pick.status,
           sort_order: pick.sort_order,
           notes: pick.notes,
+          agreement_types: pick.agreement_types || [],
         })
       } else {
         setForm(emptyForm)
@@ -79,6 +86,7 @@ export default function ClauseLibraryPage() {
   }, [load, showToast])
 
   const selected = rows.find((c) => c.id === selectedId) ?? null
+  const supportsTypes = rows.some((c) => Array.isArray(c.agreement_types))
   const editing = canEdit && !missingTable
 
   function newClause() {
@@ -90,6 +98,8 @@ export default function ClauseLibraryPage() {
     const parsed = parseClauseForm({
       ...form,
       sort_order: Number(form.sort_order) || 0,
+      // Only sent once the agreements SQL has added the column.
+      agreement_types: supportsTypes ? (form.agreement_types as ClauseFormInput['agreement_types']) : undefined,
     })
     if (!parsed.ok) {
       showToast(parsed.error, 'error')
@@ -265,6 +275,7 @@ export default function ClauseLibraryPage() {
                       status: c.status,
                       sort_order: c.sort_order,
                       notes: c.notes,
+                      agreement_types: c.agreement_types || [],
                     })
                   }}
                 >
@@ -311,7 +322,7 @@ export default function ClauseLibraryPage() {
                     setForm((f) => ({ ...f, category: e.target.value as ContractClauseCategory }))
                   }
                 >
-                  {CLAUSE_CATEGORIES.map((c) => (
+                  {CLAUSE_CATEGORIES.filter((c) => supportsTypes || ORIGINAL_CATEGORIES.includes(c.value)).map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
                     </option>
@@ -344,6 +355,31 @@ export default function ClauseLibraryPage() {
                 />
               </label>
             </div>
+            {supportsTypes ? (
+              <fieldset style={{ border: `1px solid ${colors.border}`, borderRadius: 8, padding: 8, margin: 0 }}>
+                <legend style={{ fontSize: 12, color: colors.muted }}>Agreement types (none ticked = every type)</legend>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                  {AGREEMENT_TYPES.map((at) => (
+                    <label key={at.value} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 12 }}>
+                      <input
+                        type="checkbox"
+                        disabled={!editing}
+                        checked={form.agreement_types.includes(at.value)}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            agreement_types: e.target.checked
+                              ? [...f.agreement_types, at.value]
+                              : f.agreement_types.filter((v) => v !== at.value),
+                          }))
+                        }
+                      />
+                      {at.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
             <label style={{ display: 'grid', gap: 4, fontSize: 12, color: colors.muted }}>
               {t('page.clauseLibrary.wording')}
               <textarea

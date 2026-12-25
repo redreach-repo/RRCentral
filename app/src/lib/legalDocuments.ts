@@ -32,8 +32,15 @@ export const LEGAL_SIGN_ASSENT_BLURB =
 export const LEGAL_SIGN_DONE_BLURB =
   'A copy of this signing record is kept in Red Reach’s files. It is an assent capture, not a UAE Qualified Electronic Signature.'
 
-export type LegalDocType = 'nda' | 'service_agreement' | 'other'
-export type LegalDocStatus = 'draft' | 'sent' | 'signed' | 'expired' | 'void'
+export type LegalDocType =
+  | 'nda'
+  | 'service_agreement'
+  | 'introducer'
+  | 'partnership'
+  | 'consultancy'
+  | 'employment'
+  | 'other'
+export type LegalDocStatus = 'draft' | 'comments' | 'final' | 'sent' | 'signed' | 'expired' | 'void'
 
 export type LegalSignLinkRow = {
   id: string
@@ -129,5 +136,9 @@ export function legalSignView(
 export function legalDocLabel(docType: string): string {
   if (docType === 'nda') return 'NDA'
   if (docType === 'service_agreement') return 'Service agreement'
+  if (docType === 'introducer') return 'Introducer agreement'
+  if (docType === 'partnership') return 'Partnership agreement'
+  if (docType === 'consultancy') return 'Consultancy agreement'
+  if (docType === 'employment') return 'Employment agreement'
   return 'Document'
 }

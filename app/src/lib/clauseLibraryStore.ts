@@ -38,6 +38,7 @@ export async function saveContractClause(
           status: input.status,
           sort_order: input.sort_order,
           notes: input.notes,
+          ...(input.agreement_types ? { agreement_types: input.agreement_types } : {}),
           updated_at: now,
         })
         .eq('id', id),
@@ -55,6 +56,7 @@ export async function saveContractClause(
       status: input.status,
       sort_order: input.sort_order,
       notes: input.notes,
+      ...(input.agreement_types ? { agreement_types: input.agreement_types } : {}),
       created_by: author,
       created_at: now,
       updated_at: now,
