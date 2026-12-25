@@ -1,9 +1,10 @@
 /** M6 leave request helpers (pure). */
 
-export type LeaveType = 'annual' | 'sick' | 'unpaid' | 'other'
+export type LeaveType = 'annual' | 'sick' | 'lieu' | 'unpaid' | 'other'
 export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'canceled'
 export type LeaveDecision = 'approve' | 'reject' | 'cancel'
 
+/** Types HR can record directly. Leave in lieu comes from approved overtime (My Space). */
 export const LEAVE_TYPES: LeaveType[] = ['annual', 'sick', 'unpaid', 'other']
 
 export function leaveDaysInclusive(startsOn: string, endsOn: string): number {

@@ -43,6 +43,9 @@ export {
   WAIT_BUCKET_KEYS,
 } from './quoteChase'
 
+// Sales Desk (Phase 3D): funnel, stale deals, follow-ups and outreach queues. Read only.
+export { salesDeskSummary } from './salesDesk'
+
 /** Every tool the server offers. A test fails if anything risky sneaks in. */
 export const MCP_READ_TOOLS = [
   'search_accounts',
@@ -57,6 +60,8 @@ export const MCP_READ_TOOLS = [
   'dashboard_summary',
   'list_invoice_aging',
   'list_quote_followups',
+  // Sales Desk summary: counts and short lists, never sends anything.
+  'sales_desk_summary',
   // One client, everything: the same view as the client page.
   'get_client_360',
 ] as const
@@ -202,6 +207,8 @@ export const MCP_TOOL_DEPARTMENTS: Record<string, McpDepartment[]> = {
   add_quote_note: ['sales', 'finance'],
   // Quote follow-up chasing (whoever reads quotes)
   list_quote_followups: ['sales', 'finance'],
+  // Sales Desk summary (read only)
+  sales_desk_summary: ['sales'],
   add_quote_chase_note: ['sales', 'finance'],
   complete_quote_chase_task: ['sales', 'finance'],
   // Client page (whoever reads accounts; money still follows each table's rules)

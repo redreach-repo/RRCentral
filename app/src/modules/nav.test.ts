@@ -33,7 +33,7 @@ describe('sidebar groups (rebuilt Nov 2026)', () => {
   })
 
   it('gives Sales its own pages only', () => {
-    expect(groupPaths('sales')).toEqual(['/quick-add', '/deals', '/crm', '/sales', '/ctrm', '/clients', '/quotations', '/quote-followup', '/client-pos', '/marketing', '/outreach'])
+    expect(groupPaths('sales')).toEqual(['/quick-add', '/sales-desk', '/deals', '/crm', '/sales', '/ctrm', '/clients', '/quotations', '/quote-followup', '/client-pos', '/marketing', '/outreach'])
   })
 
   it('gives Operations client care, delivery, contracts, projects, stock and files', () => {
@@ -62,14 +62,14 @@ describe('sidebar groups (rebuilt Nov 2026)', () => {
 
 describe('Settings > Modules switches still hide the same pages', () => {
   const cases: [string, string[]][] = [
-    ['overview', ['/app', '/guide', '/dashboards']],
-    ['sales', ['/quick-add', '/deals', '/crm', '/follow-ups', '/sales', '/ctrm', '/outreach']],
+    ['overview', ['/app', '/my-space', '/guide', '/dashboards']],
+    ['sales', ['/quick-add', '/sales-desk', '/deals', '/crm', '/follow-ups', '/sales', '/ctrm', '/outreach']],
     ['documents', ['/clients', '/quotations', '/quote-followup', '/invoices', '/service-contracts', '/receivables', '/client-pos', '/delivery-notes', '/customer-files']],
     ['clients', ['/accounts', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
     ['delivery', ['/products', '/delivery-settings', '/build-templates', '/agreements', '/agreement-template', '/nda-template', '/clause-library', '/obligations', '/vault']],
     ['ops', ['/app/wanders', '/catalog', '/inventory', '/purchase-orders', '/projects', '/construction-sites', '/eng-register', '/templates', '/domains']],
     ['finance', ['/payments', '/expenses', '/vendors', '/supplier-advances', '/ledger', '/reports', '/planning-goals', '/mrr', '/insights', '/duplicates']],
-    ['hr', ['/hr/people', '/hr/leave', '/hr/attendance']],
+    ['hr', ['/hr/people', '/hr/leave', '/hr/attendance', '/hr/requests']],
     ['payroll', ['/payroll']],
     ['marketing', ['/marketing']],
     ['saasBilling', ['/saas-billing']],

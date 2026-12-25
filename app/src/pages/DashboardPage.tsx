@@ -44,6 +44,7 @@ import NewLeadsCard from '../components/leads/NewLeadsCard'
 import ReceivablesCard from '../components/invoices/ReceivablesCard'
 import QuoteFollowUpCard from '../components/quotations/QuoteFollowUpCard'
 import SalesDocumentsCard from '../components/dashboard/SalesDocumentsCard'
+import WhosAwayCard from '../components/dashboard/WhosAwayCard'
 import { domainAlertLabel, domainRenewalAlerts } from '../lib/domainAlerts'
 import { syncUnansweredQuoteFollowUps } from '../lib/quoteFollowUpSync'
 import { useSettings } from '../contexts/SettingsContext'
@@ -495,6 +496,7 @@ export default function DashboardPage() {
 
       {userRole === 'staff' || salesLocked ? null : <ReceivablesCard canWork={roleAtLeast(userRole, 'sales')} />}
       {userRole === 'staff' ? null : <QuoteFollowUpCard canWork={roleAtLeast(userRole, 'sales')} />}
+      <WhosAwayCard />
       {roleAtLeast(userRole, 'manager') ? <SalesDocumentsCard /> : null}
 
       <section className={dash.section} aria-label="Needs attention">

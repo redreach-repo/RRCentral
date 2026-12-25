@@ -20,3 +20,11 @@ Apply `20261230130000_hr_leave.sql`. Enable HR module flag.
 ## Tests
 - `app/src/lib/hrLeave.test.ts`
 - `supabase/tests/modules/hr_leave_test.sql`
+
+## Self-service (Phase 3)
+
+Employees now request and cancel their own leave in My Space, with balances
+per type and a team calendar. Leave in lieu (`lieu`) comes from approved
+overtime. Allowances are set under Team requests. `rr_hr_leave_decide` was
+tightened at the same time: only the employee or HR can cancel a request, and
+a manager cannot approve their own leave. See `docs/my-space-and-sales-desk.md`.

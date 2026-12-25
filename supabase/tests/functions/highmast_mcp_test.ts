@@ -29,6 +29,8 @@ const EXPECTED_TOOLS = [
   "list_quote_followups", "add_quote_chase_note", "complete_quote_chase_task",
   // One client, everything (read only, same view as the client page).
   "get_client_360",
+  // Sales Desk summary (read only: never sends, drafts or approves outreach).
+  "sales_desk_summary",
   // Read-only PDF tools (tools_pdf.ts): every key, limited by what its member can see.
   "get_delivery_note_pdf", "get_invoice_pdf", "get_quote_pdf",
 ].sort()

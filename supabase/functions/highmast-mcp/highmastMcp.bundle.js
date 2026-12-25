@@ -2895,6 +2895,103 @@ function quoteFollowupSummary(rows, today, max = 20) {
   };
 }
 
+// src/lib/salesDesk.ts
+var STALE_DAYS = 90;
+var FIRST_FOLLOW_UP_DAY = 4;
+var SECOND_FOLLOW_UP_DAY = 10;
+var DEAL_KIND_NAME = {
+  company: "Company pipeline",
+  ai_crm: "AI CRM",
+  ctrm_next: "CTRM Next"
+};
+var WON = { company: ["won"], ai_crm: ["signed"], ctrm_next: ["signed"] };
+var LOST = { company: ["lost"], ai_crm: ["lost"], ctrm_next: ["lost"] };
+function dealOutcome(kind, stage) {
+  const s2 = (stage || "").toLowerCase();
+  if (WON[kind].includes(s2)) return "won";
+  if (LOST[kind].includes(s2)) return "lost";
+  return "open";
+}
+var FUNNEL_STAGES = {
+  company: PIPELINE_STAGES.map((s2) => ({ value: s2, label: s2 })),
+  ai_crm: SALES_STAGES,
+  ctrm_next: CTRM_STAGES
+};
+function daysSince(iso, todayIso) {
+  if (!iso) return null;
+  const a = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
+  const b = Date.parse(`${todayIso}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.floor((b - a) / 864e5);
+}
+function buildFunnel(deals) {
+  const out = {};
+  for (const kind of Object.keys(FUNNEL_STAGES)) {
+    const counts = /* @__PURE__ */ new Map();
+    for (const d of deals) if (d.kind === kind) counts.set(d.stage, (counts.get(d.stage) || 0) + 1);
+    const rows = FUNNEL_STAGES[kind].map((s2) => ({ kind, stage: s2.value, label: s2.label, count: counts.get(s2.value) || 0 }));
+    for (const [stage, count] of counts) if (!FUNNEL_STAGES[kind].some((s2) => s2.value === stage)) rows.push({ kind, stage, label: stage || "No stage", count });
+    out[kind] = rows;
+  }
+  return out;
+}
+function staleDeals(deals, todayIso, days = STALE_DAYS) {
+  return deals.filter((d) => dealOutcome(d.kind, d.stage) === "open").map((d) => ({ ...d, days_quiet: daysSince(d.last_activity, todayIso) })).filter((d) => d.days_quiet === null || d.days_quiet > days).sort((a, b) => (b.days_quiet ?? Infinity) - (a.days_quiet ?? Infinity));
+}
+function followUpsDue(deals, todayIso) {
+  return deals.filter((d) => dealOutcome(d.kind, d.stage) === "open" && d.next_action_date && d.next_action_date <= todayIso).map((d) => ({ ...d, days_late: daysSince(d.next_action_date, todayIso) ?? 0 })).sort((a, b) => b.days_late - a.days_late);
+}
+function outreachFollowUps(messages, todayIso) {
+  const byEmail = /* @__PURE__ */ new Map();
+  for (const m of messages) {
+    const key = (m.to_email || m.id).trim().toLowerCase();
+    const list = byEmail.get(key) || [];
+    list.push(m);
+    byEmail.set(key, list);
+  }
+  const day4 = [];
+  const day10 = [];
+  for (const list of byEmail.values()) {
+    const ordered = [...list].sort((a, b) => String(a.sent_at || a.created_at).localeCompare(String(b.sent_at || b.created_at)));
+    const newest2 = ordered[ordered.length - 1];
+    if (ordered.some((m) => ["replied", "bounced", "unsubscribed"].includes(m.status))) continue;
+    if (newest2.status !== "sent") continue;
+    const sent = ordered.filter((m) => m.status === "sent" && m.sent_at);
+    if (!sent.length) continue;
+    const firstAge = daysSince(sent[0].sent_at, todayIso) ?? 0;
+    const newestAge = daysSince(newest2.sent_at, todayIso) ?? 0;
+    if (sent.length === 1 && newestAge >= FIRST_FOLLOW_UP_DAY) day4.push({ ...newest2, days_since_sent: newestAge });
+    else if (sent.length === 2 && firstAge >= SECOND_FOLLOW_UP_DAY) day10.push({ ...newest2, days_since_sent: firstAge });
+  }
+  const byAge = (a, b) => b.days_since_sent - a.days_since_sent;
+  return { day4: day4.sort(byAge), day10: day10.sort(byAge) };
+}
+function outreachToday(messages, todayIso, quota, senderId) {
+  const mine = senderId ? messages.filter((m) => m.sender_id === senderId) : messages;
+  const sent = mine.filter((m) => (m.status === "sent" || m.status === "replied") && (m.sent_at || "").slice(0, 10) === todayIso).length;
+  const queued = mine.filter((m) => m.status === "approved" || m.status === "ready").length;
+  const replies = mine.filter((m) => m.status === "replied" && (m.updated_at || "").slice(0, 10) === todayIso).length;
+  const q = Math.max(0, Math.floor(quota || 0));
+  return { sent, queued, replies, quota: q, left: Math.max(0, q - sent), percent: q ? Math.min(100, Math.floor(sent * 100 / q)) : 0 };
+}
+function salesDeskSummary(input) {
+  const max = input.max ?? 15;
+  const funnel = buildFunnel(input.deals);
+  const stale = staleDeals(input.deals, input.todayIso);
+  const due = followUpsDue(input.deals, input.todayIso);
+  const fu = outreachFollowUps(input.outreach, input.todayIso);
+  const brief = (d) => ({ pipeline: DEAL_KIND_NAME[d.kind], deal: d.name, stage: d.stage, next_action: d.next_action || null });
+  return {
+    today: input.todayIso,
+    outreach_today: outreachToday(input.outreach, input.todayIso, input.quota),
+    funnel: Object.fromEntries(Object.entries(funnel).map(([k, rows]) => [k, rows.map((r) => ({ stage: r.label, deals: r.count }))])),
+    follow_ups_due: { count: due.length, items: due.slice(0, max).map((d) => ({ ...brief(d), days_late: d.days_late })) },
+    stale_deals: { count: stale.length, items: stale.slice(0, max).map((d) => ({ ...brief(d), days_quiet: d.days_quiet })) },
+    outreach_day4: { count: fu.day4.length, items: fu.day4.slice(0, max).map((m) => ({ company: m.company, subject: m.subject, days_since_sent: m.days_since_sent })) },
+    outreach_day10: { count: fu.day10.length, items: fu.day10.slice(0, max).map((m) => ({ company: m.company, subject: m.subject, days_since_sent: m.days_since_sent })) }
+  };
+}
+
 // src/lib/highmastMcp.ts
 var MCP_READ_TOOLS = [
   "search_accounts",
@@ -2909,6 +3006,8 @@ var MCP_READ_TOOLS = [
   "dashboard_summary",
   "list_invoice_aging",
   "list_quote_followups",
+  // Sales Desk summary: counts and short lists, never sends anything.
+  "sales_desk_summary",
   // One client, everything: the same view as the client page.
   "get_client_360"
 ];
@@ -3089,6 +3188,8 @@ var MCP_TOOL_DEPARTMENTS = {
   add_quote_note: ["sales", "finance"],
   // Quote follow-up chasing (whoever reads quotes)
   list_quote_followups: ["sales", "finance"],
+  // Sales Desk summary (read only)
+  sales_desk_summary: ["sales"],
   add_quote_chase_note: ["sales", "finance"],
   complete_quote_chase_task: ["sales", "finance"],
   // Client page (whoever reads accounts; money still follows each table's rules)
@@ -3305,7 +3406,7 @@ var MCP_STALE_DAYS = {
   ai_crm: DEFAULT_STALE_DAYS.sales,
   ctrm_next: DEFAULT_STALE_DAYS.ctrm
 };
-function daysSince(iso, now) {
+function daysSince2(iso, now) {
   if (!iso) return null;
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return null;
@@ -3390,7 +3491,7 @@ export {
   chaseSettingsFrom,
   clampPage,
   companySearchWord,
-  daysSince,
+  daysSince2 as daysSince,
   defaultStages,
   departmentsLabel,
   divisionVertical,
@@ -3417,6 +3518,7 @@ export {
   quoteChaseSettingsFrom,
   quoteFollowupSummary,
   quotePdfNumber,
+  salesDeskSummary,
   sameCompany,
   slaState,
   stageMoveProblem,
