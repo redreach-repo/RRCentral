@@ -2134,6 +2134,7 @@ function legalDocLabel(docType) {
   if (docType === "employment") return "Employment agreement";
   return "Document";
 }
+var DUBAI_OFFSET_MS = 4 * 36e5;
 
 // src/lib/vaultRenewals.ts
 var RENEWAL_WINDOWS = [
