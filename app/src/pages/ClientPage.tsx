@@ -8,6 +8,7 @@ import { formatMoneyAmount } from '../lib/currency'
 import { errorMessage } from '../lib/errors'
 import { roleAtLeast } from '../lib/permissions'
 import { buttonSecondaryStyle, inputStyle } from '../lib/uiStyles'
+import ClientAgreements from '../components/clients/ClientAgreements'
 import styles from './ClientPage.module.css'
 
 const smallBtn = { ...buttonSecondaryStyle, padding: '6px 10px', fontSize: 13 }
@@ -189,7 +190,8 @@ export default function ClientPage() {
             className={`${styles.tab} ${tab === sec.key ? styles.tabActive : ''}`}
             onClick={() => setTab(sec.key)}
           >
-            {sec.label} ({view.counts[sec.key]})
+            {sec.label}
+            {sec.key in view.counts ? ` (${view.counts[sec.key as keyof typeof view.counts]})` : ''}
           </button>
         ))}
       </nav>
@@ -440,6 +442,8 @@ function Section({ k, view, filter }: { k: ClientSectionKey; view: Client360; fi
           ))}
         </Table>
       )
+    case 'agreements':
+      return <ClientAgreements clientId={view.header.id} />
     case 'documents':
       return (
         <Table

@@ -30,6 +30,7 @@ export const CLIENT_SECTIONS = [
   { key: 'payments', label: 'Payments' },
   { key: 'delivery_notes', label: 'Delivery notes' },
   { key: 'contacts', label: 'Contacts' },
+  { key: 'agreements', label: 'Agreements and contracts' },
   { key: 'documents', label: 'Documents' },
   { key: 'tickets', label: 'Support tickets' },
   { key: 'timeline', label: 'Timeline' },
@@ -122,7 +123,8 @@ export type Client360 = {
   documents: DocumentRow[]
   tickets: TicketRow[]
   timeline: TimelineRow[]
-  counts: Record<ClientSectionKey, number>
+  /** Agreements are loaded and counted by their own section. */
+  counts: Record<Exclude<ClientSectionKey, 'agreements'>, number>
 }
 
 export type Client360Input = {
