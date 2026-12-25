@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -520,7 +521,7 @@ export default function Layout() {
         <main id="main-content" className={styles.content} tabIndex={-1}>
           <ErrorBoundary key={location.pathname}>
             <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
-            {pageAllowed ? <Outlet /> : <NoAccessPage />}
+            <Suspense fallback={null}>{pageAllowed ? <Outlet /> : <NoAccessPage />}</Suspense>
           </ErrorBoundary>
         </main>
 

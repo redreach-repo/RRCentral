@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { EXTENSION_MODULES } from './modules/extensions'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
@@ -7,90 +7,11 @@ import { ToastProvider } from './contexts/ToastContext'
 import { TenantProvider } from './contexts/TenantContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { I18nProvider } from './contexts/I18nContext'
-import GuidePage from './pages/GuidePage'
-import AboutProductPage from './pages/AboutProductPage'
-import HrPeoplePage from './pages/HrPeoplePage'
-import HrLeavePage from './pages/HrLeavePage'
-import HrAttendancePage from './pages/HrAttendancePage'
-import ConstructionSitesPage from './pages/ConstructionSitesPage'
-import PlanningGoalsPage from './pages/PlanningGoalsPage'
-import EngFoundationPage from './pages/EngFoundationPage'
-import LedgerPage from './pages/LedgerPage'
-import PayrollPage from './pages/PayrollPage'
-import MarketingPage from './pages/MarketingPage'
-import SaasBillingPage from './pages/SaasBillingPage'
-import IndustryPacksPage from './pages/IndustryPacksPage'
-import WorkspaceSetupPage from './pages/WorkspaceSetupPage'
-import CountryPacksPage from './pages/CountryPacksPage'
-import PurchaseOrdersPage from './pages/PurchaseOrdersPage'
-import ProjectsPage from './pages/ProjectsPage'
-import ClientPosPage from './pages/ClientPosPage'
-import ApprovalsPage from './pages/ApprovalsPage'
-import DsrPage from './pages/DsrPage'
-import PublicApiPage from './pages/PublicApiPage'
-import ThemeStudioPage from './pages/ThemeStudioPage'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
-import DashboardPage from './pages/DashboardPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
-import AccountsPage from './pages/AccountsPage'
-import AccountDetailPage from './pages/AccountDetailPage'
-import ClientReportPage from './pages/ClientReportPage'
-import ClientReportsPage from './pages/ClientReportsPage'
-import DuplicatesPage from './pages/DuplicatesPage'
-import ClientPage from './pages/ClientPage'
-import ClientsPage from './pages/ClientsPage'
-import CtrmIssuesPage from './pages/CtrmIssuesPage'
-import ClientUpdatesPage from './pages/ClientUpdatesPage'
-import FitSheetPage from './pages/FitSheetPage'
-import InvoiceReceiptPage from './pages/InvoiceReceiptPage'
-import QuickAddPage from './pages/QuickAddPage'
-import DeliverySettingsPage from './pages/DeliverySettingsPage'
-import BuildTemplatesPage from './pages/BuildTemplatesPage'
-import AgreementTemplatePage from './pages/AgreementTemplatePage'
-import NdaTemplatePage from './pages/NdaTemplatePage'
-import ClauseLibraryPage from './pages/ClauseLibraryPage'
-import ObligationsBoardPage from './pages/ObligationsBoardPage'
-import LegalSignPage from './pages/LegalSignPage'
-import ClientHealthPage from './pages/ClientHealthPage'
-import MrrPage from './pages/MrrPage'
-import AppErrorsPage from './pages/AppErrorsPage'
-import SystemCheckPage from './pages/SystemCheckPage'
-import InsightsPage from './pages/InsightsPage'
-import SupportPage from './pages/SupportPage'
-import TicketPage from './pages/TicketPage'
-import CtrmPage from './pages/CtrmPage'
-import SalesPipelinePage from './pages/SalesPipelinePage'
-import MyDealsPage from './pages/MyDealsPage'
-import CtrmSummaryPage from './pages/CtrmSummaryPage'
-import ProductsPage from './pages/ProductsPage'
-import CrmPage from './pages/CrmPage'
-import FollowupsPage from './pages/FollowupsPage'
-import QuotationsPage from './pages/QuotationsPage'
-import InvoicesPage from './pages/InvoicesPage'
-import ArAgingPage from './pages/ArAgingPage'
-import QuoteFollowUpPage from './pages/QuoteFollowUpPage'
-import DeliveryNotesPage from './pages/DeliveryNotesPage'
-import CatalogPage from './pages/CatalogPage'
-import InventoryPage from './pages/InventoryPage'
-import PaymentsPage from './pages/PaymentsPage'
-import WandersPage from './pages/WandersPage'
-import TemplatesPage from './pages/TemplatesPage'
-import ReportsPage from './pages/ReportsPage'
-import ExpensesPage from './pages/ExpensesPage'
-import VendorsPage from './pages/VendorsPage'
-import SupplierAdvancesPage from './pages/SupplierAdvancesPage'
-import ServiceContractsPage from './pages/ServiceContractsPage'
-import DomainsPage from './pages/DomainsPage'
-import CustomerFilesPage from './pages/CustomerFilesPage'
-import SettingsPage from './pages/SettingsPage'
-import AuditLogPage from './pages/AuditLogPage'
-import DeletionLogPage from './pages/DeletionLogPage'
-import DocumentPage from './pages/DocumentPage'
-import ClientPortalPage from './pages/ClientPortalPage'
-import QuoteAcceptPage from './pages/QuoteAcceptPage'
 import ShopLayout from './shop/ShopLayout'
 import ShopHomePage from './shop/pages/ShopHomePage'
 import ShopListingPage from './shop/pages/ShopListingPage'
@@ -99,6 +20,87 @@ import CartPage from './shop/pages/CartPage'
 import WishlistPage from './shop/pages/WishlistPage'
 import OrderSuccessPage from './shop/pages/OrderSuccessPage'
 import OrderCancelPage from './shop/pages/OrderCancelPage'
+
+// Each page is its own download, so visitors (the shop especially) fetch only what they open.
+const GuidePage = lazy(() => import('./pages/GuidePage'))
+const AboutProductPage = lazy(() => import('./pages/AboutProductPage'))
+const HrPeoplePage = lazy(() => import('./pages/HrPeoplePage'))
+const HrLeavePage = lazy(() => import('./pages/HrLeavePage'))
+const HrAttendancePage = lazy(() => import('./pages/HrAttendancePage'))
+const ConstructionSitesPage = lazy(() => import('./pages/ConstructionSitesPage'))
+const PlanningGoalsPage = lazy(() => import('./pages/PlanningGoalsPage'))
+const EngFoundationPage = lazy(() => import('./pages/EngFoundationPage'))
+const LedgerPage = lazy(() => import('./pages/LedgerPage'))
+const PayrollPage = lazy(() => import('./pages/PayrollPage'))
+const MarketingPage = lazy(() => import('./pages/MarketingPage'))
+const SaasBillingPage = lazy(() => import('./pages/SaasBillingPage'))
+const IndustryPacksPage = lazy(() => import('./pages/IndustryPacksPage'))
+const WorkspaceSetupPage = lazy(() => import('./pages/WorkspaceSetupPage'))
+const CountryPacksPage = lazy(() => import('./pages/CountryPacksPage'))
+const PurchaseOrdersPage = lazy(() => import('./pages/PurchaseOrdersPage'))
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
+const ClientPosPage = lazy(() => import('./pages/ClientPosPage'))
+const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage'))
+const DsrPage = lazy(() => import('./pages/DsrPage'))
+const PublicApiPage = lazy(() => import('./pages/PublicApiPage'))
+const ThemeStudioPage = lazy(() => import('./pages/ThemeStudioPage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const AccountsPage = lazy(() => import('./pages/AccountsPage'))
+const AccountDetailPage = lazy(() => import('./pages/AccountDetailPage'))
+const ClientReportPage = lazy(() => import('./pages/ClientReportPage'))
+const ClientReportsPage = lazy(() => import('./pages/ClientReportsPage'))
+const DuplicatesPage = lazy(() => import('./pages/DuplicatesPage'))
+const ClientPage = lazy(() => import('./pages/ClientPage'))
+const ClientsPage = lazy(() => import('./pages/ClientsPage'))
+const CtrmIssuesPage = lazy(() => import('./pages/CtrmIssuesPage'))
+const ClientUpdatesPage = lazy(() => import('./pages/ClientUpdatesPage'))
+const FitSheetPage = lazy(() => import('./pages/FitSheetPage'))
+const InvoiceReceiptPage = lazy(() => import('./pages/InvoiceReceiptPage'))
+const QuickAddPage = lazy(() => import('./pages/QuickAddPage'))
+const DeliverySettingsPage = lazy(() => import('./pages/DeliverySettingsPage'))
+const BuildTemplatesPage = lazy(() => import('./pages/BuildTemplatesPage'))
+const AgreementTemplatePage = lazy(() => import('./pages/AgreementTemplatePage'))
+const NdaTemplatePage = lazy(() => import('./pages/NdaTemplatePage'))
+const ClauseLibraryPage = lazy(() => import('./pages/ClauseLibraryPage'))
+const ObligationsBoardPage = lazy(() => import('./pages/ObligationsBoardPage'))
+const LegalSignPage = lazy(() => import('./pages/LegalSignPage'))
+const ClientHealthPage = lazy(() => import('./pages/ClientHealthPage'))
+const MrrPage = lazy(() => import('./pages/MrrPage'))
+const AppErrorsPage = lazy(() => import('./pages/AppErrorsPage'))
+const SystemCheckPage = lazy(() => import('./pages/SystemCheckPage'))
+const InsightsPage = lazy(() => import('./pages/InsightsPage'))
+const SupportPage = lazy(() => import('./pages/SupportPage'))
+const TicketPage = lazy(() => import('./pages/TicketPage'))
+const CtrmPage = lazy(() => import('./pages/CtrmPage'))
+const SalesPipelinePage = lazy(() => import('./pages/SalesPipelinePage'))
+const MyDealsPage = lazy(() => import('./pages/MyDealsPage'))
+const CtrmSummaryPage = lazy(() => import('./pages/CtrmSummaryPage'))
+const ProductsPage = lazy(() => import('./pages/ProductsPage'))
+const CrmPage = lazy(() => import('./pages/CrmPage'))
+const FollowupsPage = lazy(() => import('./pages/FollowupsPage'))
+const QuotationsPage = lazy(() => import('./pages/QuotationsPage'))
+const InvoicesPage = lazy(() => import('./pages/InvoicesPage'))
+const ArAgingPage = lazy(() => import('./pages/ArAgingPage'))
+const QuoteFollowUpPage = lazy(() => import('./pages/QuoteFollowUpPage'))
+const DeliveryNotesPage = lazy(() => import('./pages/DeliveryNotesPage'))
+const CatalogPage = lazy(() => import('./pages/CatalogPage'))
+const InventoryPage = lazy(() => import('./pages/InventoryPage'))
+const PaymentsPage = lazy(() => import('./pages/PaymentsPage'))
+const WandersPage = lazy(() => import('./pages/WandersPage'))
+const TemplatesPage = lazy(() => import('./pages/TemplatesPage'))
+const ReportsPage = lazy(() => import('./pages/ReportsPage'))
+const ExpensesPage = lazy(() => import('./pages/ExpensesPage'))
+const VendorsPage = lazy(() => import('./pages/VendorsPage'))
+const SupplierAdvancesPage = lazy(() => import('./pages/SupplierAdvancesPage'))
+const ServiceContractsPage = lazy(() => import('./pages/ServiceContractsPage'))
+const DomainsPage = lazy(() => import('./pages/DomainsPage'))
+const CustomerFilesPage = lazy(() => import('./pages/CustomerFilesPage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const AuditLogPage = lazy(() => import('./pages/AuditLogPage'))
+const DeletionLogPage = lazy(() => import('./pages/DeletionLogPage'))
+const DocumentPage = lazy(() => import('./pages/DocumentPage'))
+const ClientPortalPage = lazy(() => import('./pages/ClientPortalPage'))
+const QuoteAcceptPage = lazy(() => import('./pages/QuoteAcceptPage'))
 
 /** Staff (VA, freelancers) only work on their accounts, so their home is the account list. */
 function HomeRoute() {
@@ -119,6 +121,7 @@ export default function App() {
       <SettingsProvider>
         <TenantProvider>
         <ToastProvider>
+          <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Navigate to="/login" replace />} />
             <Route element={<ShopLayout />}>
@@ -270,6 +273,7 @@ export default function App() {
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </Suspense>
         </ToastProvider>
         </TenantProvider>
       </SettingsProvider>

@@ -11,6 +11,13 @@ import './index.css'
 import { installErrorReporting } from './lib/errorReporting'
 
 installErrorReporting()
+// A release replaces the page files. A tab opened before it reloads once to get the new ones.
+window.addEventListener('vite:preloadError', (event) => {
+  if (sessionStorage.getItem('hm.reloaded')) return
+  sessionStorage.setItem('hm.reloaded', '1')
+  event.preventDefault()
+  window.location.reload()
+})
 // Demo isolation: in a demo build nothing leaves the browser except to this site and its own Supabase.
 const demo = isDemoBuild()
 if (demo) installBrowserDemoGuard(getSupabaseRuntimeConfig().url)

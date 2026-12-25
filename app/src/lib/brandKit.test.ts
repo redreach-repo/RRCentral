@@ -19,7 +19,7 @@ import {
 
 describe('brandKit', () => {
   it('seeds Red Reach brand colors and default fonts', () => {
-    expect(REDREACH_DEFAULT_BRAND.primary_color).toBe('#C8321A')
+    expect(REDREACH_DEFAULT_BRAND.primary_color).toBe('#CB292C')
     expect(REDREACH_DEFAULT_BRAND.logo_horizontal_path).toContain('redreach-middle-east-fze.png')
     expect(REDREACH_DEFAULT_BRAND.fonts).toEqual({
       heading: 'dm_sans',
@@ -102,7 +102,7 @@ describe('draft validation', () => {
     draft.heading_font = 'source_serif'
     draft.density = 'spacious'
     const patch = draftToBrandKitPatch(draft)
-    expect(patch.primary_color).toBe('#C8321A')
+    expect(patch.primary_color).toBe('#CB292C')
     expect(patch.fonts).toEqual({
       heading: 'source_serif',
       body: 'dm_sans',

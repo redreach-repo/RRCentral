@@ -10,7 +10,7 @@ describe('PRODUCT', () => {
   })
 
   it('keeps the Master Spec brand colours', () => {
-    expect(PRODUCT.colors.red).toBe('#C8321A')
+    expect(PRODUCT.colors.red).toBe('#CB292C')
     expect(PRODUCT.colors.orange).toBe('#E8872A')
   })
 

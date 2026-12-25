@@ -27,12 +27,10 @@ var PRODUCTS = [
     name: "Faith Over Fear",
     category: "christian",
     tagline: "The line that still holds.",
-    description: "Stacked lockup on midweight cotton. Built for Sunday and for the rest of the week. Same cut we run for RR Threads crew tees \u2014 washed, set, and printed to last.",
+    description: "Stacked lockup on midweight cotton. Built for Sunday and for the rest of the week. Same cut we run for RR Threads crew tees: washed, set and printed to last.",
     priceFils: 10900,
     colorIds: CORE,
     defaultColor: "black",
-    rating: 4.8,
-    reviewCount: 214,
     badges: ["bestseller"],
     print: { kind: "stack", lines: ["FAITH", "OVER", "FEAR"] }
   }),
@@ -47,8 +45,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: ["cream", "black", "navy"],
     defaultColor: "cream",
-    rating: 4.7,
-    reviewCount: 128,
     print: { kind: "lockup", over: "BLESSED", under: "NOT LUCKY" }
   }),
   p({
@@ -62,8 +58,6 @@ var PRODUCTS = [
     priceFils: 10900,
     colorIds: DARK,
     defaultColor: "navy",
-    rating: 4.9,
-    reviewCount: 301,
     badges: ["bestseller"],
     print: { kind: "verse", text: "For God so loved the world", ref: "John 3:16" }
   }),
@@ -79,8 +73,6 @@ var PRODUCTS = [
     compareAtFils: 10900,
     colorIds: CORE,
     defaultColor: "white",
-    rating: 4.6,
-    reviewCount: 87,
     badges: ["sale"],
     print: { kind: "script", text: "walk by faith", sub: "not by sight" }
   }),
@@ -95,8 +87,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: ["sand", "black", "olive"],
     defaultColor: "sand",
-    rating: 4.8,
-    reviewCount: 156,
     print: { kind: "script", text: "be still" }
   }),
   p({
@@ -110,8 +100,6 @@ var PRODUCTS = [
     priceFils: 10900,
     colorIds: WARM,
     defaultColor: "burgundy",
-    rating: 4.5,
-    reviewCount: 64,
     badges: ["new"],
     print: { kind: "mark", mark: "sun", caption: "SALT & LIGHT" }
   }),
@@ -126,8 +114,6 @@ var PRODUCTS = [
     priceFils: 11900,
     colorIds: DARK,
     defaultColor: "black",
-    rating: 4.7,
-    reviewCount: 92,
     print: { kind: "stack", lines: ["GRACE", "UPON", "GRACE"] }
   }),
   p({
@@ -141,8 +127,6 @@ var PRODUCTS = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: "black",
-    rating: 4.6,
-    reviewCount: 240,
     badges: ["bestseller"],
     print: { kind: "stack", lines: ["LESS TALK", "MORE COFFEE"] }
   }),
@@ -157,8 +141,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: ["black", "burgundy", "cream"],
     defaultColor: "black",
-    rating: 4.4,
-    reviewCount: 171,
     print: { kind: "script", text: "main character energy" }
   }),
   p({
@@ -173,8 +155,6 @@ var PRODUCTS = [
     compareAtFils: 11900,
     colorIds: ["cream", "sand", "black"],
     defaultColor: "cream",
-    rating: 4.5,
-    reviewCount: 133,
     badges: ["sale"],
     print: { kind: "lockup", over: "SOFT LIFE", under: "LOADING\u2026" }
   }),
@@ -189,8 +169,6 @@ var PRODUCTS = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: "white",
-    rating: 4.7,
-    reviewCount: 98,
     print: { kind: "script", text: "do it scared" }
   }),
   p({
@@ -204,8 +182,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: ["navy", "black", "olive"],
     defaultColor: "navy",
-    rating: 4.3,
-    reviewCount: 76,
     badges: ["new"],
     print: { kind: "stack", lines: ["MONDAY", "CAN WAIT"] }
   }),
@@ -220,8 +196,6 @@ var PRODUCTS = [
     priceFils: 10900,
     colorIds: EARTH,
     defaultColor: "olive",
-    rating: 4.6,
-    reviewCount: 119,
     print: { kind: "lockup", over: "OUT OF OFFICE", under: "FOREVER" }
   }),
   p({
@@ -235,8 +209,6 @@ var PRODUCTS = [
     priceFils: 8900,
     colorIds: DARK,
     defaultColor: "charcoal",
-    rating: 4.4,
-    reviewCount: 205,
     print: { kind: "script", text: "trust the process" }
   }),
   p({
@@ -250,8 +222,6 @@ var PRODUCTS = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: "black",
-    rating: 4.8,
-    reviewCount: 188,
     badges: ["bestseller"],
     print: { kind: "mark", mark: "dot" }
   }),
@@ -266,8 +236,6 @@ var PRODUCTS = [
     priceFils: 8900,
     colorIds: ["white", "sand", "navy"],
     defaultColor: "white",
-    rating: 4.5,
-    reviewCount: 73,
     print: { kind: "mark", mark: "line" }
   }),
   p({
@@ -281,8 +249,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: DARK,
     defaultColor: "black",
-    rating: 4.6,
-    reviewCount: 61,
     print: { kind: "mark", mark: "circle" }
   }),
   p({
@@ -297,8 +263,6 @@ var PRODUCTS = [
     compareAtFils: 9900,
     colorIds: ["cream", "white", "sand"],
     defaultColor: "cream",
-    rating: 4.2,
-    reviewCount: 44,
     badges: ["sale"],
     print: { kind: "mark", mark: "dot", caption: "NEG SPACE" }
   }),
@@ -313,8 +277,6 @@ var PRODUCTS = [
     priceFils: 10900,
     colorIds: ["black", "white", "olive"],
     defaultColor: "black",
-    rating: 4.7,
-    reviewCount: 39,
     badges: ["new"],
     print: { kind: "lockup", over: "UNTITLED", under: "NO. 07" }
   }),
@@ -329,8 +291,6 @@ var PRODUCTS = [
     priceFils: 7900,
     colorIds: ["black", "white", "sand", "navy", "olive", "cream"],
     defaultColor: "white",
-    rating: 4.9,
-    reviewCount: 412,
     badges: ["bestseller"],
     print: { kind: "blank" }
   }),
@@ -345,8 +305,6 @@ var PRODUCTS = [
     priceFils: 10900,
     colorIds: DARK,
     defaultColor: "black",
-    rating: 4.7,
-    reviewCount: 256,
     badges: ["bestseller"],
     print: { kind: "stack", lines: ["DUBAI", "NIGHTS"] }
   }),
@@ -361,8 +319,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: ["navy", "sand", "black"],
     defaultColor: "navy",
-    rating: 4.6,
-    reviewCount: 141,
     print: { kind: "mark", mark: "pin", caption: "25.2048\xB0 N" }
   }),
   p({
@@ -376,8 +332,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: EARTH,
     defaultColor: "sand",
-    rating: 4.5,
-    reviewCount: 88,
     print: { kind: "mark", mark: "wave", caption: "DESERT FREQUENCY" }
   }),
   p({
@@ -392,8 +346,6 @@ var PRODUCTS = [
     compareAtFils: 12900,
     colorIds: WARM,
     defaultColor: "cream",
-    rating: 4.4,
-    reviewCount: 167,
     badges: ["sale"],
     print: { kind: "lockup", over: "FRIDAY", under: "BRUNCH CLUB" }
   }),
@@ -408,8 +360,6 @@ var PRODUCTS = [
     priceFils: 8900,
     colorIds: CORE,
     defaultColor: "black",
-    rating: 4.3,
-    reviewCount: 95,
     print: { kind: "script", text: "no caption needed" }
   }),
   p({
@@ -423,8 +373,6 @@ var PRODUCTS = [
     priceFils: 9900,
     colorIds: ["charcoal", "black", "olive"],
     defaultColor: "charcoal",
-    rating: 4.5,
-    reviewCount: 58,
     badges: ["new"],
     print: { kind: "mark", mark: "line", caption: "CITY LIMITS" }
   }),
@@ -439,8 +387,6 @@ var PRODUCTS = [
     priceFils: 11900,
     colorIds: ["navy", "black", "white"],
     defaultColor: "navy",
-    rating: 4.6,
-    reviewCount: 47,
     print: { kind: "mark", mark: "wave", caption: "GULF STREAM" }
   }),
   p({
@@ -454,8 +400,6 @@ var PRODUCTS = [
     priceFils: 10900,
     colorIds: DARK,
     defaultColor: "black",
-    rating: 4.8,
-    reviewCount: 112,
     print: { kind: "stack", lines: ["AFTER", "HOURS"] }
   })
 ];

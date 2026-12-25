@@ -15,7 +15,7 @@ export const PRODUCT = {
   /** Tenant document and email footers. */
   poweredBy: 'Powered by HighMast',
   colors: {
-    red: '#C8321A',
+    red: '#CB292C',
     orange: '#E8872A',
     charcoal: '#1A1A1A',
     grey: '#6E6E6E',
