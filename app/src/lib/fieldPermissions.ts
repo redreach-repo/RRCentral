@@ -13,6 +13,10 @@ export type FieldKey =
   | 'company.trn'
   | 'company.bank'
   | 'vendor.trn'
+  | 'hr.salary'
+  | 'hr.iban'
+  | 'hr.id_numbers'
+  | 'payroll.amounts'
 
 type FieldRule = {
   /** Capability required to see the value. */
@@ -33,6 +37,27 @@ export const FIELD_RULES: Record<FieldKey, FieldRule> = {
   'company.bank': { view: 'settings.manage' },
   /** Vendor TRN on expense/vendor screens. */
   'vendor.trn': { view: ['accounts.viewAll', 'accounts.write'], edit: 'accounts.write' },
+  /** Phase 1B: same rule as rr_sensitive_field_allowed() in the database (safe default: managers and admins). */
+  'hr.salary': { view: 'hr.sensitive' },
+  'hr.iban': { view: 'hr.sensitive' },
+  'hr.id_numbers': { view: 'hr.sensitive' },
+  'payroll.amounts': { view: 'hr.sensitive' },
+}
+
+const SENSITIVE_FIELDS: ReadonlySet<FieldKey> = new Set(['hr.salary', 'hr.iban', 'hr.id_numbers', 'payroll.amounts'])
+
+/**
+ * Sensitive HR / payroll fields with the company scope setting applied
+ * (Settings, Approvals and sensitive data). 'admin_only' narrows them to admins.
+ * The database makes the same decision; this only keeps the screens in step.
+ */
+export function canViewSensitiveField(
+  role: UserRole | null | undefined,
+  field: FieldKey,
+  scope: 'manager_admin' | 'admin_only' = 'manager_admin',
+): boolean {
+  if (SENSITIVE_FIELDS.has(field) && scope === 'admin_only') return role === 'admin'
+  return canViewField(role, field)
 }
 
 function anyPermission(role: UserRole | null | undefined, needed: Permission | Permission[]): boolean {

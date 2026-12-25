@@ -1,6 +1,7 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseConfig'
 import type { UserRole } from './types'
 import { PRODUCT } from './product'
+import { twoStepResetSchema } from './schemas/security'
 
 /**
  * Two step sign in: after the password, admins, managers and Sales enter a 6 digit
@@ -94,4 +95,32 @@ export async function teamTwoStep(): Promise<TeamTwoStep[]> {
   const { data, error } = await getSupabaseClient().rpc('rr_team_two_step')
   if (error) throw error
   return (data || []) as TeamTwoStep[]
+}
+
+/**
+ * Admins only, with two step done: remove another team member's authenticator
+ * (lost phone). They are signed out and set up a new one at the next sign in.
+ * Logged in the audit log. Not for your own account (docs/TWO_STEP_RECOVERY.md).
+ */
+export async function resetTeamMemberTwoStep(email: string, reason: string): Promise<number> {
+  const v = twoStepResetSchema.parse({ email, reason })
+  const { data, error } = await getSupabaseClient().functions.invoke('manage-auth-user', {
+    body: { action: 'reset_two_step', email: v.email, reason: v.reason },
+  })
+  if (error) {
+    let detail = error.message || 'Could not reset two step sign in'
+    try {
+      const ctx = (error as { context?: Response }).context
+      if (ctx && typeof ctx.json === 'function') {
+        const body = (await ctx.json()) as { error?: string }
+        if (body?.error) detail = body.error
+      }
+    } catch {
+      /* keep the first message */
+    }
+    throw new Error(detail)
+  }
+  const payload = (data || {}) as { error?: string; removed?: number }
+  if (payload.error) throw new Error(payload.error)
+  return Number(payload.removed) || 0
 }

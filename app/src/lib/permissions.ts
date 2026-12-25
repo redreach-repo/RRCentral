@@ -28,6 +28,8 @@ export type Permission =
   | 'support.workingWeek'
   | 'ctrm.commission'
   | 'system.check'
+  /** Salaries, IBANs, ID numbers and payroll amounts (Phase 1B; the database also checks two step and the company scope). */
+  | 'hr.sensitive'
 
 /**
  * Hierarchy: admin > manager > sales, plus two restricted roles
@@ -53,6 +55,7 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'quote.deleteAny',
     'finance.reports',
     'finance.profit',
+    'hr.sensitive',
     'crm.viewAll',
     'legacy.access',
     'accounts.viewAll',
@@ -74,6 +77,7 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'quote.deleteAny',
     'finance.reports',
     'finance.profit',
+    'hr.sensitive',
     'crm.viewAll',
     'legacy.access',
     'accounts.viewAll',

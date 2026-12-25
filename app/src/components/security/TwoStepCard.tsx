@@ -5,7 +5,7 @@ import { useI18n } from '../../contexts/I18nContext'
 import { useToast } from '../../contexts/ToastContext'
 import { can } from '../../lib/permissions'
 import { errorMessage } from '../../lib/errors'
-import { TWO_STEP_ROLES, removeAuthenticator, teamTwoStep, type TeamTwoStep } from '../../lib/twoStep'
+import { TWO_STEP_ROLES, removeAuthenticator, resetTeamMemberTwoStep, teamTwoStep, type TeamTwoStep } from '../../lib/twoStep'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../../lib/listIo'
 import { buttonSecondaryStyle, cardStyle, colors, sectionTitleStyle } from '../../lib/uiStyles'
 import type { UserRole } from '../../lib/types'
@@ -23,7 +23,7 @@ function emailKey(email: string): string {
 
 /** Settings card: your own two step sign in, and for admins who on the team has it. */
 export default function TwoStepCard() {
-  const { userRole, isLocalMode } = useAuth()
+  const { userRole, isLocalMode, user } = useAuth()
   const { t } = useI18n()
   const { showToast } = useToast()
   const [team, setTeam] = useState<TeamTwoStep[] | null>(null)
@@ -50,6 +50,22 @@ export default function TwoStepCard() {
 
   const liveEligible = (team || []).filter((row) => row.active && TWO_STEP_ROLES.includes(row.role as UserRole))
   const shown = csvFiltered && importedRows ? importedRows : liveEligible
+
+  /** Lost phone: remove a team member's authenticator (admin with two step done; not yourself). */
+  async function resetMember(email: string) {
+    const reason = window.prompt(`Reset two step sign in for ${email}? They are signed out and set up a new authenticator next time. Reason (for the audit log):`, 'Lost phone')
+    if (reason == null) return
+    setBusy(true)
+    try {
+      const removed = await resetTeamMemberTwoStep(email, reason)
+      showToast(removed ? `Two step reset for ${email}` : `${email} had no authenticator`, 'success')
+      setTeam(await teamTwoStep())
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not reset two step sign in'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function reset() {
     if (!window.confirm('Remove your authenticator? You will set up a new one the next time you sign in.')) return
@@ -218,8 +234,20 @@ export default function TwoStepCard() {
               <span>
                 {row.email} <span style={{ color: colors.muted2 }}>({row.role})</span>
               </span>
-              <span style={{ color: row.has_two_step ? colors.success : colors.warn }}>
-                {row.has_two_step ? 'Set up' : 'Not yet'}
+              <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <span style={{ color: row.has_two_step ? colors.success : colors.warn }}>
+                  {row.has_two_step ? 'Set up' : 'Not yet'}
+                </span>
+                {isAdmin && row.has_two_step && !csvFiltered && emailKey(row.email) !== emailKey(user?.email || '') ? (
+                  <button
+                    type="button"
+                    style={{ ...buttonSecondaryStyle, padding: '2px 8px', fontSize: 12 }}
+                    disabled={busy}
+                    onClick={() => void resetMember(row.email)}
+                  >
+                    Reset
+                  </button>
+                ) : null}
               </span>
             </li>
           ))}

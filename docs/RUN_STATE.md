@@ -14,8 +14,13 @@ Last run: **A1 (money and field-level encryption)**, 2026-11-15, branch `build/s
 ## Half done
 - See `docs/REMAINING.md` "A1 not done" (float money outside the core path, Edge Functions reading tokens, HR page plain columns, invoice column scale).
 
+## Phase 1B + 1C (2026-12-25, branch `fix/highmast-phase-1bc-roles-two-step`)
+- The #419 question is settled on live by `20261321090000_hr_payroll_manager_only` (managers and admins only). The safe default stays, behind a company setting (`sensitive_fields_scope`).
+- Security settings, two step in the database, field permission scope and maker-checker: `20261358090000`, `docs/MIGRATIONS.md`, recovery in `docs/TWO_STEP_RECOVERY.md`.
+- Record rules (`record_rules`, app-evaluated stub) unchanged: Sales lockdown (`20261332090000`) already enforces own-client rules in RLS.
+
 ## Next
-- A2: roles, record rules, field permissions, maker checker, Zod (needs the #419 permission question settled first).
+- Phase 2 after the owner confirms Phase 1.
 
 ## Test commands
 ```bash
