@@ -122,8 +122,8 @@ function securityMetaTags(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), securityMetaTags(), spaFallback404(), stripeCheckoutPlugin()],
-  // VITE_BASE=/RRCentral/staging/ builds the staging copy (see docs/STAGING.md).
-  base: process.env.VITE_BASE || '/RRCentral/',
+  // VITE_BASE=/staging/ builds the staging copy (see docs/STAGING.md).
+  base: process.env.VITE_BASE || '/',
   // Broader phone/Chrome support than Vite's default (keeps modern syntax out of very old engines).
   // React 19 still needs a relatively recent browser; this is not IE / Chrome 60 support.
   build: {

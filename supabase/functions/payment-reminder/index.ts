@@ -37,6 +37,7 @@ type Due = { stage: 3 | 7 | 14; daysLate: number; dueDate: string }
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
+  "https://highmast.redreach.ae",
   "http://localhost:5173",
   "http://localhost:4173",
 ]

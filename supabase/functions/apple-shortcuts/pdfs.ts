@@ -228,7 +228,7 @@ export async function getPaymentReceiptInfo(db: SupabaseClient, invoiceId: strin
       reference: p.reference || p.bank_reference || null,
     })),
     receipt_ready: payStatus === "Paid" && payments.length > 0,
-    highmast_url: `https://redreach-repo.github.io/RRCentral/document/receipt/${inv.id}`,
+    highmast_url: `https://highmast.redreach.ae/document/receipt/${inv.id}`,
     pdf: {
       available_via_generated_pdfs: false,
       reason:

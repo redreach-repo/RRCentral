@@ -1,23 +1,23 @@
 /**
  * Live or staging. The staging copy is the same app built with
- * VITE_APP_ENV=staging and VITE_BASE=/RRCentral/staging/, pointed at a
+ * VITE_APP_ENV=staging and VITE_BASE=/staging/, pointed at a
  * separate Supabase project, and published next to the live app.
  */
 
-export const STAGING_BASE = '/RRCentral/staging/'
+export const STAGING_BASE = '/staging/'
 
 export function isStagingBuild(env: { VITE_APP_ENV?: string } = import.meta.env as { VITE_APP_ENV?: string }): boolean {
   return env.VITE_APP_ENV === 'staging'
 }
 
-/** Router basename from Vite's base, e.g. /RRCentral or /RRCentral/staging. */
+/** Router basename from Vite's base, e.g. / or /staging. */
 export function routerBasename(baseUrl: string = import.meta.env.BASE_URL): string {
   return baseUrl.replace(/\/+$/, '') || '/'
 }
 
 /**
  * GitHub Pages serves the live app's 404 page for any unknown address,
- * including staging deep links such as /RRCentral/staging/accounts/123.
+ * including staging deep links such as /staging/accounts/123.
  * The live app sends those to the staging app, which then opens the page.
  */
 export function stagingHandoff(loc: { pathname: string; search: string; hash: string }, staging: boolean): string | null {

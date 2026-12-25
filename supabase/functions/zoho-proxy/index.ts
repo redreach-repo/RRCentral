@@ -12,6 +12,7 @@ const ALLOWED_HOST_RE =
 // ALLOWED_ORIGINS secret (comma-separated).
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
+  "https://highmast.redreach.ae",
   "https://redreach.ae",
   "https://www.redreach.ae",
   "http://localhost:5173",

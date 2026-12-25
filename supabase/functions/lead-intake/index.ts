@@ -32,6 +32,7 @@ import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
+  "https://highmast.redreach.ae",
   "https://redreach.ae",
   "https://www.redreach.ae",
   "http://localhost:5173",

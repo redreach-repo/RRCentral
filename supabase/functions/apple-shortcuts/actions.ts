@@ -47,7 +47,7 @@ type ActionDef = {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const APP_BASE = "https://redreach-repo.github.io/RRCentral"
+const APP_BASE = "https://highmast.redreach.ae"
 
 export const ACTION_CATALOG: ActionDef[] = [
   {

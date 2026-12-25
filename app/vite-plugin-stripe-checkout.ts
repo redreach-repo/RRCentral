@@ -3,7 +3,7 @@ import type { Connect, Plugin, ViteDevServer } from 'vite'
 import { loadEnv } from 'vite'
 import Stripe from 'stripe'
 
-const PATHS = new Set(['/api/create-checkout-session', '/RRCentral/api/create-checkout-session'])
+const PATHS = new Set(['/api/create-checkout-session', '/api/create-checkout-session'])
 
 type CheckoutRequest = {
   lines: Array<{ productId: string; colorId: string; size: string; qty: number }>

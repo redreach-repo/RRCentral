@@ -408,7 +408,7 @@ export function digestDateLabel(d: Digest): string {
   return format(parseISO(d.date), 'EEEE d MMMM')
 }
 
-/** Plain text email. `appUrl` is the app's base, e.g. https://redreach-repo.github.io/RRCentral. */
+/** Plain text email. `appUrl` is the app's base, e.g. https://highmast.redreach.ae. */
 export function digestEmail(d: Digest, appUrl: string): { subject: string; body: string } {
   const base = appUrl.replace(/\/$/, '')
   const count = digestCount(d)

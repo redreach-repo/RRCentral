@@ -27,6 +27,7 @@ type WatchItem = { key: string }
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
+  "https://highmast.redreach.ae",
   "http://localhost:5173",
   "http://localhost:4173",
 ]

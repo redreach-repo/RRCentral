@@ -39,7 +39,7 @@ if (handoff) {
   )
 }
 
-// The live app's service worker covers /RRCentral/, so staging does not install its own.
+// The live app's service worker covers /, so staging does not install its own.
 if (import.meta.env.PROD && !staging && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {

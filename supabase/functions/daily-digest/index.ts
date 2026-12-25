@@ -16,7 +16,7 @@
 //   (default v21.0), optional DIGEST_WHATSAPP_TEMPLATE (default rr_daily_digest)
 //   and DIGEST_WHATSAPP_LANGUAGE (default en)
 //   DIGEST_CRON_SECRET (for the schedule)
-//   optional APP_URL (default https://redreach-repo.github.io/RRCentral)
+//   optional APP_URL (default https://highmast.redreach.ae)
 // Deploy: Actions > Deploy Edge Functions (verify_jwt = false in supabase/config.toml).
 // (the function checks the caller itself, so the schedule can call it).
 
@@ -46,6 +46,7 @@ type DigestRecipient = {
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
+  "https://highmast.redreach.ae",
   "https://redreach.ae",
   "https://www.redreach.ae",
   "http://localhost:5173",
@@ -257,7 +258,7 @@ Deno.serve(withErrorLog("daily-digest", async (req) => {
   }
 
   const { emails, phones } = digestTargets(recipients) as { emails: string[]; phones: string[] }
-  const appUrl = Deno.env.get("APP_URL") || "https://redreach-repo.github.io/RRCentral"
+  const appUrl = Deno.env.get("APP_URL") || "https://highmast.redreach.ae"
   const messages: string[] = []
   let emailStatus: ChannelStatus = emails.length ? "ok" : "no_recipients"
   let whatsappStatus: ChannelStatus = phones.length ? "ok" : "no_recipients"
