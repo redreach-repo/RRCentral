@@ -5,11 +5,11 @@ import { SLA_STATE_LABELS } from '../../lib/support'
 import type { Ticket } from '../../lib/types'
 
 const TONES: Record<SlaState, { bg: string; color: string }> = {
-  ok: { bg: 'rgba(34,197,94,0.16)', color: '#4ade80' },
-  warning: { bg: 'rgba(245,158,11,0.2)', color: '#fbbf24' },
-  breached: { bg: 'rgba(239,68,68,0.22)', color: '#f87171' },
-  met: { bg: 'rgba(156,163,175,0.18)', color: '#d1d5db' },
-  missed: { bg: 'rgba(239,68,68,0.14)', color: '#fca5a5' },
+  ok: { bg: 'var(--status-success-bg)', color: 'var(--status-success-fg)' },
+  warning: { bg: 'var(--status-warning-bg)', color: 'var(--status-warning-fg)' },
+  breached: { bg: 'var(--status-danger-bg)', color: 'var(--status-danger-fg)' },
+  met: { bg: 'var(--status-neutral-bg)', color: 'var(--status-neutral-fg)' },
+  missed: { bg: 'var(--status-danger-bg)', color: 'var(--status-danger-fg)' },
   none: { bg: 'transparent', color: 'inherit' },
 }
 

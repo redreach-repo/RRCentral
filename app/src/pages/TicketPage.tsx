@@ -530,14 +530,14 @@ export default function TicketPage() {
                 key={m.id}
                 data-internal={m.is_internal_note ? 'true' : undefined}
                 style={{
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  border: `1px solid ${m.is_internal_note ? 'rgba(245,158,11,0.45)' : colors.border}`,
+                  padding: '12px 16px',
+                  borderRadius: 18,
+                  border: '1px solid transparent',
                   background: m.is_internal_note
-                    ? 'rgba(245,158,11,0.08)'
+                    ? 'var(--status-warning-bg)'
                     : m.author_kind === 'contact' || m.author_label.endsWith(LOGGED_FOR_CLIENT)
-                      ? 'rgba(255,255,255,0.03)'
-                      : 'rgba(232,93,4,0.08)',
+                      ? 'var(--fill-selected)'
+                      : 'var(--fill-accent)',
                 }}
               >
                 <div style={{ fontSize: 12, color: colors.muted2, marginBottom: 4, display: 'flex', gap: 6, alignItems: 'center' }}>

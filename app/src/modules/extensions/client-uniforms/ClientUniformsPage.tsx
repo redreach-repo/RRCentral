@@ -226,7 +226,7 @@ export default function ClientUniformsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!filtered.length}
             onClick={() => {
               exportListCsv('uniform-sizes.csv', UNIFORM_CSV_HEADERS, uniformCsvRows(filtered, latest))
@@ -239,7 +239,7 @@ export default function ClientUniformsPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               onClick={() => setImportOpen(true)}
               disabled={missingTable}
             >

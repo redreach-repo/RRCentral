@@ -170,7 +170,7 @@ export default function ApprovalsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing}
             onClick={() => importInputRef.current?.click()}
           >
@@ -179,7 +179,7 @@ export default function ApprovalsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!rows.length}
             onClick={() => {
               exportListCsv(

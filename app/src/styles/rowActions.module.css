@@ -10,7 +10,7 @@
   align-items: center;
   gap: 5px;
   max-width: 340px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .toggle,
@@ -23,10 +23,10 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 7px;
-  font-size: 11.5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -37,35 +37,35 @@
 }
 
 .toggle {
-  border: 1px solid rgba(232, 93, 4, 0.45);
-  background: rgba(232, 93, 4, 0.14);
+  border: 1px solid transparent;
+  background: var(--fill-selected);
   color: var(--text);
 }
 
 .toggle:hover {
-  background: rgba(232, 93, 4, 0.24);
+  background: var(--fill-pressed);
 }
 
 .toggleActive {
-  border: 1px solid var(--border-strong);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border: 1px solid transparent;
+  background: var(--fill-accent, var(--fill-pressed));
   color: var(--text);
 }
 
 .toggleActive:hover {
-  background: color-mix(in srgb, var(--text) 12%, transparent);
+  background: var(--fill-pressed);
 }
 
 .btn,
 .btnLink {
-  border: 1px solid var(--border-strong);
-  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border: 1px solid transparent;
+  background: var(--fill-selected);
   color: var(--text);
 }
 
 .btn:hover,
 .btnLink:hover {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--fill-pressed);
   color: var(--text);
 }
 
@@ -90,11 +90,11 @@
 }
 
 .danger {
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  background: rgba(239, 68, 68, 0.1);
-  color: #fb7185;
+  border: 1px solid transparent;
+  background: var(--status-danger-bg);
+  color: var(--status-danger-fg);
 }
 
 .danger:hover {
-  background: rgba(239, 68, 68, 0.18);
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
 }

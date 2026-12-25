@@ -19,6 +19,29 @@ export function chip(active: boolean): CSSProperties {
   }
 }
 
+/** Segmented control track (Apple style): pills sit inside one grey capsule. */
+export const segmentTrack: CSSProperties = {
+  display: 'inline-flex',
+  flexWrap: 'wrap',
+  gap: 2,
+  padding: 3,
+  borderRadius: 'var(--radius-xl, 22px)',
+  background: 'var(--fill-selected)',
+  width: 'fit-content',
+  maxWidth: '100%',
+}
+
+export function segment(active: boolean): CSSProperties {
+  return {
+    ...smallBtn,
+    borderRadius: 999,
+    background: active ? 'var(--surface-overlay, var(--card))' : 'transparent',
+    color: colors.text,
+    boxShadow: active ? 'var(--elevation-low)' : 'none',
+    fontWeight: active ? 650 : 500,
+  }
+}
+
 export const TONE: Record<string, string> = {
   danger: 'var(--danger)',
   warn: 'var(--warn)',

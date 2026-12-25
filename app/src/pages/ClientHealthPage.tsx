@@ -220,7 +220,7 @@ export default function ClientHealthPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing || !rows}
             onClick={() => importInputRef.current?.click()}
           >
@@ -229,7 +229,7 @@ export default function ClientHealthPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!boardRows?.length}
             onClick={() => {
               if (!boardRows?.length) return
@@ -254,7 +254,7 @@ export default function ClientHealthPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               onClick={() => {
                 setCsvFiltered(false)
                 setImportedRows(null)

@@ -1201,9 +1201,10 @@ export default function CrmPage() {
             type="button"
             className={docsStyles.newBtn}
             style={{
-              background: 'transparent',
-              color: 'inherit',
-              border: '1px solid var(--border)',
+              background: 'var(--fill-selected)',
+              color: 'var(--text)',
+              border: '1px solid transparent',
+              boxShadow: 'none',
               minHeight: compact ? 44 : undefined,
             }}
             disabled={!entries.length}
@@ -1262,8 +1263,8 @@ export default function CrmPage() {
           role="status"
           style={{
             ...errorBanner,
-            color: colors.muted,
-            background: 'rgba(255,255,255,0.03)',
+            color: colors.text,
+            background: 'var(--fill-hover)',
             border: `1px solid ${colors.border}`,
             display: 'flex',
             flexWrap: 'wrap',
@@ -1808,7 +1809,7 @@ export default function CrmPage() {
                       padding: '8px 10px',
                       borderRadius: 10,
                       border: `1px solid ${colors.border}`,
-                      background: 'rgba(255,255,255,0.03)',
+                      background: 'var(--fill-hover)',
                       fontSize: 12,
                       color: colors.muted,
                     }}

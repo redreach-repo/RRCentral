@@ -166,7 +166,7 @@ export default function CtrmSummaryPage() {
       ) : null}
 
       <article className={styles.sheet}>
-        <div className={styles.muted} style={{ fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+        <div className={styles.muted} style={{ fontSize: 13, fontWeight: 600 }}>
           {t('page.ctrmSummary.kicker')}
         </div>
         <h1>

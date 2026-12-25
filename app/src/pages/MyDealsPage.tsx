@@ -81,10 +81,12 @@ const chip = (bg: string, color: string): CSSProperties => ({
 })
 
 const PIPELINE_CHIPS: Record<DealPipeline, CSSProperties> = {
-  crm: chip('rgba(59,130,246,0.15)', '#93c5fd'),
-  sales: chip('rgba(34,197,94,0.15)', '#4ade80'),
-  ctrm: chip('rgba(168,85,247,0.15)', '#d8b4fe'),
+  crm: chip('var(--status-info-bg)', 'var(--status-info-fg)'),
+  sales: chip('var(--status-success-bg)', 'var(--status-success-fg)'),
+  ctrm: chip('var(--status-neutral-bg)', 'var(--status-neutral-fg)'),
 }
+
+const filterSelectStyle: CSSProperties = { ...selectStyle, width: 'auto', minWidth: 150, flex: '0 1 auto', borderRadius: 999 }
 
 const money = (n: number | null) => (n === null ? '-' : formatAED(n))
 const nice = (iso: string | null) => (iso ? format(parseISO(iso), 'd MMM') : '-')
@@ -423,7 +425,7 @@ export default function MyDealsPage() {
 
   const filterBar = (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
-      <select aria-label="Owner" style={selectStyle} value={filters.owner} onChange={(e) => set({ owner: e.target.value })}>
+      <select aria-label="Owner" style={filterSelectStyle} value={filters.owner} onChange={(e) => set({ owner: e.target.value })}>
         {appUserId ? <option value={appUserId}>My deals</option> : null}
         <option value="all">Everyone</option>
         <option value="none">Nobody owns it</option>
@@ -437,7 +439,7 @@ export default function MyDealsPage() {
       </select>
       <select
         aria-label="Pipeline"
-        style={selectStyle}
+        style={filterSelectStyle}
         value={filters.pipeline}
         onChange={(e) => set({ pipeline: e.target.value as DealFilters['pipeline'] })}
       >
@@ -448,7 +450,7 @@ export default function MyDealsPage() {
           </option>
         ))}
       </select>
-      <select aria-label="Source" style={selectStyle} value={filters.source} onChange={(e) => set({ source: e.target.value })}>
+      <select aria-label="Source" style={filterSelectStyle} value={filters.source} onChange={(e) => set({ source: e.target.value })}>
         <option value="all">Any source</option>
         {sources.map((s) => (
           <option key={s} value={s}>
@@ -456,7 +458,7 @@ export default function MyDealsPage() {
           </option>
         ))}
       </select>
-      <select aria-label="Division" style={selectStyle} value={filters.division} onChange={(e) => set({ division: e.target.value })}>
+      <select aria-label="Division" style={filterSelectStyle} value={filters.division} onChange={(e) => set({ division: e.target.value })}>
         <option value="all">All divisions</option>
         {DIVISIONS.map((d) => (
           <option key={d.code} value={d.code}>
@@ -715,7 +717,7 @@ export default function MyDealsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing || !deals.length}
             onClick={() => importInputRef.current?.click()}
           >
@@ -724,7 +726,7 @@ export default function MyDealsPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!shown.length}
             onClick={() => {
               exportListCsv(

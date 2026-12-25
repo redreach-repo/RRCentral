@@ -998,8 +998,10 @@ export default function SettingsPage() {
           position: 'sticky',
           top: 56,
           zIndex: 5,
-          background: 'linear-gradient(180deg, #0f1216 70%, rgba(15,18,22,0))',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
+          background: 'var(--material-chrome, var(--bg))',
+          backdropFilter: 'var(--material-blur)',
+          WebkitBackdropFilter: 'var(--material-blur)',
+          borderBottom: '1px solid var(--border)',
         }}
       >
         {tocItems.map((item) => (
@@ -1035,7 +1037,7 @@ export default function SettingsPage() {
             <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.55 }}>
               Mode: <strong style={{ color: colors.text }}>Local (this browser only)</strong>
               <br />
-              Database: IndexedDB <code style={{ color: '#ff9f4a' }}>{DB_NAME}</code>
+              Database: IndexedDB <code style={{ color: 'var(--accent-text)' }}>{DB_NAME}</code>
               <br />
               CRM, quotes, invoices, expenses, and settings stay on this device. They are{' '}
               <strong style={{ color: colors.text }}>not</strong> synced to the cloud. Clearing browser
@@ -1687,12 +1689,12 @@ export default function SettingsPage() {
             Zoho API Console
           </a>
           , generate a refresh token with scopes{' '}
-          <code style={{ color: '#ff9f4a' }}>ZohoCalendar.calendar.ALL</code>,{' '}
-          <code style={{ color: '#ff9f4a' }}>ZohoCalendar.event.ALL</code>,{' '}
-          <code style={{ color: '#ff9f4a' }}>ZohoMail.messages.READ</code>,{' '}
-          <code style={{ color: '#ff9f4a' }}>ZohoMail.messages.CREATE</code>,{' '}
-          <code style={{ color: '#ff9f4a' }}>ZohoMail.folders.READ</code>, and{' '}
-          <code style={{ color: '#ff9f4a' }}>ZohoMail.accounts.READ</code>, then paste credentials
+          <code style={{ color: 'var(--accent-text)' }}>ZohoCalendar.calendar.ALL</code>,{' '}
+          <code style={{ color: 'var(--accent-text)' }}>ZohoCalendar.event.ALL</code>,{' '}
+          <code style={{ color: 'var(--accent-text)' }}>ZohoMail.messages.READ</code>,{' '}
+          <code style={{ color: 'var(--accent-text)' }}>ZohoMail.messages.CREATE</code>,{' '}
+          <code style={{ color: 'var(--accent-text)' }}>ZohoMail.folders.READ</code>, and{' '}
+          <code style={{ color: 'var(--accent-text)' }}>ZohoMail.accounts.READ</code>, then paste credentials
           below. Set Calendar sync / Mail to <strong>yes</strong> to enable. Use regional domains if
           your org is on .eu / .in (e.g. <code>https://accounts.zoho.eu</code>). Calendar needs both
           calendar + event scopes - event alone returns 401 when listing calendars.
@@ -1701,7 +1703,7 @@ export default function SettingsPage() {
           <strong style={{ color: colors.text }}>Safari tip:</strong> Zoho blocks direct browser
           calls (error 405). Keep Supabase connected, then deploy the repo edge function once:
           <br />
-          <code style={{ color: '#ff9f4a' }}>
+          <code style={{ color: 'var(--accent-text)' }}>
             npx supabase functions deploy zoho-proxy --project-ref YOUR_PROJECT_REF
           </code>
           <br />

@@ -303,7 +303,7 @@ export default function BuildTemplatesPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               disabled={importing}
               onClick={() => importInputRef.current?.click()}
             >
@@ -313,7 +313,7 @@ export default function BuildTemplatesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!templates.length}
             onClick={() => {
               exportListCsv(
@@ -389,7 +389,7 @@ export default function BuildTemplatesPage() {
                       style={{
                         width: '100%',
                         textAlign: 'left',
-                        background: row.id === selectedId ? 'rgba(232,93,4,0.15)' : 'transparent',
+                        background: row.id === selectedId ? 'var(--fill-accent)' : 'transparent',
                         border: `1px solid ${row.id === selectedId ? colors.accent : 'transparent'}`,
                         borderRadius: 8,
                         padding: '8px 10px',

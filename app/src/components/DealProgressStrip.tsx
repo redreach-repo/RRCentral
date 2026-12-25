@@ -31,9 +31,9 @@ export default function DealProgressStrip({ steps }: { steps: DealStep[] }) {
               fontSize: 11,
               fontWeight: 600,
               letterSpacing: '0.02em',
-              background: step.done ? 'rgba(232, 93, 4, 0.22)' : 'rgba(255,255,255,0.06)',
-              border: `1px solid ${step.done ? 'rgba(232, 93, 4, 0.45)' : 'rgba(255,255,255,0.1)'}`,
-              color: step.done ? '#ffd4a8' : colors.muted2,
+              background: step.done ? 'var(--fill-accent)' : 'var(--fill-hover)',
+              border: '1px solid transparent',
+              color: step.done ? colors.text : colors.muted,
             }}
           >
             <span
@@ -42,7 +42,7 @@ export default function DealProgressStrip({ steps }: { steps: DealStep[] }) {
                 width: 7,
                 height: 7,
                 borderRadius: '50%',
-                background: step.done ? colors.accent : 'rgba(255,255,255,0.25)',
+                background: step.done ? colors.accent : 'var(--border-strong)',
               }}
             />
             {step.label}

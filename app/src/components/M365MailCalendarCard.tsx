@@ -109,17 +109,17 @@ export default function M365MailCalendarCard() {
       </div>
       <p style={{ color: colors.muted, fontSize: 13, marginTop: 8, lineHeight: 1.55 }}>
         Phase A+B: send, inbox/sent, and calendar with delegated{' '}
-        <code style={{ color: '#ff9f4a' }}>Mail.Send</code> +{' '}
-        <code style={{ color: '#ff9f4a' }}>Mail.Read</code> +{' '}
-        <code style={{ color: '#ff9f4a' }}>Calendars.ReadWrite</code>. If you connected before
+        <code style={{ color: 'var(--accent-text)' }}>Mail.Send</code> +{' '}
+        <code style={{ color: 'var(--accent-text)' }}>Mail.Read</code> +{' '}
+        <code style={{ color: 'var(--accent-text)' }}>Calendars.ReadWrite</code>. If you connected before
         Phase B, disconnect and connect again to grant <code>Mail.Read</code>. Set Edge secrets{' '}
         <code>MICROSOFT_CLIENT_ID</code> / <code>MICROSOFT_CLIENT_SECRET</code> (optional{' '}
         <code>MICROSOFT_TENANT_ID</code>, default <code>common</code>). Add redirect URI{' '}
-        <code style={{ color: '#ff9f4a' }}>
+        <code style={{ color: 'var(--accent-text)' }}>
           {status.redirect_uri || '…/functions/v1/m365-mail-calendar'}
         </code>
         , then deploy{' '}
-        <code style={{ color: '#ff9f4a' }}>npx supabase functions deploy m365-mail-calendar</code>.
+        <code style={{ color: 'var(--accent-text)' }}>npx supabase functions deploy m365-mail-calendar</code>.
       </p>
       {isLocalMode ? (
         <p style={{ color: colors.warn, fontSize: 13 }}>Connect Supabase cloud to use Microsoft OAuth.</p>

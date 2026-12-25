@@ -470,7 +470,8 @@ export default function WandersTourOpsPanel({ deals }: { deals: WandersDeal[] })
             type="button"
             style={{
               ...buttonSecondaryStyle,
-              background: tab === id ? colors.accent : 'rgba(255,255,255,0.06)',
+              background: tab === id ? colors.accent : 'var(--fill-selected)',
+                      color: tab === id ? 'var(--on-primary)' : colors.text,
               borderColor: tab === id ? colors.accent : colors.border,
             }}
             onClick={() => setTab(id)}

@@ -423,7 +423,7 @@ export default function ThemeStudioPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing || isLocalMode || !activeCompany}
             onClick={() => importInputRef.current?.click()}
           >
@@ -432,7 +432,7 @@ export default function ThemeStudioPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!kits.length && !editingKit}
             onClick={() => {
               const rows = (kits.length ? kits : [editingKit]).map((k) => {

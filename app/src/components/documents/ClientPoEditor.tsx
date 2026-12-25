@@ -86,7 +86,7 @@ const noteStyle: CSSProperties = {
   border: `1px solid ${colors.border}`,
   background: 'var(--surface-2, transparent)',
 }
-const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 600, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 }
+const sectionLabel: CSSProperties = { fontSize: '1rem', fontWeight: 700, color: colors.text, letterSpacing: '-0.01em' }
 const cellInput: CSSProperties = { ...inputStyle, padding: '6px 8px', fontSize: 13, minWidth: 0 }
 
 function toStr(n: number | null | undefined): string {

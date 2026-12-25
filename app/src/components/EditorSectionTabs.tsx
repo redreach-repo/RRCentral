@@ -13,24 +13,26 @@ function barStyle(count: number): CSSProperties {
   return {
     display: 'grid',
     gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
-    gap: 4,
-    marginBottom: 14,
-    paddingBottom: 10,
-    borderBottom: '1px solid rgba(255,255,255,0.08)',
+    gap: 2,
+    marginBottom: 16,
+    padding: 3,
+    borderRadius: 'var(--radius-pill, 999px)',
+    background: 'var(--fill-selected)',
   }
 }
 
 function tabStyle(active: boolean): CSSProperties {
   return {
     appearance: 'none',
-    background: active ? 'rgba(232,93,4,0.12)' : 'transparent',
-    border: `1px solid ${active ? 'rgba(232,93,4,0.5)' : 'transparent'}`,
-    color: active ? 'var(--text)' : 'var(--text-muted)',
-    borderRadius: 8,
-    padding: '8px 6px',
+    background: active ? 'var(--surface-overlay, var(--card))' : 'transparent',
+    border: '1px solid transparent',
+    boxShadow: active ? 'var(--elevation-low)' : 'none',
+    color: 'var(--text)',
+    borderRadius: 'var(--radius-pill, 999px)',
+    padding: '7px 6px',
     font: 'inherit',
-    fontSize: 12,
-    fontWeight: 600,
+    fontSize: 13,
+    fontWeight: active ? 650 : 500,
     cursor: 'pointer',
     textAlign: 'center',
     minWidth: 0,

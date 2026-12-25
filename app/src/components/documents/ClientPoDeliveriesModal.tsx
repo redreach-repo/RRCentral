@@ -14,7 +14,7 @@ import { buttonPrimaryStyle, buttonSecondaryStyle, colors } from '../../lib/uiSt
 
 const th: CSSProperties = { textAlign: 'right', padding: '4px 6px', fontSize: 12, color: colors.muted, fontWeight: 600 }
 const td: CSSProperties = { textAlign: 'right', padding: '4px 6px', fontSize: 13, borderTop: `1px solid ${colors.border}` }
-const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 600, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 }
+const sectionLabel: CSSProperties = { fontSize: '1rem', fontWeight: 700, color: colors.text, letterSpacing: '-0.01em' }
 const row: CSSProperties = {
   display: 'flex',
   gap: 8,

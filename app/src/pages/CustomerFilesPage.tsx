@@ -375,7 +375,7 @@ export default function CustomerFilesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={importing || !companies.length}
             onClick={() => importInputRef.current?.click()}
           >
@@ -385,7 +385,7 @@ export default function CustomerFilesPage() {
             <button
               type="button"
               className={docsStyles.newBtn}
-              style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+              style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
               onClick={clearCsvFilter}
             >
               Clear CSV filter
@@ -394,7 +394,7 @@ export default function CustomerFilesPage() {
           <button
             type="button"
             className={docsStyles.newBtn}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none' }}
             disabled={!companies.length}
             onClick={() => {
               exportListCsv(
@@ -418,7 +418,7 @@ export default function CustomerFilesPage() {
               target="_blank"
               rel="noreferrer"
               className={docsStyles.newBtn}
-              style={{ textDecoration: 'none', background: 'color-mix(in srgb, var(--text) 8%, transparent)' }}
+              style={{ textDecoration: 'none', background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'none' }}
             >
               <ExternalLink size={16} /> {t('page.customerFiles.openDrive')}
             </a>
@@ -548,8 +548,7 @@ export default function CustomerFilesPage() {
               <header
                 style={{
                   ...cardStyle,
-                  background: 'linear-gradient(135deg, color-mix(in srgb, var(--text) 6%, transparent) 0%, rgba(232,93,4,0.12) 100%)',
-                  borderColor: 'color-mix(in srgb, var(--primary) 40%, transparent)',
+                  background: 'var(--card)',
                 }}
               >
                 <div
@@ -564,10 +563,9 @@ export default function CustomerFilesPage() {
                   <div style={{ minWidth: 0 }}>
                     <div
                       style={{
-                        fontSize: 11,
-                        letterSpacing: '0.08em',
-                        textTransform: 'uppercase',
-                        color: colors.muted2,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: colors.accentText,
                         marginBottom: 6,
                       }}
                     >
@@ -713,7 +711,7 @@ export default function CustomerFilesPage() {
                           borderRadius: 8,
                           border: `1px solid ${c.level === 'warn' ? colors.warn : colors.border}`,
                           background:
-                            c.level === 'warn' ? `${colors.warn}18` : 'rgba(255,255,255,0.03)',
+                            c.level === 'warn' ? `${colors.warn}18` : 'var(--fill-hover)',
                           color: colors.text,
                         }}
                       >

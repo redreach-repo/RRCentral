@@ -184,10 +184,10 @@ export const inputStyle: CSSProperties = {
 
 export const labelStyle: CSSProperties = {
   display: 'block',
-  fontSize: 'var(--text-caption, 0.75rem)',
-  color: colors.muted,
+  fontSize: '0.8125rem',
+  color: colors.text,
   marginBottom: 6,
-  fontWeight: 550,
+  fontWeight: 600,
 }
 
 export const fieldStyle: CSSProperties = {

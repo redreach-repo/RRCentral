@@ -76,10 +76,10 @@ function WidgetCard({ w }: { w: DashboardWidget }) {
         border: `1px solid ${colors.border}`,
         borderRadius: 8,
         padding: 12,
-        background: 'rgba(255,255,255,0.02)',
+        background: 'var(--fill-hover)',
       }}
     >
-      <div style={{ fontSize: 11, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: colors.muted }}>
         {w.type}
       </div>
       <div style={{ fontWeight: 600, marginTop: 4 }}>{w.title}</div>

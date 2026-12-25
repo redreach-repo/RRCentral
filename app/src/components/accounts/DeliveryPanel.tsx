@@ -1006,8 +1006,8 @@ export default function DeliveryPanel({ account, editable, userRole, team, autho
                 marginTop: 12,
                 padding: '10px 12px',
                 borderRadius: 10,
-                border: `1px solid ${timerHere ? 'rgba(232,93,4,0.5)' : colors.border}`,
-                background: timerHere ? 'rgba(232,93,4,0.08)' : 'transparent',
+                border: `1px solid ${timerHere ? 'color-mix(in srgb, var(--primary) 45%, transparent)' : colors.border}`,
+                background: timerHere ? 'var(--fill-accent)' : 'transparent',
               }}
             >
               {timerHere && timer ? (

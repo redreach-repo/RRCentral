@@ -69,7 +69,7 @@ export default function DatabaseSetupCard() {
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none', borderRadius: 8, padding: '6px 10px' }}
           >
             {showAll ? 'Show only to run' : 'Show all'}
           </button>
@@ -77,7 +77,7 @@ export default function DatabaseSetupCard() {
             type="button"
             disabled={loading}
             onClick={() => void load()}
-            style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px' }}
+            style={{ background: 'var(--fill-selected)', color: 'var(--text)', border: '1px solid transparent', boxShadow: 'none', borderRadius: 8, padding: '6px 10px' }}
           >
             {loading ? 'Checking' : 'Check again'}
           </button>
