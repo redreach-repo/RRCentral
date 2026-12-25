@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MCP_READ_TOOLS,
   auditArgs,
   bearerToken,
   clampPage,
@@ -38,8 +39,16 @@ describe('MCP tool list', () => {
         'list_quote_followups', 'add_quote_chase_note', 'complete_quote_chase_task',
         // Client page (fix 3)
         'get_client_360',
+        // Sales Desk (Phase 3D, read only)
+        'sales_desk_summary',
       ].sort(),
     )
+  })
+
+  it('keeps the Sales Desk summary read only and for sales keys', () => {
+    expect((MCP_READ_TOOLS as readonly string[]).includes('sales_desk_summary')).toBe(true)
+    expect(toolAllowedForDepartments('sales_desk_summary', ['sales'])).toBe(true)
+    expect(toolAllowedForDepartments('sales_desk_summary', ['hr', 'payroll', 'finance', 'support'])).toBe(false)
   })
 
   it('offers the chase tools to finance and sales keys only', () => {

@@ -91,6 +91,7 @@ and return `items`, `has_more` and `next_offset`.
 | `list_quotes(status)` | Quotations (read only) |
 | `list_invoices(status, overdue_only)` | Invoices (read only); overdue = unpaid past payment terms |
 | `dashboard_summary()` | Overdue invoices, stale deals, tickets near their reply target, follow-ups due |
+| `sales_desk_summary(max)` | Sales Desk: outreach today against the daily quota, deal counts per stage for the three pipelines, follow-ups due, stale deals (over 90 days quiet), Day 4 and Day 10 outreach follow-up queues. Read only: it never sends, drafts or approves outreach. Department: Sales |
 | `create_lead(company, contact_name, email, phone, title, source, pipeline, notes)` | Checks for an existing company (name without LLC/FZE etc., or contact email) and returns the match instead of a duplicate |
 | `add_timeline_note(account_id or deal_id, text)` | Note on an account or a deal |
 | `move_deal_stage(deal_id, stage)` | Forward only; never to won, lost or signed |

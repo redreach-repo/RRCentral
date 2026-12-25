@@ -20,6 +20,7 @@ import {
   QUOTE_RESPONSE_VALUES,
   quoteChaseSettingsFrom,
   quoteFollowupSummary,
+  salesDeskSummary,
   WAIT_BUCKET_KEYS,
   addDaysIso,
   auditArgs,
@@ -1013,6 +1014,57 @@ export const TOOLS: ToolDef[] = [
         client_pos_visible: data.posVisible,
         ...pageOf(rows, limit, offset),
       }
+    },
+  },
+  {
+    name: "sales_desk_summary",
+    title: "Sales Desk summary",
+    description:
+      "The Sales Desk at a glance: today's outreach against the daily quota (sent, approved and waiting, replies), deal counts per stage for the company pipeline, AI CRM and CTRM Next, follow-ups due (next action date today or earlier), stale deals (open, no activity for over 90 days) and the Day 4 and Day 10 outreach follow-up queues. Read only: it never sends, drafts or approves anything. Outreach numbers show only when the key's member can read outreach.",
+    readOnly: true,
+    input: {
+      max: z.number().int().min(1).max(50).optional().describe("Most items per list (default 15)."),
+    },
+    run: async (a, ctx) => {
+      const today = isoDay(ctx.now())
+      const since = new Date(ctx.now().getTime() - 60 * 86_400_000).toISOString()
+      const soft = async (q: PromiseLike<{ data: unknown; error: unknown }>) => {
+        const res = await q
+        return { rows: (res.error ? [] : res.data || []) as Row[], ok: !res.error }
+      }
+      const [crm, sales, ctrm, outreach, settings] = await Promise.all([
+        soft(ctx.db.from("crm").select("id, company_name, pipeline_stage, owner, next_action, follow_up_date, updated_at, stage_changed_at").is("deleted_at", null).limit(2000)),
+        soft(ctx.db.from("sales_deals").select("id, stage, owner_user_id, next_action, next_action_date, last_touch_at, updated_at, stage_changed_at, accounts(name)").is("deleted_at", null).limit(2000)),
+        soft(ctx.db.from("ctrm_deals").select("id, stage, owner_user_id, next_action, next_action_date, last_touch_at, updated_at, stage_changed_at, accounts(name)").is("deleted_at", null).limit(2000)),
+        soft(ctx.db.from("outreach_messages").select("id, company, to_email, to_name, subject, status, sent_at, created_at, updated_at, sender_id").gte("created_at", since).limit(3000)),
+        soft(ctx.db.from("outreach_settings").select("daily_cap").is("deleted_at", null).limit(1)),
+      ])
+      const latestOf = (...v: unknown[]) => (v.filter(Boolean) as string[]).sort().pop() || null
+      const nameOf = (r: Row) => {
+        const acc = r.accounts as { name?: string } | { name?: string }[] | null
+        return (Array.isArray(acc) ? acc[0]?.name : acc?.name) || "Deal"
+      }
+      const deals = [
+        ...crm.rows.map((r) => ({
+          kind: "company", id: String(r.id), name: String(r.company_name || "Company"), stage: String(r.pipeline_stage || ""), owner: "",
+          next_action: String(r.next_action || ""), next_action_date: (r.follow_up_date as string) || null, last_activity: latestOf(r.updated_at, r.stage_changed_at),
+        })),
+        ...([["ai_crm", sales.rows], ["ctrm_next", ctrm.rows]] as const).flatMap(([kind, list]) =>
+          list.map((r) => ({
+            kind, id: String(r.id), name: nameOf(r), stage: String(r.stage || ""), owner: "",
+            next_action: String(r.next_action || ""), next_action_date: (r.next_action_date as string) || null,
+            last_activity: latestOf(r.last_touch_at, r.updated_at, r.stage_changed_at),
+          }))
+        ),
+      ]
+      const summary = salesDeskSummary({
+        deals: deals as never,
+        outreach: outreach.rows as never,
+        todayIso: today,
+        quota: Number(settings.rows[0]?.daily_cap) || 0,
+        max: typeof a.max === "number" ? a.max : 15,
+      }) as Row
+      return { ...summary, outreach_visible: outreach.ok }
     },
   },
   {
