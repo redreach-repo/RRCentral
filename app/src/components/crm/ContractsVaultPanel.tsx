@@ -33,6 +33,8 @@ import {
   setObligationStatus,
 } from '../../lib/obligationBoardStore'
 import { parseObligationForm } from '../../lib/schemas/obligation'
+import DocumentChainModal from '../documents/DocumentChainModal'
+import type { ChainStart } from '../../lib/documentChain'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows, type ColumnMap } from '../../lib/listIo'
 import { btn, btnGhost, btnPrimary, colors, input } from '../../lib/pageStyles'
 import type {
@@ -105,6 +107,7 @@ export default function ContractsVaultPanel({
   const [newDuty, setNewDuty] = useState('')
   const [newDue, setNewDue] = useState('')
   const [importing, setImporting] = useState(false)
+  const [chainStart, setChainStart] = useState<ChainStart | null>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
 
   const approved = useMemo(() => templateInUse(templates), [templates])
@@ -582,6 +585,9 @@ export default function ContractsVaultPanel({
                         <Send size={14} /> {doc.status === 'draft' ? 'Send for signature' : 'Resend link'}
                       </button>
                     ) : null}
+                    <button type="button" style={btnGhost} onClick={() => setChainStart({ kind: 'agreement', id: doc.id })}>
+                      Chain
+                    </button>
                     {doc.drive_url ? (
                       <a href={doc.drive_url} target="_blank" rel="noreferrer" style={{ ...btn, textDecoration: 'none' }}>
                         <ExternalLink size={14} /> Drive
@@ -639,6 +645,7 @@ export default function ContractsVaultPanel({
           })}
         </div>
       )}
+      <DocumentChainModal start={chainStart} title="Revenue chain" onClose={() => setChainStart(null)} />
     </div>
   )
 }

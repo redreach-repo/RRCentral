@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assembleChain, chainHref, liveQuote, quoteBase, summarizeChain, type DocumentChain } from './documentChain'
+import { agreementName, assembleChain, chainBadges, chainHref, liveQuote, quoteBase, summarizeChain, type DocumentChain } from './documentChain'
 
 const base: DocumentChain = {
   client: 'Sharjah Ready Mix',
@@ -57,5 +57,69 @@ describe('document chain', () => {
   it('links to each document page', () => {
     expect(chainHref('dn', 'x')).toBe('/document/delivery-note/x')
     expect(chainHref('quote', 'x')).toBe('/document/quote/x')
+  })
+})
+
+describe('revenue chain (Phase 2D)', () => {
+  const base: DocumentChain = { client: 'Chain Holdings', quotes: [], pos: [], dns: [], invoices: [], payments: [] }
+
+  it('flags an unsigned agreement and a signed one with nothing after it', () => {
+    const unsigned = summarizeChain(
+      { ...base, agreements: [{ id: 'a', title: 'MSA', doc_type: 'service_agreement', status: 'sent', agreement_number: 'HM-MSA-2026-0001' }] },
+      '2026-12-25',
+    )
+    expect(unsigned.gaps).toContain('HM-MSA-2026-0001 is not signed yet')
+    const signed = summarizeChain(
+      { ...base, agreements: [{ id: 'a', title: 'MSA', doc_type: 'service_agreement', status: 'signed' }] },
+      '2026-12-25',
+    )
+    expect(signed.gaps).toContain('Signed, but no contract or invoice yet')
+  })
+
+  it('counts obligations past due and ignores void agreements', () => {
+    const s = summarizeChain(
+      {
+        ...base,
+        agreements: [{ id: 'v', title: 'Old', doc_type: 'nda', status: 'void' }],
+        obligations: [
+          { id: 'o1', title: 'Kick-off', status: 'open', due_date: '2026-12-01' },
+          { id: 'o2', title: 'Report', status: 'open', due_date: '2027-01-10' },
+          { id: 'o3', title: 'Done', status: 'done', due_date: '2026-11-01' },
+        ],
+      },
+      '2026-12-25',
+    )
+    expect(s.gaps).toContain('1 obligation past due')
+    expect(s.gaps.some((g) => g.includes('not signed'))).toBe(false)
+  })
+
+  it('builds badges only for the steps that apply', () => {
+    const goods = chainBadges({
+      ...base,
+      quotes: [{ id: 'q', reference_number: 'RR-01-26001', status: 'Sent' }],
+    })
+    expect(goods.map((b) => b.key)).toEqual(['quote', 'invoiced'])
+
+    const full = chainBadges({
+      ...base,
+      quotes: [{ id: 'q', reference_number: 'RR-05-26001', status: 'Awarded' }],
+      agreements: [{ id: 'a', title: 'MSA', doc_type: 'service_agreement', status: 'signed', drive_url: 'https://drive.google.com/x' }],
+      obligations: [{ id: 'o', title: 'Kick-off', status: 'open' }],
+      contracts: [{ id: 'c', title: 'Monthly', status: 'active' }],
+      invoices: [{ id: 'i', reference_number: 'RR-05-26001', status: 'Sent' }],
+    })
+    expect(full.map((b) => `${b.key}:${b.tone}`)).toEqual([
+      'quote:done',
+      'agreement:done',
+      'pdf:done',
+      'obligations:open',
+      'contract:done',
+      'invoiced:done',
+    ])
+  })
+
+  it('names agreements by number and version', () => {
+    expect(agreementName({ agreement_number: 'HM-CA-2026-0001', version_no: 2, title: 'x' })).toBe('HM-CA-2026-0001 v2')
+    expect(agreementName({ agreement_number: '', title: 'Consultancy' })).toBe('Consultancy')
   })
 })

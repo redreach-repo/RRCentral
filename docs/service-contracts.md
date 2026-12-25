@@ -194,3 +194,34 @@ Nothing is raised or sent automatically.
   the merge moves them back.
 - The older AI CRM package contracts (accounts, automatic billing) are separate
   and unchanged.
+
+## Revenue chain (HighMast Phase 2D, migration 20261361090000)
+
+Quote, agreement, signed PDF, obligations, service contract and invoices are
+linked so each can show the whole chain:
+
+| Link | Column |
+|------|--------|
+| Agreement to quote | `legal_documents.quotation_id` (client filled from the quote) |
+| Agreement to client | `legal_documents.client_id` (existing rows: only where one client has that name) |
+| Contract to agreement / quote | `service_contracts.legal_document_id` / `quotation_id` |
+| Obligation to milestone invoice | `contract_obligations.invoice_id` |
+| Recurring invoice to contract | `invoices.service_contract_id` (already there) |
+
+Where to see it:
+
+- **Quotations**: the existing Chain view now also lists the agreement,
+  obligations and contract, with a row of badges (Quote, Agreement, Signed PDF,
+  Obligations, Contract, Invoiced). Steps that do not apply are left out.
+- **Company Contracts tab** (vault): **Chain** on each agreement. If no quote
+  is linked yet, pick it there.
+- **Service contracts**: **Chain** on each contract. If no agreement is linked
+  yet, pick it there.
+- **Client page**: new **Agreements and contracts** tab with badges per
+  agreement and contract.
+
+Inside the chain, an open obligation can be linked to its milestone invoice.
+
+The database refuses a link to another company's quote, client, agreement,
+contract or invoice. Until the SQL runs, the chain shows what it showed before
+and the link pickers say the SQL is needed.
