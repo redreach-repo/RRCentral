@@ -6,8 +6,10 @@ import { listCommissions, listDeals as listCtrmDeals, listStageChanges, updateDe
 import { listSalesDeals, updateSalesDeal } from './salesPipelineStore'
 import { CONTRACT_INVOICE_DIVISION_KEY, DEFAULT_CONTRACT_INVOICE_DIVISION } from './contractBilling'
 import { crmMoveProblem, isLostReason, stageMoveProblem } from './dealRules'
-import { dealProblem } from './ctrm'
-import { salesDealProblem } from './salesPipeline'
+import { dealProblem, stageLabel as ctrmStageLabel } from './ctrm'
+import { loadCrmStageKeys } from './pipelines'
+import { salesDealProblem, salesStageLabel } from './salesPipeline'
+import { NO_WORKFLOWS, fireStageEnterWorkflows, type StageWorkflowSummary } from './workflowRunner'
 import { planCrmAccountBackfill, type CrmLinkPlan } from './crmAccountLink'
 import {
   applyMyDealPatchLocal,
@@ -40,11 +42,11 @@ async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): P
 export async function loadMyDeals(
   role: UserRole | null | undefined,
   settings: Record<string, string | undefined>,
-): Promise<{ deals: DealRow[]; team: AppUser[]; linkPlan: CrmLinkPlan }> {
+): Promise<{ deals: DealRow[]; team: AppUser[]; linkPlan: CrmLinkPlan; crmStages: string[] }> {
   const access = dealAccess(role)
   const withCrm = access.pipelines.includes('crm')
   const emptyPlan: CrmLinkPlan = { unique: [], ambiguous: [], none: [] }
-  const [team, accounts, sales, ctrm, changes, commissions, crm, quotations] = await Promise.all([
+  const [team, accounts, sales, ctrm, changes, commissions, crm, quotations, crmStages] = await Promise.all([
     listTeam(),
     listAccounts().then((r) => r.rows),
     listSalesDeals().then((r) => r.rows),
@@ -60,6 +62,7 @@ export async function loadMyDeals(
             .in('status', ['Draft', 'Finalized', 'Sent', 'Awarded']),
         )
       : Promise.resolve([] as Quotation[]),
+    withCrm ? loadCrmStageKeys() : Promise.resolve([] as string[]),
   ])
   const deals = buildDealRows({
     now: new Date(),
@@ -73,12 +76,15 @@ export async function loadMyDeals(
     quotations,
     salesDivision: settings[CONTRACT_INVOICE_DIVISION_KEY] || DEFAULT_CONTRACT_INVOICE_DIVISION,
     canSeeCommission: access.commission,
+    crmStages,
   })
   const linkPlan = withCrm ? planCrmAccountBackfill(crm, accounts) : emptyPlan
-  return { deals, team, linkPlan }
+  return { deals, team, linkPlan, crmStages }
 }
 
 type MoveAuthor = { appUserId: string | null; email: string }
+
+export type MoveDealResult = { stageLabel: string; workflows: StageWorkflowSummary }
 
 export type MoveDealOpts = {
   /** Required when moving to Lost (any pipeline) or CRM Won. */
@@ -95,18 +101,28 @@ export async function moveMyDeal(
   next: { column?: BoardColumn; stage?: string },
   author: MoveAuthor,
   opts: MoveDealOpts = {},
-): Promise<{ stageLabel: string }> {
+): Promise<MoveDealResult> {
   const stage = (next.stage || (next.column ? targetStageForColumn(deal.pipeline, next.column) : '')).trim()
   if (!stage) throw new Error('Pick a stage')
-  if (stage === deal.stage) return { stageLabel: deal.stageLabel }
+  if (stage === deal.stage) return { stageLabel: deal.stageLabel, workflows: NO_WORKFLOWS }
 
-  if (deal.pipeline === 'crm') {
-    return moveCrmDeal(deal, stage, author, opts)
-  }
-  if (deal.pipeline === 'sales') {
-    return moveSalesDeal(deal, stage as SalesStage, author, opts)
-  }
-  return moveCtrmDeal(deal, stage as CtrmStage, author, opts)
+  const moved =
+    deal.pipeline === 'crm'
+      ? await moveCrmDeal(deal, stage, author, opts)
+      : deal.pipeline === 'sales'
+        ? await moveSalesDeal(deal, stage as SalesStage, author, opts)
+        : await moveCtrmDeal(deal, stage as CtrmStage, author, opts)
+  // Same Settings > Workflows "Stage enter" rules the My Day board runs, so a
+  // move from the shared Pipeline (or a CSV import) starts them too.
+  const workflows = await fireStageEnterWorkflows({
+    pipelineKey: deal.pipeline,
+    stageKey: stage,
+    objectType: deal.pipeline === 'crm' ? 'crm' : deal.pipeline === 'sales' ? 'sales_deal' : 'ctrm_deal',
+    recordId: deal.id,
+    recordLabel: deal.account,
+    actorEmail: author.email,
+  })
+  return { ...moved, workflows }
 }
 
 async function moveCrmDeal(
@@ -191,7 +207,7 @@ async function moveSalesDeal(
       : { stage },
     author,
   )
-  return { stageLabel: stage }
+  return { stageLabel: salesStageLabel(stage) }
 }
 
 async function moveCtrmDeal(
@@ -222,7 +238,7 @@ async function moveCtrmDeal(
       : { stage },
     author,
   )
-  return { stageLabel: stage }
+  return { stageLabel: ctrmStageLabel(stage) }
 }
 
 /**

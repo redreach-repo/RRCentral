@@ -172,6 +172,37 @@
   }
 }
 
+/*
+ * iPad and other touch tablets (768px up to iPad Pro landscape): the phone
+ * rules above stop at 767px, so keep fingers in mind here too. Desktop
+ * (fine pointer) is untouched.
+ */
+@media (min-width: 768px) and (max-width: 1194px) and (pointer: coarse) {
+  /* iPadOS Safari also zooms into fields under 16px. */
+  .hm-app-main input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .hm-app-main select,
+  .hm-app-main textarea,
+  .hm-sheet input:not([type='checkbox']):not([type='radio']),
+  .hm-sheet select,
+  .hm-sheet textarea {
+    font-size: max(16px, 1em) !important;
+  }
+
+  .hm-app-main button,
+  .hm-app-main select,
+  .hm-app-main input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .hm-app-main [role='button'],
+  .hm-app-main [role='tab'] {
+    min-block-size: 40px;
+  }
+
+  .hm-app-main input[type='checkbox'],
+  .hm-app-main input[type='radio'] {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .hm-sticky-submit,
   .hm-app-main form > [data-submit-bar],

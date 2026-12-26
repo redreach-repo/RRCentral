@@ -1,6 +1,8 @@
 .stack {
   position: fixed;
-  z-index: 2000;
+  /* Above dialogs (Modal is 10000): a save error raised inside a full screen
+     dialog on a phone must still be seen. */
+  z-index: 10050;
   display: flex;
   flex-direction: column;
   gap: 8px;

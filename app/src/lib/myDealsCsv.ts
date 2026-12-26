@@ -36,10 +36,14 @@ export function resolvePipeline(raw: string): DealPipeline | null {
 }
 
 /** Resolve export stage label or native stage value for a pipeline. */
-export function resolveDealStage(pipeline: DealPipeline, raw: string): string | null {
+export function resolveDealStage(
+  pipeline: DealPipeline,
+  raw: string,
+  crmStages?: readonly string[],
+): string | null {
   const v = raw.trim()
   if (!v) return null
-  const stages = stagesForPipeline(pipeline)
+  const stages = stagesForPipeline(pipeline, crmStages)
   const byValue = stages.find((s) => s.value === v || s.value.toLowerCase() === v.toLowerCase())
   if (byValue) return byValue.value
   const byLabel = stages.find((s) => s.label.toLowerCase() === v.toLowerCase())

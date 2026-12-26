@@ -213,3 +213,34 @@ export async function setWorkflowDefinitionActive(id: string, active: boolean): 
     .eq('id', id)
   if (error) throw error
 }
+
+/** Pipelines a Stage enter workflow can watch (the keys the boards fire with). */
+export const WORKFLOW_PIPELINES: { value: string; label: string }[] = [
+  { value: 'crm', label: 'CRM (My Day)' },
+  { value: 'sales', label: 'AI CRM sales' },
+  { value: 'ctrm', label: 'CTRM Next' },
+]
+
+/**
+ * Stages to pick from for a Stage enter workflow. CRM uses the stages from
+ * Settings > Pipelines (plus Won and Lost); AI CRM sales and CTRM Next use
+ * their fixed stage keys. A saved value that is not in the list (an old or
+ * hand typed key) is kept at the top so editing never changes it silently.
+ */
+export function workflowStageChoices(
+  pipelineKey: string,
+  current: string,
+  lists: { crm: readonly string[]; sales: readonly { value: string; label: string }[]; ctrm: readonly { value: string; label: string }[] },
+): { value: string; label: string }[] {
+  let choices: { value: string; label: string }[]
+  if (pipelineKey === 'sales') choices = [...lists.sales]
+  else if (pipelineKey === 'ctrm') choices = [...lists.ctrm]
+  else {
+    const open = lists.crm.filter((s) => s !== 'Won' && s !== 'Lost')
+    choices = [...open, 'Won', 'Lost'].map((s) => ({ value: s, label: s }))
+  }
+  if (current && !choices.some((c) => c.value === current)) {
+    choices = [{ value: current, label: `${current} (not a current stage)` }, ...choices]
+  }
+  return choices
+}

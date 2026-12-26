@@ -77,6 +77,36 @@ export function stageLabels(stages: Pick<PipelineStage, 'stage_key' | 'label' | 
   return stages.filter((s) => s.active !== false).map((s) => s.stage_key)
 }
 
+/** A stage picker's options, always holding the record's own stage (even one switched off in Settings). */
+export function stageOptionsWithCurrent(stages: readonly string[], current: string): string[] {
+  return !current || stages.includes(current) ? [...stages] : [current, ...stages]
+}
+
+/**
+ * Why a new stage cannot be saved, or null when it can. Keys must be unique in
+ * a pipeline (the database refuses a second one with a cryptic error).
+ */
+export function newStageProblem(
+  pipelineKey: string,
+  label: string,
+  existing: Pick<PipelineStage, 'stage_key' | 'label'>[],
+): string | null {
+  if (!label.trim()) return 'Give the stage a name'
+  const key = slugifyStageKey(label, stageKeyStyleForPipeline(pipelineKey)).toLowerCase()
+  const clash = existing.find((s) => s.stage_key.toLowerCase() === key || s.label.trim().toLowerCase() === label.trim().toLowerCase())
+  if (clash) return `There is already a "${clash.label}" stage. Edit that one, or switch it back on if it is off.`
+  return null
+}
+
+/**
+ * Only the CRM pipeline takes new stages for now: AI CRM sales and CTRM Next
+ * deals are limited to their built in stages by the database, so a new stage
+ * there could never hold a deal.
+ */
+export function canAddStages(pipelineKey: string): boolean {
+  return pipelineKey === 'crm'
+}
+
 export function fallbackCrmStageLabels(): string[] {
   return [...PIPELINE_STAGES]
 }

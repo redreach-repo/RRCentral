@@ -610,6 +610,25 @@
   padding: 6px 10px;
 }
 
+/* Phone / tablet board: finger sized chips and stage picker (16px stops iOS zoom) */
+.boardCompact .boardStageChip {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 0 16px;
+}
+
+.boardCompact .boardStageSelect {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+/* iPad width: two cards side by side instead of one long column */
+.boardCompact .listStack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+}
+
 .boardLogBtn {
   background: var(--fill-selected);
   border: 1px solid transparent;

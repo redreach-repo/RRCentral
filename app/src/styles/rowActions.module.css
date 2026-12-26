@@ -98,3 +98,17 @@
 .danger:hover {
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
+
+/* Touch screens: finger sized action pills (desktop keeps the compact 30px). */
+@media (pointer: coarse) {
+  .toggle,
+  .toggleActive,
+  .btn,
+  .btnLink,
+  .primary,
+  .danger {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}

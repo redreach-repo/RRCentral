@@ -465,6 +465,42 @@ export async function triggerStageEnterWorkflows(input: {
   return runs
 }
 
+/** What the Stage enter workflows did after a stage move. */
+export type StageWorkflowSummary = { started: number; waiting: number; failed: boolean }
+
+export const NO_WORKFLOWS: StageWorkflowSummary = { started: 0, waiting: 0, failed: false }
+
+/**
+ * Best effort: start the Stage enter workflows for a move that already saved.
+ * A broken workflow never undoes or blocks the move; it is reported instead.
+ */
+export async function fireStageEnterWorkflows(
+  input: Parameters<typeof triggerStageEnterWorkflows>[0],
+): Promise<StageWorkflowSummary> {
+  try {
+    const runs = await triggerStageEnterWorkflows(input)
+    return summarizeStageRuns(runs)
+  } catch {
+    return { started: 0, waiting: 0, failed: true }
+  }
+}
+
+export function summarizeStageRuns(runs: Pick<WorkflowRun, 'status'>[]): StageWorkflowSummary {
+  return {
+    started: runs.length,
+    waiting: runs.filter((r) => r.status === 'awaiting_approval').length,
+    failed: false,
+  }
+}
+
+/** The words added to the move toast, or '' when no workflow ran. */
+export function stageWorkflowNote(s: StageWorkflowSummary): string {
+  if (s.failed) return ' A stage workflow could not start; see Settings, Workflow runs.'
+  if (s.waiting) return ` ${s.waiting} workflow${s.waiting === 1 ? '' : 's'} waiting for approval.`
+  if (s.started) return ` Started ${s.started} workflow${s.started === 1 ? '' : 's'}.`
+  return ''
+}
+
 export async function listWorkflowRuns(opts?: {
   status?: WorkflowRunStatus
   limit?: number

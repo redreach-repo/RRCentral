@@ -17,6 +17,7 @@ import { listAccounts, listTeam } from '../lib/accountsStore'
 import { listPackages } from '../lib/deliveryStore'
 import { LOST_REASONS, isLostReason, lostText, stageMoveProblem } from '../lib/dealRules'
 import { errorMessage } from '../lib/errors'
+import { fireStageEnterWorkflows, stageWorkflowNote } from '../lib/workflowRunner'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../lib/listIo'
 import { formatAED } from '../lib/money'
 import { can } from '../lib/permissions'
@@ -223,7 +224,15 @@ export default function SalesPipelinePage() {
     }
     try {
       await updateSalesDeal(deal, { stage }, author)
-      showToast(`${nameOf(deal)} moved to ${salesStageLabel(stage)}`, 'success')
+      const workflows = await fireStageEnterWorkflows({
+        pipelineKey: 'sales',
+        stageKey: stage,
+        objectType: 'sales_deal',
+        recordId: deal.id,
+        recordLabel: nameOf(deal),
+        actorEmail: author.email,
+      })
+      showToast(`${nameOf(deal)} moved to ${salesStageLabel(stage)}.${stageWorkflowNote(workflows)}`, 'success')
       await load()
     } catch (e) {
       showToast(errorMessage(e, 'Could not move the deal'), 'error')
@@ -247,6 +256,15 @@ export default function SalesPipelinePage() {
     setSaving(true)
     try {
       await updateSalesDeal(losing.deal, { stage: 'lost', lost_reason_code: losing.code, lost_reason: losing.reason.trim() }, author)
+      const workflows = await fireStageEnterWorkflows({
+        pipelineKey: 'sales',
+        stageKey: 'lost',
+        objectType: 'sales_deal',
+        recordId: losing.deal.id,
+        recordLabel: nameOf(losing.deal),
+        actorEmail: author.email,
+      })
+      showToast(`${nameOf(losing.deal)} marked lost.${stageWorkflowNote(workflows)}`, 'success')
       setLosing(null)
       await load()
     } catch (e) {
