@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
@@ -620,7 +621,7 @@ export default function AccountDetailPage() {
           </div>
         ) : account.credit_limit_aed != null || account.credit_hold ? (
           <div style={{ marginTop: 10, fontSize: 13, color: colors.muted }}>
-            Credit limit: {account.credit_limit_aed != null ? `${Number(account.credit_limit_aed).toFixed(2)} AED` : '-'}
+            Credit limit: {account.credit_limit_aed != null ? `${amountText(account.credit_limit_aed)} AED` : '-'}
             {account.credit_hold ? ' · ON HOLD' : ''}
           </div>
         ) : null}

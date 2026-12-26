@@ -1,3 +1,4 @@
+import { roundAmount } from './money/index'
 import { addDays, differenceInCalendarDays, format, parseISO, subMonths } from 'date-fns'
 import { calculateOverage, effectiveMonthlyFee, monthKey, monthLabel, type DeliveryRates } from './delivery'
 import { isCancelledInvoice } from './finance'
@@ -36,7 +37,7 @@ export type PlannedInvoice = {
   usesDiscountMonth: boolean
 }
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0)
 
 type BillingContract = Pick<

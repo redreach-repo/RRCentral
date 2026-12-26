@@ -320,3 +320,41 @@ export function percentOf(part: Money, whole: Money): number {
   if (whole.minor === 0n) return 0
   return Number(decimalToString({ coef: roundRational(part.minor * 10000n, whole.minor, 'half-up'), scale: 2 }))
 }
+
+// ------------------------------------------------- legacy number edges (Phase 1A)
+
+/**
+ * Exact round of a legacy number to `places` decimals (half away from zero).
+ * For amounts priced finer than the currency, such as AI costs in USD at 4 or 6 places.
+ */
+export function roundDecimal(n: unknown, places: number): number {
+  return Number(decimalToString({ coef: roundToScale(toDecimalOrZero(n), places), scale: places }))
+}
+
+/** Exact fixed-places text for a legacy number, e.g. 1234.5 → "1234.50". Use it instead of the float toFixed on money. */
+export function decimalText(n: unknown, places: number): string {
+  return decimalToString({ coef: roundToScale(toDecimalOrZero(n), places), scale: places })
+}
+
+/** Exact text with the currency's places, e.g. amountText(12.5) → "12.50", amountText(1.2345, 'KWD') → "1.235". */
+export function amountText(n: unknown, currency = 'AED'): string {
+  return decimalText(n, currencyDecimals(currency))
+}
+
+/** a − b, exact, rounded to the currency (balances: invoice amount less payments). */
+export function diffAmount(a: unknown, b: unknown, currency = 'AED'): number {
+  const d = currencyDecimals(currency)
+  const minor = roundToScale(toDecimalOrZero(a), d) - roundToScale(toDecimalOrZero(b), d)
+  return Number(decimalToString({ coef: minor, scale: d }))
+}
+
+/** Whole minor units (fils, cents; yen as is) for payment APIs such as Stripe. */
+export function toMinorUnits(n: unknown, currency = 'AED'): number {
+  return Number(roundToScale(toDecimalOrZero(n), currencyDecimals(currency)))
+}
+
+/** A legacy number of minor units back to an amount, e.g. 12345 fils → 123.45. Fractions of a minor unit are rounded. */
+export function fromMinorUnits(minor: unknown, currency = 'AED'): number {
+  const d = currencyDecimals(currency)
+  return Number(decimalToString({ coef: roundToScale(toDecimalOrZero(minor), 0), scale: d }))
+}

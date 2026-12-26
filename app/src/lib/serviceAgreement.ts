@@ -7,6 +7,8 @@
  * [signatures] becomes the two signature blocks. Only pure code here; the
  * PDF is drawn in serviceAgreementPdf.ts.
  */
+import { amountText } from './money/index'
+import { roundTo } from './numberFormat'
 import { format, parseISO } from 'date-fns'
 import {
   CONTRACT_TERM_MONTHS,
@@ -145,8 +147,8 @@ const day = (iso: string | null | undefined) => {
 }
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0)
-const pct = (n: number) => `${Number(num(n).toFixed(2))}%`
-const usd = (n: number) => `USD ${num(n).toFixed(2)}`
+const pct = (n: number) => `${roundTo(num(n), 2)}%`
+const usd = (n: number) => `USD ${amountText(num(n), 'USD')}`
 const aed = (n: number) => formatAED(num(n))
 
 /** Every placeholder's value for one contract. Missing details become plain words, never blanks. */

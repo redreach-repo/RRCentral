@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 import { DEFAULT_LOGO_URL } from './brand'
 import { REDREACH_COMPANY_ID, REDREACH_TENANT_ID } from '../modules/registry'
 
@@ -277,7 +278,7 @@ export function contrastRatio(fgHex: string, bgHex: string): number {
   const b = relativeLuminance(bgHex)
   const lighter = Math.max(a, b)
   const darker = Math.min(a, b)
-  return Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100
+  return roundTo((lighter + 0.05) / (darker + 0.05), 2)
 }
 
 /**

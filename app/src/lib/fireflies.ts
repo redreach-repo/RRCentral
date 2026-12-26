@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 /**
  * Fireflies calls on the account timeline (manual for now): paste a meeting's
  * link or ID, the fireflies-fetch Edge Function reads its summary and action
@@ -65,7 +66,7 @@ export function readTranscript(data: unknown): FirefliesMeeting | null {
     id: t.id,
     title: String(t.title || 'Fireflies meeting').slice(0, 300),
     date: Number.isFinite(dateNum) && dateNum > 0 ? new Date(dateNum).toISOString() : '',
-    minutes: Math.round(Number(t.duration) || 0),
+    minutes: roundTo(Number(t.duration) || 0),
     url: typeof t.transcript_url === 'string' ? t.transcript_url : '',
     participants: Array.isArray(t.participants) ? t.participants.map(String).slice(0, 30) : [],
     overview: String(s.overview || '').trim().slice(0, 6000),

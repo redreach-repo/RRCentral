@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { format, isBefore, isToday, parseISO, startOfDay } from 'date-fns'
@@ -421,7 +422,7 @@ export default function CrmPage() {
                 fallbackId: q.quote_id,
                 status: q.status,
               }),
-              details: `${q.status || ''} · AED ${Number(q.amount || 0).toFixed(2)}`,
+              details: `${q.status || ''} · AED ${amountText(q.amount)}`,
               user_email: '',
               created_at: q.created_at || '',
             }) satisfies ActivityLogEntry,

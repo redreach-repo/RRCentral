@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo'
@@ -485,9 +486,9 @@ function UsageBlock({ usage }: { usage: PortalUsage }) {
       </div>
       {usage.whatsappPercent != null ? <Bar percent={usage.whatsappPercent} /> : null}
       <div style={{ ...muted, marginTop: 8 }}>
-        AI: ${usage.aiUsd.toFixed(2)}
-        {usage.aiCapUsd != null ? ` of $${Number(usage.aiCapUsd).toFixed(2)} included` : ''}
-        {usage.leadCreditsUsd ? `. Lead credits: $${usage.leadCreditsUsd.toFixed(2)}` : ''}
+        AI: ${amountText(usage.aiUsd, 'USD')}
+        {usage.aiCapUsd != null ? ` of $${amountText(usage.aiCapUsd, 'USD')} included` : ''}
+        {usage.leadCreditsUsd ? `. Lead credits: $${amountText(usage.leadCreditsUsd, 'USD')}` : ''}
       </div>
       <div style={{ fontSize: 13, marginTop: 6, color: usage.aboveAed > 0 ? colors.warn : colors.muted }}>
         {usage.aboveAed > 0 ? `Above your plan: about ${formatAED(usage.aboveAed)}` : 'Within your plan'}

@@ -1,3 +1,4 @@
+import { roundDecimal } from './money/index'
 /**
  * AI help inside RR Central: summarise a ticket thread, draft a reply, write
  * the monthly report summary, and turn call notes into requirements.
@@ -85,7 +86,7 @@ export function aiCostUsd(usage: AiUsage): number {
     (input * (long ? AI_PRICES.longInputPerM : AI_PRICES.inputPerM) +
       output * (long ? AI_PRICES.longOutputPerM : AI_PRICES.outputPerM)) /
     1_000_000
-  return Math.round(cost * 1_000_000) / 1_000_000
+  return roundDecimal(cost, 6)
 }
 
 const STYLE =
@@ -303,7 +304,7 @@ export function assistCostInMonth(rows: AiUsageRow[], accountId: string, month: 
   const total = rows
     .filter((r) => r.account_id === accountId && r.created_at.slice(0, 7) === month.slice(0, 7))
     .reduce((s, r) => s + (Number(r.cost_usd) || 0), 0)
-  return Math.round(total * 10_000) / 10_000
+  return roundDecimal(total, 4)
 }
 
 /** The first name from a sign off such as "Alfred, Red Reach". */

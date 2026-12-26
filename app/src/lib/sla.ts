@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 // Working time and SLA rules for the support desk. Kept free of imports so the
 // email-in Edge Function can bundle the same code (app/scripts/build-support-function.mjs).
 
@@ -70,7 +71,7 @@ export function addWorkingHours(from: Date, hours: number, cal: WorkingCalendar 
   if (!cal.days.length || cal.endMinute <= cal.startMinute) return new Date(from.getTime() + hours * 60 * MINUTE)
   // Work in "local wall time" expressed as minutes since the epoch.
   let t = Math.floor(from.getTime() / MINUTE) + cal.utcOffsetMinutes
-  let remaining = Math.max(0, Math.round(hours * 60))
+  let remaining = Math.max(0, roundTo(hours * 60))
   for (let guard = 0; guard < 3700; guard++) {
     const dayStart = Math.floor(t / DAY_MINUTES) * DAY_MINUTES
     const minuteOfDay = t - dayStart

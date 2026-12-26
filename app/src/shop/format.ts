@@ -1,10 +1,11 @@
+import { fromMinorUnits } from '../lib/money/index'
 export const SHIPPING_FILS = 1500
 export const FREE_SHIPPING_THRESHOLD_FILS = 15000
 export const CURRENCY = 'aed'
 
 /** Format fils (1 AED = 100 fils) for storefront prices. */
 export function formatAed(fils: number): string {
-  const dirhams = Math.round(Number(fils) || 0) / 100
+  const dirhams = fromMinorUnits(fils, 'AED')
   const whole = Number.isInteger(dirhams)
   return `AED ${dirhams.toLocaleString('en-AE', {
     minimumFractionDigits: whole ? 0 : 2,

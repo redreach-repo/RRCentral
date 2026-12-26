@@ -1,3 +1,4 @@
+import { roundTo } from '../lib/numberFormat'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { addMonths, format, parseISO } from 'date-fns'
@@ -200,7 +201,7 @@ export default function ClientReportPage() {
 
   const byCategory = TIME_CATEGORIES.map((c) => ({
     ...c,
-    hours: Math.round(monthEntries.filter((e) => e.category === c.value).reduce((s, e) => s + Number(e.hours), 0) * 100) / 100,
+    hours: roundTo(monthEntries.filter((e) => e.category === c.value).reduce((s, e) => s + Number(e.hours), 0), 2),
   })).filter((c) => c.hours > 0)
   const summary = summaries[month] ?? ''
 

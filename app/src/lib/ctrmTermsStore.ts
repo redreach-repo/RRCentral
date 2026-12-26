@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 import { db } from './db'
 import { isMissingRelationError } from './errors'
 import { logAccountEvent } from './accountsStore'
@@ -22,7 +23,7 @@ export async function saveTerms(accountId: string, existing: CtrmClientTerms | n
   const values = {
     contract_start: draft.contract_start || null,
     renewal_date: draft.renewal_date || null,
-    notice_days: Math.round(Number(draft.notice_days) || 0),
+    notice_days: roundTo(Number(draft.notice_days) || 0),
     updated_by: author.email,
     updated_at: now,
   }

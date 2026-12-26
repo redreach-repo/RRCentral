@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useState } from 'react'
 import { Megaphone } from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
@@ -219,7 +220,7 @@ export default function MarketingPage() {
                 <strong>{r.name}</strong>
                 <div style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>
                   {r.channel} · {r.status}
-                  {r.budget_aed != null ? ` · AED ${Number(r.budget_aed).toFixed(2)}` : ''}
+                  {r.budget_aed != null ? ` · AED ${amountText(r.budget_aed)}` : ''}
                 </div>
                 {(r.starts_on || r.ends_on) && (
                   <div style={{ color: colors.muted2, fontSize: 12, marginTop: 4 }}>

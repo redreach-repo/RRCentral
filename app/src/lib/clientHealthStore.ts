@@ -1,3 +1,4 @@
+import { diffAmount } from './money/index'
 import { db } from './db'
 import { isMissingRelationError } from './errors'
 import { listAccounts } from './accountsStore'
@@ -64,7 +65,7 @@ async function invoicesWithBalance(accountId?: string): Promise<{ accountId: str
     .map((invoice) => ({
       accountId: String(invoice.account_id),
       invoice,
-      balance: Math.max(0, Math.round((Number(invoice.amount) - (paid.get(invoice.reference_number) ?? 0)) * 100) / 100),
+      balance: Math.max(0, diffAmount(invoice.amount, paid.get(invoice.reference_number) ?? 0)),
     }))
 }
 

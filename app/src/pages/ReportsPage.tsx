@@ -1,3 +1,4 @@
+import { percent, roundTo } from '../lib/numberFormat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSupplierAdvancesQuiet } from '../lib/supplierAdvanceStore'
 import { advanceCostRows } from '../lib/supplierAdvances'
@@ -257,7 +258,7 @@ export default function ReportsPage() {
       const notAwarded = rows.filter((q) => q.status === 'Not awarded').length
       const expired = rows.filter((q) => q.status === 'Expired').length
       const decided = awarded + notAwarded + expired
-      const winPct = decided > 0 ? Math.round((awarded / decided) * 1000) / 10 : 0
+      const winPct = percent(awarded, decided, 1)
       return { ...d, total, awarded, notAwarded, expired, winPct }
     })
   }, [quotes])
@@ -282,7 +283,7 @@ export default function ReportsPage() {
       }
     }
     const decided = won + lost
-    const winPct = decided > 0 ? Math.round((won / decided) * 1000) / 10 : 0
+    const winPct = percent(won, decided, 1)
     const reasonRows = Object.entries(reasons)
       .map(([reason, count]) => ({ reason, count }))
       .sort((a, b) => b.count - a.count)
@@ -536,7 +537,7 @@ export default function ReportsPage() {
           const expired = numOr(String(row.Expired ?? row.expired ?? ''))
           const total = numOr(String(row.Total ?? row.total ?? ''), awarded + notAwarded + expired)
           const winPctRaw = String(row['Win %'] ?? row.win_pct ?? row['win %'] ?? '').replace(/%/g, '')
-          const winPct = numOr(winPctRaw, total > 0 ? Math.round((awarded / Math.max(1, awarded + notAwarded + expired)) * 1000) / 10 : 0)
+          const winPct = numOr(winPctRaw, total > 0 ? percent(awarded, Math.max(1, awarded + notAwarded + expired), 1) : 0)
           next.push({
             code: code || brand || `row-${softLoaded + 1}`,
             brand: brand || code,
@@ -1226,7 +1227,7 @@ export default function ReportsPage() {
                       <td style={tdStyle}>{r.count}</td>
                       <td style={tdStyle}>
                         {crmFunnel.total > 0
-                          ? `${Math.round((r.count / crmFunnel.total) * 1000) / 10}%`
+                          ? `${percent(r.count, crmFunnel.total, 1)}%`
                           : '0%'}
                       </td>
                     </tr>
@@ -1416,7 +1417,7 @@ export default function ReportsPage() {
               </select>
             </div>
             <div style={{ fontSize: 13, color: colors.muted, paddingBottom: 8 }}>
-              VAT rate {(vatRate * 100).toFixed(0)}% · Not-awarded quotes excluded from income
+              VAT rate {roundTo(vatRate * 100)}% · Not-awarded quotes excluded from income
             </div>
           </div>
 
@@ -1535,7 +1536,7 @@ export default function ReportsPage() {
             <h2 style={{ margin: '0 0 12px', fontSize: 16 }}>Expenses / Input VAT</h2>
             <p style={{ margin: '0 0 12px', fontSize: 12, color: colors.muted }}>
               Uses the VAT on the supplier invoice when saved; otherwise treats the amount as
-              VAT-inclusive and splits at {(vatRate * 100).toFixed(0)}%. Uniform supplier invoices
+              VAT-inclusive and splits at {roundTo(vatRate * 100)}%. Uniform supplier invoices
               under Expenses count here as purchases.
             </p>
             {vatReport.expenseRows.length === 0 ? (

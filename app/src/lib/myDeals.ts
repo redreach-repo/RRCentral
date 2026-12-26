@@ -1,3 +1,4 @@
+import { roundAmount } from './money/index'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { normalizeCompanyName } from './accounts'
 import { stageLabel as ctrmStageLabel, isOpenDeal as isOpenCtrmDeal } from './ctrm'
@@ -212,7 +213,7 @@ export type MyDealsInput = {
 }
 
 const OPEN_QUOTE = new Set(['Draft', 'Finalized', 'Sent'])
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 const today = (now: Date) => format(now, 'yyyy-MM-dd')
 
 function daysSince(iso: string | null | undefined, now: Date): number {

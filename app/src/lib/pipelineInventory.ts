@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 import type { CrmLinkPlan } from './crmAccountLink'
 import type { NoNextStepRow } from './dealRules'
 import type { DealRow } from './myDeals'
@@ -64,7 +65,7 @@ export function openDealInvariantSummary(
 
 /** One-line status for ops / STATUS.md style digests. */
 export function formatInventoryDigest(coverage: CrmAccountCoverage, invariants: OpenDealInvariantSummary): string {
-  const linkedPct = Math.round(coverage.linkedShare * 100)
-  const healthyPct = Math.round(invariants.healthyShare * 100)
+  const linkedPct = roundTo(coverage.linkedShare * 100)
+  const healthyPct = roundTo(invariants.healthyShare * 100)
   return `CRM linked ${coverage.linked}/${coverage.total} (${linkedPct}%); open deals healthy ${healthyPct}% (${invariants.openDeals - invariants.missingNextStep}/${invariants.openDeals})`
 }

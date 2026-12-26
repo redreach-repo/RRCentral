@@ -1,3 +1,5 @@
+import { percent } from './numberFormat'
+import { roundAmount } from './money/index'
 import { addMonths, differenceInCalendarDays, format, parseISO, subDays, subMonths } from 'date-fns'
 import type {
   BuildStage,
@@ -94,7 +96,7 @@ export function ratesFromSettings(settings: Record<string, string | undefined>):
 }
 
 function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundAmount(n)
 }
 
 function num(v: unknown): number {
@@ -300,7 +302,7 @@ export function buildProgress(stages: Pick<BuildStage, 'stage' | 'status'>[]): {
   return {
     done,
     total,
-    percent: Math.round((done / total) * 100),
+    percent: percent(done, total),
     current: next ? next.label : 'Live',
   }
 }
@@ -350,7 +352,7 @@ export function profitability(input: {
     labourAed,
     hours: round2(num(input.hours)),
     marginAed,
-    marginPercent: revenueAed > 0 ? Math.round((marginAed / revenueAed) * 1000) / 10 : 0,
+    marginPercent: percent(marginAed, revenueAed, 1),
   }
 }
 

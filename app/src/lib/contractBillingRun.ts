@@ -1,3 +1,4 @@
+import { amountText, roundAmount } from './money/index'
 import { format } from 'date-fns'
 import { DIVISIONS } from './config'
 import {
@@ -56,7 +57,7 @@ export function scheduleIsRunning(lastRun: string | undefined | null, now: Date 
   return now.getTime() - t < SCHEDULE_GRACE_HOURS * 60 * 60 * 1000
 }
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 
 export type InvoiceLineRow = {
   doc_type: 'Invoice'
@@ -204,7 +205,7 @@ async function raiseInvoice(
   if (plan.usesDiscountMonth) {
     await dbx.setDiscountMonthsLeft(contract.id, Math.max(0, Number(contract.discount_months_left) - 1))
   }
-  await dbx.logEvent(account.id, `Draft invoice raised: ${plan.description}, ${total.toFixed(2)} AED incl. VAT`)
+  await dbx.logEvent(account.id, `Draft invoice raised: ${plan.description}, ${amountText(total)} AED incl. VAT`)
   return { accountId: account.id, accountName: account.name, description: plan.description, total }
 }
 

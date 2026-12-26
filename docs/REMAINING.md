@@ -28,11 +28,32 @@ Done and tested: see `docs/RUN_STATE.md`.
 | 5. Payroll line amounts | Prepared. The payroll page reads `rr_payroll_lines_read` (amounts from `pay_enc`). Blanking is not switched on; see `docs/modules/field-level-encryption.md` "Payroll amounts". |
 | 7. Journal drafts | Done. `rr_gl_create_draft` plus insert/line triggers (`20261357090000`). |
 
+## Phase 1A cleanup (2026-12-26, branch `claude/project-thread-v6qwvt`)
+
+| Item | Status |
+|---|---|
+| 1. Float money outside the core path | Done. The last 138 float rounding patterns are gone. Money (balances, invoice and quote lines, deposits and discounts, credit limits, ledger and project amounts, VAT return, Stripe minor units, AI costs in USD, client portal, reports, storefront prices) goes through `lib/money` with new edge helpers `amountText`, `decimalText`, `roundDecimal`, `diffAmount`, `toMinorUnits`, `fromMinorUnits`. Non-money values (percentages, hours, minutes, days, counts, pixels, file sizes, SVG coordinates, CSS lengths) use `lib/numberFormat.ts`, the one file the guard exempts. `FLOAT_MONEY_BASELINE` is now 0, so any new float rounding fails the test. |
+| 3b. OAuth refresh tokens | Done, not switched on. Migration `20261371090000_oauth_refresh_token_encryption.sql` adds `refresh_token_enc` to `gmail_connection`, `m365_connection` and `drive_connection`, encrypts on every save with `hm_fle_key_v1`, adds `rr_oauth_refresh_token(table)` (service role only) and scope `oauth` to `rr_fle_backfill` / `rr_fle_backfill_reverse`. The plain column is blanked only when `fle.enforce.oauth` is `true`; nothing sets it. Edge Functions (`_shared/gmailCalendar.ts`, `_shared/m365MailCalendar.ts`, `_shared/googleDrive.ts` through `_shared/oauthTokens.ts`) use the plain token while it is there and fall back to the RPC when it is blank. |
+
+### Live rollout checklist: OAuth token encryption
+
+Run each step in the Supabase SQL editor (service role) unless it says otherwise. Stop at the first step that does not give the expected answer.
+
+1. **Vault key is there.** `select public.rr_fle_ready();` must return `true`. If it is `false`, add the Vault secret `hm_fle_key_v1` first (docs/modules/field-level-encryption.md "Setup") and do not continue.
+2. **Apply the migration.** Paste `supabase/migrations/20261371090000_oauth_refresh_token_encryption.sql` from the SQL copy page. It is safe to re-run and changes no data.
+3. **Deploy the Edge Functions** with the Actions workflow "Deploy Edge Functions": `google-drive`, `client-po-file`, `gmail-calendar`, `m365-mail-calendar` (the last two only if they are deployed today). Order with step 2 does not matter: the new code uses the plain token whenever it is set.
+4. **Dry run.** `select * from public.rr_fle_backfill('oauth');` shows `rows_total` (connected services, at most 3) and `rows_needing_encryption`. `rows_changed` must be 0.
+5. **Backfill.** `select * from public.rr_fle_backfill('oauth', false);` `rows_changed` should equal the dry run's `rows_needing_encryption`. Run step 4 again: `rows_needing_encryption` must now be 0.
+6. **Check the copies.** `select public.rr_oauth_refresh_token('drive_connection') is not null;` (and the same for `gmail_connection` / `m365_connection` if connected) must be `true`. Never select the token itself into a screen or a ticket.
+7. **Test with plain still on.** In the app: open a client and file a document to Google Drive (or Settings, Google Drive, Test), and send a test mail if Gmail or Microsoft 365 is connected. Both should work as before.
+8. **Only when Alfred says so: enforce.** `insert into public.app_settings (key, value) values ('fle.enforce.oauth', 'true') on conflict (key) do update set value = 'true';` then `select * from public.rr_fle_backfill('oauth', false);` to blank the plain copies. Repeat step 7. A raw `select refresh_token from public.drive_connection;` must now return an empty string.
+9. **Undo if anything breaks.** `update public.app_settings set value = 'false' where key = 'fle.enforce.oauth';` then `select * from public.rr_fle_backfill_reverse('oauth');` (dry run) and `select * from public.rr_fle_backfill_reverse('oauth', false);` to put the plain tokens back. The functions work again with the plain tokens straight away.
+
 ## A1 not done (carry forward)
 
-1. **Float money outside the core path.** 175 float rounding patterns remain in other files (reports, CTRM commission, Wanders booking money, expenses page, PO pages, CSVs, some are percentages). `app/src/lib/money/floatGuard.test.ts` stops the count growing; lower `FLOAT_MONEY_BASELINE` as files move to `lib/money`. Commission and PO maths are the next to convert.
+1. **Float money outside the core path.** Done 2026-12-26 (baseline 0, see Phase 1A cleanup). Original note: 175 float rounding patterns remain in other files (reports, CTRM commission, Wanders booking money, expenses page, PO pages, CSVs, some are percentages). `app/src/lib/money/floatGuard.test.ts` stops the count growing; lower `FLOAT_MONEY_BASELINE` as files move to `lib/money`. Commission and PO maths are the next to convert.
 2. **Invoice / quote amounts in SQL are `numeric(14,2)`.** Fine for AED; a KWD invoice would lose the third decimal in the database. Widening those columns touches views and is left for an owner-approved migration.
-3. **Edge Functions still read OAuth tokens from `app_settings.value`.** They must switch to `rr_app_secret(key)` before `fle.enforce.settings` is turned on (Gmail, M365, Google Drive, Zoho functions).
+3. **Edge Functions still read OAuth tokens from `app_settings.value`.** Done: Zoho through `rr_app_secret` (Phase 1A, 2026-12-25); Gmail, Microsoft 365 and Google Drive tokens live in their `*_connection` tables and are encrypted by `20261371090000` (2026-12-26). Original note: They must switch to `rr_app_secret(key)` before `fle.enforce.settings` is turned on (Gmail, M365, Google Drive, Zoho functions).
 4. **HR people page and CSV export still read plain salary / IBAN columns.** Turning on `fle.enforce.hr` needs those to read through `rr_hr_masked` / `rr_fle_reveal`. Masked exports are A2 (field permissions).
 5. **Payroll line amounts stay readable in their plain columns** (an encrypted copy is kept in `pay_enc`). Blanking them needs the payroll page to read through server functions; A2 field permissions decide who sees them.
 6. **HR / payroll table permissions.** Fixed by `20261321090000_hr_payroll_manager_only.sql` (manager and admin only on `hr_employees`, `payroll_runs`, `payroll_lines`, `hr_attendance_days`). The new server functions check roles, but direct table access is A2's record and field rules.

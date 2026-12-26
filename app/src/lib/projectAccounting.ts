@@ -1,3 +1,4 @@
+import { diffAmount, moneyOrZero, multiply, roundAmount, roundDecimal, toNumber } from './money/index'
 /** M9b project cost helpers. */
 
 export type ProjectCostCategory = 'labour' | 'materials' | 'subcontractor' | 'expense' | 'other'
@@ -31,6 +32,6 @@ export function computeWipAed(input: {
   const spent = Number(input.spentAed) || 0
   const billed = Number(input.billedToDateAed) || 0
   const pct = Math.min(100, Math.max(0, Number(input.retentionPct) || 0))
-  const hold = Math.round(billed * (pct / 100) * 100) / 100
-  return Math.round((spent - billed + hold) * 100) / 100
+  const hold = toNumber(multiply(moneyOrZero(billed, 'AED'), roundDecimal(pct / 100, 6)))
+  return roundAmount(diffAmount(spent, billed) + hold)
 }

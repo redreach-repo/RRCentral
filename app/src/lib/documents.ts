@@ -1,3 +1,4 @@
+import { cssNumber, roundTo } from './numberFormat'
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import { addDays, format, parseISO, startOfDay } from 'date-fns'
@@ -172,11 +173,11 @@ export function planA4ImagePlacement(
 
 /** Pixel height of one A4 page at 96dpi CSS pixels. */
 export function a4HeightCssPx(): number {
-  return Math.round(A4_HEIGHT_MM * PX_PER_MM)
+  return roundTo(A4_HEIGHT_MM * PX_PER_MM)
 }
 
 export function a4WidthCssPx(): number {
-  return Math.round(A4_WIDTH_MM * PX_PER_MM)
+  return roundTo(A4_WIDTH_MM * PX_PER_MM)
 }
 
 type SpacingSnap = {
@@ -198,12 +199,12 @@ export function snapshotVerticalSpacing(root: HTMLElement): SpacingSnap[] {
     const c = view.getComputedStyle(el)
     return {
       el,
-      mt: parseFloat(c.marginTop) || 0,
-      mb: parseFloat(c.marginBottom) || 0,
-      pt: parseFloat(c.paddingTop) || 0,
-      pb: parseFloat(c.paddingBottom) || 0,
-      gap: parseFloat(c.gap) || 0,
-      rowGap: parseFloat(c.rowGap) || 0,
+      mt: cssNumber(c.marginTop),
+      mb: cssNumber(c.marginBottom),
+      pt: cssNumber(c.paddingTop),
+      pb: cssNumber(c.paddingBottom),
+      gap: cssNumber(c.gap),
+      rowGap: cssNumber(c.rowGap),
     }
   })
 }

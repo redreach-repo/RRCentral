@@ -1,3 +1,4 @@
+import { roundTo } from '../../lib/numberFormat'
 import { useRef, useState } from 'react'
 import Modal from '../Modal'
 import { errorMessage } from '../../lib/errors'
@@ -42,7 +43,7 @@ function meetingFromCsvRows(objects: Array<Record<string, string>>): FirefliesMe
     id,
     title: title.slice(0, 300),
     date: String(first.date || '').trim(),
-    minutes: Number.isFinite(minutesRaw) ? Math.round(minutesRaw) : 0,
+    minutes: Number.isFinite(minutesRaw) ? roundTo(minutesRaw) : 0,
     url,
     participants,
     overview: String(first.overview || '').trim().slice(0, 6000),

@@ -1,3 +1,4 @@
+import { roundTo } from '../../lib/numberFormat'
 import { useEffect, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import Modal from '../Modal'
@@ -472,7 +473,7 @@ export default function SalesDealFormModal({
                 inputMode="numeric"
                 disabled={signed}
                 value={String(v.discount_months)}
-                onChange={(e) => set({ discount_months: Math.min(12, Math.round(num(e.target.value))) })}
+                onChange={(e) => set({ discount_months: Math.min(12, roundTo(num(e.target.value))) })}
               />
             </div>
             <div style={fieldStyle}>

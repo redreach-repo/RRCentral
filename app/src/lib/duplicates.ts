@@ -5,6 +5,7 @@
  * rr_merge_contacts in the database move everything, timeline included, to
  * the one kept) or marks it "Not a duplicate".
  */
+import { roundTo } from './numberFormat'
 import { normalizePhone } from './whatsapp'
 import type { Account, AccountContact } from './types'
 
@@ -64,7 +65,7 @@ export function nameSimilarity(a: string, b: string): number {
   let common = 0
   for (const [g, n] of bx) common += Math.min(n, by.get(g) ?? 0)
   const total = [...bx.values()].reduce((s, n) => s + n, 0) + [...by.values()].reduce((s, n) => s + n, 0)
-  return total ? Math.round(((2 * common) / total) * 100) / 100 : 0
+  return total ? roundTo((2 * common) / total, 2) : 0
 }
 
 /** Names this alike count as a possible duplicate. */
@@ -136,7 +137,7 @@ export function findAccountDuplicates(
     for (let j = i + 1; j < keyed.length; j++) {
       if (keyed[i].a.type !== keyed[j].a.type) continue
       const s = nameSimilarity(keyed[i].a.name, keyed[j].a.name)
-      if (s >= NAME_MATCH) addReason(pairs, 'account', keyed[i].a.id, keyed[j].a.id, s, s === 1 ? 'Same name' : `Similar name (${Math.round(s * 100)}%)`)
+      if (s >= NAME_MATCH) addReason(pairs, 'account', keyed[i].a.id, keyed[j].a.id, s, s === 1 ? 'Same name' : `Similar name (${roundTo(s * 100)}%)`)
     }
   }
   return sorted([...pairs.values()], dismissed)

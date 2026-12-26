@@ -5,6 +5,7 @@
  * Central already holds; nothing is written unless a person saves the brief
  * as a note after reading it.
  */
+import { roundAmount } from './money/index'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { invoiceDueDate } from './contractBilling'
 import { stageLabel as ctrmStageLabel } from './ctrm'
@@ -40,7 +41,7 @@ const short = (s: string, n: number) => {
   return flat.length > n ? `${flat.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : flat
 }
 const day = (iso: string) => format(parseISO(iso.slice(0, 10)), 'd MMM yyyy')
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 const aed = (n: number) => `AED ${n.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export function buildBrief(input: BriefInput): Brief {

@@ -1,3 +1,4 @@
+import { decimalText } from '../../lib/money/index'
 import { useRef, useState, type CSSProperties } from 'react'
 import { PhoneCall, Sparkles } from 'lucide-react'
 import Modal from '../Modal'
@@ -106,7 +107,7 @@ export default function CallBriefButton({
     try {
       const r = await runAi(account.id, { feature: 'call_brief', accountName: account.name, accountKind, facts: briefFacts(b) })
       setQuestions(r.questions)
-      if (r.costUsd) setAiNote(`AI cost $${r.costUsd.toFixed(4)}, logged on this account.`)
+      if (r.costUsd) setAiNote(`AI cost $${decimalText(r.costUsd, 4)}, logged on this account.`)
     } catch (e) {
       setAiNote(errorMessage(e, 'AI help is not available right now.'))
     } finally {

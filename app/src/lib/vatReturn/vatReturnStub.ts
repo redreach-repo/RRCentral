@@ -1,3 +1,4 @@
+import { amountText, roundAmount } from '../money/index'
 /** M13: FTA-shaped VAT return CSV stub — Unverified, not for filing. */
 
 export type VatReturnBox = {
@@ -58,7 +59,7 @@ export function vatReturnCsv(periodLabel: string, boxes: VatReturnBox[]): string
     'See docs/COMPLIANCE_NOTES.md - counsel must verify before any live use',
     `Period,${csv(periodLabel)}`,
     'Box,Label,Amount AED',
-    ...boxes.map((b) => `${csv(b.box)},${csv(b.label)},${b.amount.toFixed(2)}`),
+    ...boxes.map((b) => `${csv(b.box)},${csv(b.label)},${amountText(b.amount)}`),
   ]
   return lines.join('\n') + '\n'
 }
@@ -69,5 +70,5 @@ function csv(s: string): string {
 }
 
 function round2(n: number): number {
-  return Math.round((Number(n) || 0) * 100) / 100
+  return roundAmount(n)
 }

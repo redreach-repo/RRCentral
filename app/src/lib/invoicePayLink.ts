@@ -1,3 +1,4 @@
+import { roundAmount, toMinorUnits as moneyMinorUnits } from './money/index'
 /**
  * Pay by card: a Stripe payment link on a finalised invoice, and the webhook
  * that marks it paid. Same Stripe patterns as the Tee Tribe shop, with
@@ -24,7 +25,7 @@ export type PayLinkInvoice = {
   currency?: string | null
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 
 /** Still owed after the payments so far. */
 export function outstanding(amount: number, paidSoFar: number): number {
@@ -50,7 +51,7 @@ export function payLinkProblem(inv: PayLinkInvoice, paidSoFar: number): string |
 
 /** Stripe amounts are in the smallest unit: fils, cents. */
 export function toMinorUnits(amount: number, currency: string): number {
-  return ZERO_DECIMAL.has(currency.toUpperCase()) ? Math.round(amount) : Math.round(amount * 100)
+  return moneyMinorUnits(amount, ZERO_DECIMAL.has(currency.toUpperCase()) ? 'JPY' : 'AED')
 }
 
 export function fromMinorUnits(minor: number, currency: string): number {

@@ -4,6 +4,7 @@
 // Scopes are sensitive only — no gmail.readonly (Phase B / COMPLIANCE_NOTES).
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import { googleApp } from "./googleDrive.ts"
+import { resolveRefreshToken } from "./oauthTokens.ts"
 
 /** OAuth client for Gmail/Calendar — dedicated secrets first, then Drive secrets. */
 export function gmailGoogleApp(): { clientId: string; clientSecret: string } | null {
@@ -112,8 +113,9 @@ export async function gmailAccountEmail(accessToken: string): Promise<string> {
 export async function loadGmailConnection(sb: SupabaseClient): Promise<GmailConnection | null> {
   const { data } = await sb.from("gmail_connection").select("refresh_token, account_email").eq("id", 1).maybeSingle()
   const row = data as GmailConnection | null
-  if (!row?.refresh_token) return null
-  return row
+  if (!row) return null
+  row.refresh_token = await resolveRefreshToken(sb, "gmail_connection", row.refresh_token)
+  return row.refresh_token ? row : null
 }
 
 function b64url(bytes: Uint8Array): string {

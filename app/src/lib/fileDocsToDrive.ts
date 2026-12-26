@@ -3,6 +3,7 @@
  * Rebuilds from stored data + line items. Replaces earlier bulk HTML filings.
  */
 
+import { amountText } from './money/index'
 import { jsPDF } from 'jspdf'
 import { logActivity } from './activity'
 import { companiesMatch, deleteCustomerDocument, loadCustomerDocuments, saveCustomerDriveLink } from './customerFiles'
@@ -71,7 +72,7 @@ function money(amount: number, currency = 'AED'): string {
   try {
     return formatMoneyAmount(amount, currency)
   } catch {
-    return `${currency} ${Number(amount || 0).toFixed(2)}`
+    return `${currency} ${amountText(amount, currency)}`
   }
 }
 

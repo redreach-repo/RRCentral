@@ -2,6 +2,7 @@
 // Secrets: MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET (+ optional MICROSOFT_TENANT_ID).
 // See docs/COMPLIANCE_NOTES.md § M365.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
+import { resolveRefreshToken } from "./oauthTokens.ts"
 
 const GRAPH = "https://graph.microsoft.com/v1.0"
 
@@ -132,8 +133,9 @@ export async function m365AccountEmail(accessToken: string): Promise<string> {
 export async function loadM365Connection(sb: SupabaseClient): Promise<M365Connection | null> {
   const { data } = await sb.from("m365_connection").select("refresh_token, account_email").eq("id", 1).maybeSingle()
   const row = data as M365Connection | null
-  if (!row?.refresh_token) return null
-  return row
+  if (!row) return null
+  row.refresh_token = await resolveRefreshToken(sb, "m365_connection", row.refresh_token)
+  return row.refresh_token ? row : null
 }
 
 /** List recent messages from a well-known folder (inbox / sentitems). Phase B Mail.Read. */
@@ -159,7 +161,7 @@ export async function listM365FolderMessages(
   })
   const body = await graphJson(res)
   const items = (body.value as Array<Record<string, unknown>> | undefined) || []
-  return items.map((raw) => {
+  return items.map((raw): M365MailMessage => {
     const from = (raw.from || {}) as { emailAddress?: { address?: string; name?: string } }
     const toList = (raw.toRecipients as Array<{ emailAddress?: { address?: string } }> | undefined) || []
     const received = Date.parse(String(raw.receivedDateTime || ""))

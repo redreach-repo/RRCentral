@@ -1,3 +1,4 @@
+import { roundAmount } from './money/index'
 import { BUILD_STAGES } from './delivery'
 import { defaultGoLive, goLiveDue } from './goLive'
 import type {
@@ -143,7 +144,7 @@ function key(text: string): string {
 }
 
 function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundAmount(n)
 }
 
 const STAGE_ORDER = new Map(BUILD_STAGES.map((s, i) => [s.value, i]))

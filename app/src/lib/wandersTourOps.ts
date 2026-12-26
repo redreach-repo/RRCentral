@@ -1,3 +1,4 @@
+import { percent } from './numberFormat'
 import { db } from './db'
 import { roundMoney } from './currency'
 import {
@@ -63,7 +64,7 @@ export function computeSellingMargin(opts: {
   const selling = Number(opts.sellingAmount) || 0
   const cost = Number(opts.costInSellingCurrency) || 0
   const marginAmount = roundMoney(selling - cost)
-  const marginPct = selling > 0 ? Math.round((marginAmount / selling) * 1000) / 10 : 0
+  const marginPct = percent(marginAmount, selling, 1)
   return { marginAmount, marginPct }
 }
 

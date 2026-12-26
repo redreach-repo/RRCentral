@@ -1,3 +1,4 @@
+import { roundAmount } from './money/index'
 import { assistCostInMonth, type AiUsageRow } from './aiAssist'
 import { isCancelledInvoice } from './finance'
 import { calculateOverage, monthKey, profitability, VAT_RATE, type DeliveryRates } from './delivery'
@@ -21,7 +22,7 @@ export type MonthCosts = {
   leftAed: number
 }
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 
 export function monthCosts(input: {
   now: Date

@@ -1,3 +1,4 @@
+import { fixed } from '../../lib/numberFormat'
 import { COLORS, isLightHex, type PrintSpec, type ShopProduct } from '../catalog'
 
 type Props = {
@@ -42,7 +43,7 @@ function Mark({ mark, fill }: { mark: Extract<PrintSpec, { kind: 'mark' }>['mark
           const y1 = 38 + Math.sin(a) * 12
           const x2 = 50 + Math.cos(a) * 17
           const y2 = 38 + Math.sin(a) * 17
-          return <path key={deg} d={`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`} />
+          return <path key={deg} d={`M${fixed(x1, 1)} ${fixed(y1, 1)}L${fixed(x2, 1)} ${fixed(y2, 1)}`} />
         })}
       </g>
     )

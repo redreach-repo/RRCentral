@@ -1,3 +1,5 @@
+import { roundAmount } from './money/index'
+import { roundTo } from './numberFormat'
 /** Planning goals stub helpers. */
 
 export const GOAL_METRICS = [
@@ -10,7 +12,7 @@ export const GOAL_METRICS = [
 export function goalProgressPct(actual: number, target: number): number {
   const t = Number(target) || 0
   if (t <= 0) return 0
-  return Math.round(Math.min(999, (Number(actual) / t) * 100))
+  return roundTo(Math.min(999, (Number(actual) / t) * 100))
 }
 
 export function goalStatusFromProgress(pct: number, periodEnded: boolean): 'active' | 'achieved' | 'missed' {
@@ -70,5 +72,5 @@ export function actualForGoalMetric(
 }
 
 function round2(n: number): number {
-  return Math.round((Number(n) || 0) * 100) / 100
+  return roundAmount(n)
 }

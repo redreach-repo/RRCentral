@@ -1,3 +1,4 @@
+import { amountText } from './money/index'
 /** Engineering pack foundation helpers. */
 
 export const ENG_DOC_STATUSES = ['draft', 'issued', 'superseded', 'void'] as const
@@ -11,5 +12,5 @@ export function engDocLabel(docNo: string, title: string): string {
 export function engClaimLabel(claimNo: string, title: string, amountAed: number): string {
   const n = claimNo.trim()
   const head = n ? `${n} · ${title}` : title
-  return `${head} · AED ${Number(amountAed || 0).toFixed(2)}`
+  return `${head} · AED ${amountText(amountAed)}`
 }

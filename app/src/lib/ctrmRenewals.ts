@@ -5,6 +5,7 @@
  * daily digest, with the last day to give notice. Pure (bundled into the
  * daily-digest function).
  */
+import { roundTo } from './numberFormat'
 import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
 import type { CtrmClientTerms } from './types'
 
@@ -30,7 +31,7 @@ export function renewalInfo(t: Pick<CtrmClientTerms, 'account_id' | 'renewal_dat
   const renewal = String(t.renewal_date || '').slice(0, 10)
   if (!DATE.test(renewal)) return null
   const days = differenceInCalendarDays(parseISO(renewal), today)
-  const notice = Math.max(0, Math.round(Number(t.notice_days) || 0))
+  const notice = Math.max(0, roundTo(Number(t.notice_days) || 0))
   const noticeBy = notice ? format(subDays(parseISO(renewal), notice), 'yyyy-MM-dd') : null
   const stage: RenewalStage | null = days < 0 ? 'passed' : (([...RENEWAL_REMINDER_DAYS].reverse().find((d) => days <= d) as RenewalStage | undefined) ?? null)
   return {

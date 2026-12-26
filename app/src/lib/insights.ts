@@ -1,3 +1,4 @@
+import { roundDecimal } from './money/index'
 import { format, parseISO, subMonths } from 'date-fns'
 import { assistCostInMonth, type AiUsageRow } from './aiAssist'
 import { calculateOverage, currentContract, monthKey, profitability, TIME_CATEGORIES, type DeliveryRates } from './delivery'
@@ -16,8 +17,8 @@ export const HIRE_PERCENT = 85
 /** Average use that means watch it. */
 export const WATCH_PERCENT = 70
 
-const round1 = (n: number) => Math.round((n + Number.EPSILON) * 10) / 10
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round1 = (n: number) => roundDecimal(n, 1)
+const round2 = (n: number) => roundDecimal(n, 2)
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0)
 
 export function capacityFromSettings(settings: Record<string, string | undefined>): number {

@@ -4,6 +4,7 @@
  * attended, and how late invoices are. Below 50, or any red flag, shows a
  * churn warning. Only pure code here.
  */
+import { roundTo } from './numberFormat'
 import { addMonths, differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
 import { invoiceDueDate, isCollectible } from './contractBilling'
 import { monthKey, renewalFlag } from './delivery'
@@ -63,7 +64,7 @@ export type HealthInput = {
 }
 
 const used = (u: HealthInput['usage'][number]) => Number(u.whatsapp_marketing_count || 0) + Number(u.whatsapp_service_count || 0)
-const pct = (n: number) => `${Math.round(n * 100)}%`
+const pct = (n: number) => `${roundTo(n * 100)}%`
 
 function usagePart(input: HealthInput, today: Date, flags: string[]): HealthPart {
   const base = { key: 'usage' as const, label: 'Usage' }
@@ -111,7 +112,7 @@ function callsPart(input: HealthInput, today: Date, flags: string[]): HealthPart
   const decided = recorded.filter((c) => c.status !== 'rescheduled')
   if (!decided.length) return { key: 'calls', label: 'Report calls', points: NEUTRAL, note: 'No report calls recorded in the last 3 months.' }
   const attended = decided.filter((c) => c.status === 'attended').length
-  const points = Math.round((25 * attended) / decided.length)
+  const points = roundTo((25 * attended) / decided.length)
   if (decided.length >= 2 && decided[0].status === 'missed' && decided[1].status === 'missed') {
     flags.push('Missed the last two report calls')
   }

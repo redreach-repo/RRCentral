@@ -1,3 +1,4 @@
+import { amountText, diffAmount, sumAmounts } from './money/index'
 /** Trading credit limit helpers (soft gate). */
 
 export type CreditSnapshot = {
@@ -19,15 +20,15 @@ export type CreditInvoiceLike = {
 
 /** Open AR = sum of non-cancelled invoices that are not fully Paid. */
 export function openArFromInvoices(invoices: CreditInvoiceLike[]): number {
-  let sum = 0
+  const amounts: unknown[] = []
   for (const inv of invoices) {
     const st = String(inv.status || '').toLowerCase()
     if (st === 'cancelled' || st === 'canceled') continue
     const pay = String(inv.payment_status || '').toLowerCase()
     if (pay === 'paid') continue
-    sum += Number(inv.amount) || 0
+    amounts.push(inv.amount)
   }
-  return Math.round(sum * 100) / 100
+  return sumAmounts(amounts)
 }
 
 export function creditSnapshotFromAccount(
@@ -56,7 +57,7 @@ export function creditGate(snap: CreditSnapshot, additionalAed = 0): {
   if (exposure > Number(snap.creditLimitAed)) {
     return {
       ok: false,
-      reason: `Exposure ${exposure.toFixed(2)} AED exceeds credit limit ${Number(snap.creditLimitAed).toFixed(2)} AED`,
+      reason: `Exposure ${amountText(exposure)} AED exceeds credit limit ${amountText(snap.creditLimitAed)} AED`,
     }
   }
   return { ok: true, reason: '' }
@@ -64,7 +65,7 @@ export function creditGate(snap: CreditSnapshot, additionalAed = 0): {
 
 export function remainingCredit(snap: CreditSnapshot): number | null {
   if (snap.creditLimitAed == null || !Number.isFinite(snap.creditLimitAed)) return null
-  return Math.round((Number(snap.creditLimitAed) - (Number(snap.openArAed) || 0)) * 100) / 100
+  return diffAmount(snap.creditLimitAed, snap.openArAed)
 }
 
 /** Soft-warn copy for quote/invoice save (never hard-blocks). */
