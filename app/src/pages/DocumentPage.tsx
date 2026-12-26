@@ -96,7 +96,13 @@ import { ensureCompanyFromDocument } from '../lib/ensureCompanyFromDocument'
 import { loadCustomerDocuments, uploadPdfToCustomerDrive } from '../lib/customerFiles'
 import { useAuth } from '../contexts/AuthContext'
 import { saveGeneratedPdf, trySaveGeneratedPdf } from '../lib/generatedPdfs'
-import { reportPdfRender } from '../lib/pdfRenderSession'
+import {
+  PDF_RENDER_WATCHDOG_MS,
+  pdfRenderStage,
+  pdfRenderWatchdogError,
+  reportPdfRender,
+  setPdfRenderStage,
+} from '../lib/pdfRenderSession'
 import { quotePdfNumber } from '../lib/highmastMcp'
 import { liveInvoiceExists, loadPoDeliveryContext, type PoDeliveryContext } from '../lib/deliveryNoteLinksStore'
 import { deliveredBeforeNote, dnPoLineBalances, fillDescriptionsFromPo, printedPoSummary } from '../lib/deliveryNotePoLines'
@@ -120,7 +126,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   const { t } = useI18n()
   const { settings, loading: settingsLoading } = useSettings()
   const { showToast } = useToast()
-  const { user, userRole, appUserId } = useAuth()
+  const { user, userRole, appUserId, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const sheetRef = useRef<HTMLDivElement>(null)
 
@@ -892,8 +898,22 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     validUntilLine: validUntil && docType === 'quote' ? `\nValid until: ${format(new Date(validUntil), 'dd MMM yyyy')}` : '',
   }
 
-  // Render mode: once the document and letterhead settings are loaded, make the PDF once.
   const renderStarted = useRef(false)
+  // Render mode: say what the page is waiting on, and give up with a reason
+  // instead of leaving the renderer to time out with no explanation.
+  useEffect(() => {
+    if (!renderMode || renderStarted.current) return
+    setPdfRenderStage(pdfRenderStage({ authLoading, docLoading: loading, settingsLoading }))
+  }, [renderMode, authLoading, loading, settingsLoading])
+  useEffect(() => {
+    if (!renderMode) return
+    const timer = window.setTimeout(() => {
+      reportPdfRender({ ok: false, error: pdfRenderWatchdogError(window.__HM_PDF_STAGE) })
+    }, PDF_RENDER_WATCHDOG_MS)
+    return () => window.clearTimeout(timer)
+  }, [renderMode])
+
+  // Render mode: once the document and letterhead settings are loaded, make the PDF once.
   useEffect(() => {
     if (!renderMode || loading || settingsLoading || renderStarted.current) return
     renderStarted.current = true
@@ -902,10 +922,12 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         if (error || !doc) throw new Error(error || 'Document not found')
         const target = pdfCopyTarget()
         if (!target || !target.number) throw new Error('This document has no number a PDF can be filed under')
+        setPdfRenderStage('drawing the PDF')
         if (typeof document !== 'undefined' && document.fonts?.ready) await document.fonts.ready
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
         if (!sheetRef.current) throw new Error('The document sheet did not draw')
         const { blob } = await makeDownloadPdf(sheetRef.current)
+        setPdfRenderStage('saving the PDF')
         const saved = await saveGeneratedPdf(target.kind, target.number, blob)
         if (!saved) throw new Error('PDF storage is not set up')
         reportPdfRender({ ok: true, ...saved })

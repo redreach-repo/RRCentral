@@ -4,11 +4,17 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
 import { db } from '../lib/db'
 import type { AppSetting } from '../lib/types'
+import { useAuth } from './AuthContext'
+import { getAssuranceLevel } from '../lib/twoStep'
+import { isViewAsBrowser } from '../lib/viewAs'
+import { settingsAccess, type SettingsAccess } from '../lib/settingsAccess'
+import { isPdfRenderPath } from '../lib/pdfRenderSession'
 
 interface SettingsContextValue {
   settings: Record<string, string>
@@ -20,10 +26,13 @@ interface SettingsContextValue {
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined)
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading, hasAccess, membershipRole, isLocalMode } = useAuth()
   const [settings, setSettings] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
+  // Which sign in the loaded settings belong to, so a token refresh does not re-read them.
+  const loadedFor = useRef<string | null>(null)
 
-  const refresh = useCallback(async () => {
+  const read = useCallback(async () => {
     const { data, error } = await db.from('app_settings').select('key, value')
     if (!error && data) {
       const map: Record<string, string> = {}
@@ -34,20 +43,59 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  /** Ask auth whether the settings may be read now (never before sign in or before two step). */
+  const decide = useCallback(async (): Promise<SettingsAccess> => {
+    const cloud = !isLocalMode
+    let assuranceLevel: string | null = null
+    if (cloud && user) {
+      try {
+        assuranceLevel = (await getAssuranceLevel()).currentLevel
+      } catch {
+        assuranceLevel = null
+      }
+    }
+    return settingsAccess({
+      cloud,
+      authLoading,
+      userId: user?.id ?? null,
+      member: hasAccess,
+      role: membershipRole,
+      assuranceLevel,
+      viewAs: cloud && isViewAsBrowser(),
+      renderLogin: typeof window !== 'undefined' && isPdfRenderPath(window.location.pathname),
+    })
+  }, [isLocalMode, user, authLoading, hasAccess, membershipRole])
+
+  const refresh = useCallback(async () => {
+    if ((await decide()) === 'read') await read()
+  }, [decide, read])
+
   useEffect(() => {
     let mounted = true
 
-    async function loadSettings() {
-      await refresh()
-      if (mounted) setLoading(false)
-    }
-
-    void loadSettings()
+    void (async () => {
+      const access = await decide()
+      if (!mounted) return
+      if (access === 'wait') return
+      if (access === 'skip') {
+        loadedFor.current = null
+        setSettings({})
+        setLoading(false)
+        return
+      }
+      const key = `${user?.id ?? 'local'}:${membershipRole}`
+      if (loadedFor.current === key) return
+      setLoading(true)
+      await read()
+      if (!mounted) return
+      loadedFor.current = key
+      setLoading(false)
+    })()
 
     return () => {
       mounted = false
     }
-  }, [refresh])
+  }, [decide, read, user?.id, membershipRole])
 
   const updateSetting = useCallback(async (key: string, value: string) => {
     const { error } = await db

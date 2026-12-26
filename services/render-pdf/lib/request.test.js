@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseRenderRequest, renderCheckMatches, renderPageUrl } from './request.js'
+import { TOTAL_BUDGET_MS, parseRenderRequest, remainingMs, renderCheckMatches, renderFailureMessage, renderPageUrl } from './request.js'
 
 const ID = 'e6200000-0000-4000-8000-000000000001'
 
@@ -29,4 +29,22 @@ test('the token must be for this exact document', () => {
   assert.equal(renderCheckMatches({ ok: true, document: `invoice:${ID}` }, 'quote', ID), false)
   assert.equal(renderCheckMatches({ ok: false, document: null }, 'quote', ID), false)
   assert.equal(renderCheckMatches(null, 'quote', ID), false)
+})
+
+test('render budget leaves time to answer before Vercel stops the function', () => {
+  assert.ok(TOTAL_BUDGET_MS < 60_000)
+  assert.equal(remainingMs(1_000, 11_000, 52_000), 42_000)
+  assert.equal(remainingMs(0, 90_000, 52_000), 1_000)
+})
+
+test('failure messages say which step failed and what to check', () => {
+  const app = 'https://highmast.redreach.ae/app'
+  assert.match(renderFailureMessage({ stage: 'launch', error: new Error('no chromium') }), /could not start its browser/)
+  assert.match(renderFailureMessage({ stage: 'open', error: new Error('HTTP 404'), appUrl: app, httpStatus: 404 }), /HTTP 404 at https:\/\/highmast\.redreach\.ae.*APP_URL/)
+  assert.match(renderFailureMessage({ stage: 'open', error: new Error('Navigation timeout of 30000 ms exceeded'), appUrl: app }), /did not load in time/)
+  assert.match(
+    renderFailureMessage({ stage: 'draw', error: new Error('Waiting failed: 40000ms exceeded'), pageStage: 'loading the document' }),
+    /did not finish the PDF in time \(it was loading the document\)/,
+  )
+  assert.match(renderFailureMessage({ stage: 'draw', error: new Error('boom') }), /^Render failed: boom/)
 })

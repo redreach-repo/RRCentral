@@ -8,6 +8,8 @@ import { errorMessage } from '../../lib/errors'
 import { HOLIDAY_REGIONS, type MyProfile } from '../../lib/mySpace'
 import { updateMyProfile } from '../../lib/mySpaceStore'
 import { clearMySignature, saveMySignature, savedSignatureStatus, type SavedSignatureStatus } from '../../lib/legalDocumentStore'
+import { fieldEncryptionReady } from '../../lib/fieldEncryption/fieldEncryption'
+import { savedSignatureErrorMessage, savedSignatureView, vaultMissingMessage } from '../../lib/savedSignature'
 import { buttonPrimaryStyle, inputStyle, labelStyle } from '../../lib/uiStyles'
 import { Notice, Section, fmtDate, grid2, meta, smallBtn } from './shared'
 
@@ -95,21 +97,49 @@ export default function ProfileTab({ profile, onSaved }: { profile: MyProfile; o
 /** Saved signature: only for authorised countersigners (managers and admins with two step). Stored encrypted. */
 function SavedSignatureSection() {
   const { showToast } = useToast()
-  const { user } = useAuth()
+  const { user, membershipRole } = useAuth()
   const [status, setStatus] = useState<SavedSignatureStatus | null>(null)
+  const [statusError, setStatusError] = useState(false)
+  const [encryptionReady, setEncryptionReady] = useState<boolean | null>(null)
   const [capture, setCapture] = useState<SignatureCaptureValue>({ method: 'drawn', typedFont: '', signaturePng: '' })
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const refresh = () =>
-    savedSignatureStatus()
-      .then(setStatus)
-      .catch(() => setStatus(null))
+    Promise.all([
+      savedSignatureStatus()
+        .then((s) => {
+          setStatus(s)
+          setStatusError(false)
+        })
+        .catch(() => {
+          setStatus(null)
+          setStatusError(true)
+        }),
+      fieldEncryptionReady()
+        .then(setEncryptionReady)
+        .catch(() => setEncryptionReady(null)),
+    ])
   useEffect(() => {
     void refresh()
   }, [])
 
-  if (!status?.ready || !status.allowed) return null
+  const view = savedSignatureView({ status, statusError, encryptionReady })
+  if (view === 'hidden') return null
+  if (view === 'check_failed') {
+    return (
+      <Section title="Saved signature (countersigning)">
+        <Notice>Could not check your saved signature just now. Reload the page to try again.</Notice>
+      </Section>
+    )
+  }
+  if (view === 'vault_missing' || !status) {
+    return (
+      <Section title="Saved signature (countersigning)">
+        <Notice>{vaultMissingMessage(membershipRole)}</Notice>
+      </Section>
+    )
+  }
   const name = String(user?.user_metadata?.full_name || user?.email || '')
 
   async function save() {
@@ -124,7 +154,9 @@ function SavedSignatureSection() {
       await refresh()
       showToast('Signature saved', 'success')
     } catch (e) {
-      showToast(errorMessage(e, 'Could not save the signature'), 'error')
+      showToast(savedSignatureErrorMessage(errorMessage(e, 'Could not save the signature'), membershipRole), 'error')
+      // The key may have gone missing since the page loaded: show the setup message.
+      void refresh()
     } finally {
       setBusy(false)
     }
