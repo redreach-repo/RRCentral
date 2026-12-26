@@ -623,3 +623,19 @@ Deno.test("MCP session JWT carries kid only when MCP_JWT_KID is given", async ()
   if (head(plain).kid !== undefined) throw new Error("no kid expected")
   if (head(withKid).kid !== "key-1" || head(withKid).alg !== "HS256") throw new Error("kid expected")
 })
+
+Deno.test("renderer failures read as one clear sentence with what to fix", async () => {
+  const { rendererFailureMessage } = await import("../../functions/highmast-mcp/tools_pdf.ts")
+  const url = "https://highmast-render-pdf.vercel.app/api/render"
+  const timeout = Object.assign(new Error("signal timed out"), { name: "TimeoutError" })
+  assertMatch(rendererFailureMessage({ url, error: timeout, timeoutMs: 70_000 }), /highmast-render-pdf\.vercel\.app\) did not answer within 70 seconds/)
+  assertMatch(rendererFailureMessage({ url, error: new TypeError("dns error") }), /could not be reached \(dns error\).*README/)
+  assertMatch(rendererFailureMessage({ url, status: 404, body: null }), /answered 404.*gone or renamed.*RENDER_PDF_URL/)
+  assertMatch(rendererFailureMessage({ url, status: 401, body: null }), /Deployment Protection/)
+  assertMatch(rendererFailureMessage({ url, status: 504, body: null }), /ran out of time/)
+  assertEquals(
+    rendererFailureMessage({ url, status: 502, body: { ok: false, error: "Render failed: boom" } }),
+    "The PDF renderer could not make the PDF: Render failed: boom",
+  )
+  assertMatch(rendererFailureMessage({ url: "not a url", status: 500 }), /RENDER_PDF_URL address\) could not make the PDF \(HTTP 500\)/)
+})

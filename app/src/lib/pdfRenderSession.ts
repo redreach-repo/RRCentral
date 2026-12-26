@@ -65,9 +65,37 @@ export type PdfRenderResult = { ok: true; path: string; size_bytes: number } | {
 declare global {
   interface Window {
     __HM_PDF_DONE?: PdfRenderResult
+    /** What the render page is doing now, read by the renderer when it times out. */
+    __HM_PDF_STAGE?: string
   }
 }
 
+/** Only the first report counts (a late watchdog must not overwrite a saved PDF, or the other way round). */
 export function reportPdfRender(result: PdfRenderResult) {
-  if (typeof window !== 'undefined') window.__HM_PDF_DONE = result
+  if (typeof window !== 'undefined' && !window.__HM_PDF_DONE) window.__HM_PDF_DONE = result
+}
+
+/** Steps of the render page, in plain words for the error message. */
+export type PdfRenderStage = 'signing in' | 'loading the document' | 'loading the letterhead settings' | 'drawing the PDF' | 'saving the PDF'
+
+export function setPdfRenderStage(stage: PdfRenderStage) {
+  if (typeof window !== 'undefined') window.__HM_PDF_STAGE = stage
+}
+
+/**
+ * The page gives up after this long and reports why, so the renderer never waits
+ * for nothing. Below the renderer's own budget (services/render-pdf, 52 s in all).
+ */
+export const PDF_RENDER_WATCHDOG_MS = 40_000
+
+export function pdfRenderWatchdogError(stage: string | undefined): string {
+  return `The document page did not finish the PDF within ${PDF_RENDER_WATCHDOG_MS / 1000} seconds${stage ? ` (stuck ${stage})` : ''}.`
+}
+
+/** Which step the render page is waiting on. */
+export function pdfRenderStage(input: { authLoading: boolean; docLoading: boolean; settingsLoading: boolean }): PdfRenderStage {
+  if (input.authLoading) return 'signing in'
+  if (input.docLoading) return 'loading the document'
+  if (input.settingsLoading) return 'loading the letterhead settings'
+  return 'drawing the PDF'
 }

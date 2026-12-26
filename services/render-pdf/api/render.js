@@ -1,6 +1,6 @@
 // POST /api/render  { kind, id, token, apikey }  ->  { ok, path, size_bytes } | { ok: false, error }
 //
-// Called only by the highmast-mcp Supabase function (get_quote_pdf and friends).
+// Called by the highmast-mcp (get_quote_pdf and friends) and apple-shortcuts Supabase functions.
 // 1. Asks the database whether `token` is a live 2 minute render login for exactly
 //    this document (rr_pdf_render_check). Anything else is refused before a
 //    browser starts, so no shared secret is needed here.
@@ -16,11 +16,11 @@ import {
   DEFAULT_APP_URL,
   DEFAULT_SUPABASE_URL,
   parseRenderRequest,
+  remainingMs,
   renderCheckMatches,
+  renderFailureMessage,
   renderPageUrl,
 } from '../lib/request.js'
-
-const PAGE_TIMEOUT_MS = 45_000
 
 function send(res, status, body) {
   res.statusCode = status
@@ -52,16 +52,26 @@ async function checkToken(supabaseUrl, r) {
 }
 
 export default async function handler(req, res) {
+  const startedAt = Date.now()
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'POST only.' })
   const r = parseRenderRequest(await readJson(req))
   if (r.error) return send(res, 400, { ok: false, error: r.error })
 
   const supabaseUrl = process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL
-  if (!(await checkToken(supabaseUrl, r).catch(() => false))) {
-    return send(res, 401, { ok: false, error: 'Not a live render login for this document.' })
+  let tokenOk
+  try {
+    tokenOk = await checkToken(supabaseUrl, r)
+  } catch (e) {
+    const why = e && e.message ? e.message : String(e)
+    return send(res, 502, { ok: false, error: `Could not reach Supabase to check the render login (${why}).`.slice(0, 500) })
   }
+  if (!tokenOk) return send(res, 401, { ok: false, error: 'Not a live render login for this document.' })
 
+  const appUrl = process.env.APP_URL || DEFAULT_APP_URL
   let browser
+  let stage = 'launch'
+  let httpStatus = 0
+  let page
   try {
     browser = await puppeteer.launch({
       args: chromium.args,
@@ -69,16 +79,24 @@ export default async function handler(req, res) {
       executablePath: await chromium.executablePath(),
       headless: true,
     })
-    const page = await browser.newPage()
-    await page.goto(renderPageUrl(process.env.APP_URL || DEFAULT_APP_URL, r.kind, r.id, r.token), {
+    page = await browser.newPage()
+    stage = 'open'
+    const response = await page.goto(renderPageUrl(appUrl, r.kind, r.id, r.token), {
       waitUntil: 'domcontentloaded',
-      timeout: PAGE_TIMEOUT_MS,
+      timeout: remainingMs(startedAt),
     })
-    await page.waitForFunction(() => Boolean(window.__HM_PDF_DONE), { timeout: PAGE_TIMEOUT_MS, polling: 250 })
+    httpStatus = response ? response.status() : 0
+    if (httpStatus >= 400) throw new Error(`HTTP ${httpStatus}`)
+    stage = 'draw'
+    await page.waitForFunction(() => Boolean(window.__HM_PDF_DONE), { timeout: remainingMs(startedAt), polling: 250 })
     const done = await page.evaluate(() => window.__HM_PDF_DONE)
     return send(res, done && done.ok ? 200 : 502, done || { ok: false, error: 'The page did not report back.' })
   } catch (e) {
-    return send(res, 502, { ok: false, error: `Render failed: ${e && e.message ? e.message : String(e)}`.slice(0, 500) })
+    const pageStage = page ? await page.evaluate(() => window.__HM_PDF_STAGE || '').catch(() => '') : ''
+    return send(res, stage === 'open' && httpStatus >= 400 ? 502 : 504, {
+      ok: false,
+      error: renderFailureMessage({ stage, error: e, appUrl, httpStatus, pageStage }).slice(0, 500),
+    })
   } finally {
     if (browser) await browser.close().catch(() => {})
   }

@@ -140,12 +140,60 @@ export function renderClaims(key: McpKey, kind: Kind, id: string, nowSeconds = M
  * HighMast in a headless browser, which runs the app's own Download PDF code and
  * saves the file. Set up when the RENDER_PDF_URL secret is present.
  */
+/** How long a caller waits for the renderer. It answers within 52 s (services/render-pdf). */
+export const RENDERER_TIMEOUT_MS = 70_000
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return "the RENDER_PDF_URL address"
+  }
+}
+
+/**
+ * One clear sentence for a renderer failure, so people (and the AI) see what to
+ * fix instead of a bare HTTP code. Pure, tested in highmast_mcp_test.ts.
+ */
+export function rendererFailureMessage(input: {
+  url: string
+  status?: number
+  body?: { ok?: boolean; error?: string } | null
+  error?: unknown
+  timeoutMs?: number
+}): string {
+  const host = hostOf(input.url)
+  const fix = "See services/render-pdf/README.md to point RENDER_PDF_URL at a working Vercel project."
+  if (input.error !== undefined) {
+    const e = input.error as { name?: string; message?: string }
+    if (e?.name === "TimeoutError" || e?.name === "AbortError") {
+      return `The PDF renderer (${host}) did not answer within ${Math.round((input.timeoutMs ?? RENDERER_TIMEOUT_MS) / 1000)} seconds.`
+    }
+    return `The PDF renderer (${host}) could not be reached (${e?.message || String(input.error)}). ${fix}`
+  }
+  const status = input.status ?? 0
+  if (input.body?.error) return `The PDF renderer could not make the PDF: ${input.body.error}`
+  if (status === 404) return `The PDF renderer address (${host}) answered 404: the Vercel project may be gone or renamed. ${fix}`
+  if (status === 401 || status === 403) {
+    return `The PDF renderer (${host}) refused the request (HTTP ${status}). Turn off Vercel Deployment Protection for it, or ${fix.charAt(0).toLowerCase()}${fix.slice(1)}`
+  }
+  if (status === 504) return `The PDF renderer (${host}) ran out of time (HTTP 504).`
+  return `The PDF renderer (${host}) could not make the PDF (HTTP ${status || "no answer"}).`
+}
+
+/**
+ * The Vercel renderer (services/render-pdf): it opens /render-pdf/<kind>/<id> in
+ * HighMast in a headless browser, which runs the app's own Download PDF code and
+ * saves the file. Set up when the RENDER_PDF_URL secret is present.
+ */
 export function httpRenderer(
   url: string,
   opts: { jwtSecret: string; anonKey: string; fetcher?: typeof fetch; timeoutMs?: number },
 ): PdfRenderer {
   const fetcher = opts.fetcher || fetch
+  const timeoutMs = opts.timeoutMs ?? RENDERER_TIMEOUT_MS
   return async (kind, id, ctx) => {
+    if (!opts.jwtSecret) throw new ToolError("The PDF renderer is set up, but MCP_JWT_SECRET is missing, so it cannot sign in.")
     const token = await signJwt(renderClaims(ctx.key, kind, id), opts.jwtSecret)
     let res: Response
     try {
@@ -153,14 +201,14 @@ export function httpRenderer(
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ kind, id, token, apikey: opts.anonKey }),
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 70_000),
+        signal: AbortSignal.timeout(timeoutMs),
       })
     } catch (e) {
-      throw new ToolError(`The PDF renderer did not answer (${e instanceof Error ? e.message : String(e)}).`)
+      throw new ToolError(rendererFailureMessage({ url, error: e, timeoutMs }))
     }
     const out = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null
     if (!res.ok || !out?.ok) {
-      throw new ToolError(`The PDF renderer could not make the PDF: ${out?.error || `HTTP ${res.status}`}`)
+      throw new ToolError(rendererFailureMessage({ url, status: res.status, body: out }))
     }
   }
 }

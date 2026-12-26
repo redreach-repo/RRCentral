@@ -31,3 +31,40 @@ export function renderPageUrl(appUrl, kind, id, token) {
 export function renderCheckMatches(check, kind, id) {
   return Boolean(check && check.ok === true && String(check.document || '').toLowerCase() === `${kind}:${id}`.toLowerCase())
 }
+
+/** Vercel stops the function at 60 s (vercel.json); answer before that so the caller gets a reason. */
+export const TOTAL_BUDGET_MS = 52_000
+
+/** Milliseconds left of the budget, never below 1 s. */
+export function remainingMs(startedAt, now = Date.now(), budget = TOTAL_BUDGET_MS) {
+  return Math.max(1_000, budget - (now - startedAt))
+}
+
+/**
+ * One clear sentence for a failed render, by the step that failed.
+ * stage: 'launch' (Chromium), 'open' (loading the app page), 'draw' (waiting for the page to report back).
+ * pageStage: what the app page said it was doing (window.__HM_PDF_STAGE), if anything.
+ */
+export function renderFailureMessage({ stage, error, appUrl, httpStatus, pageStage }) {
+  const why = String((error && error.message) || error || '').slice(0, 300)
+  const timedOut = /timeout|timed out|exceeded/i.test(why)
+  let origin = String(appUrl || DEFAULT_APP_URL)
+  try {
+    origin = new URL(origin).origin
+  } catch {
+    // keep as given
+  }
+  if (stage === 'launch') return `The renderer could not start its browser (${why || 'unknown error'}). Redeploy the Vercel project.`
+  if (stage === 'open') {
+    if (httpStatus && httpStatus >= 400) {
+      return `The HighMast page answered HTTP ${httpStatus} at ${origin}. Check the APP_URL setting of the Vercel renderer.`
+    }
+    return timedOut
+      ? `The HighMast page at ${origin} did not load in time. Check that the app is up and APP_URL is right.`
+      : `The HighMast page at ${origin} could not be opened (${why || 'unknown error'}).`
+  }
+  if (timedOut) {
+    return `The HighMast page did not finish the PDF in time${pageStage ? ` (it was ${pageStage})` : ''}. Try again; if it keeps failing, use Download PDF in HighMast.`
+  }
+  return `Render failed: ${why || 'unknown error'}`
+}
