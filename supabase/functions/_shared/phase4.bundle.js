@@ -87,6 +87,19 @@ function randomToken(bytes = 32) {
   const raw = globalThis.crypto.getRandomValues(new Uint8Array(bytes));
   return b64encode(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+async function sha256Hex(value) {
+  const d = new Uint8Array(await subtle().digest("SHA-256", new TextEncoder().encode(String(value))));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function randomDigits(n3 = 6) {
+  let out = "";
+  while (out.length < n3) {
+    for (const b of globalThis.crypto.getRandomValues(new Uint8Array(n3 * 2))) {
+      if (b < 250 && out.length < n3) out += String(b % 10);
+    }
+  }
+  return out;
+}
 
 // src/lib/phase4/aiProviders.ts
 var AI_PROVIDERS = {
@@ -381,16 +394,16 @@ function toDecimalOrZero(input) {
   }
   return { coef: 0n, scale: 0 };
 }
-function roundRational(num2, den, mode) {
+function roundRational(num3, den, mode) {
   if (den === 0n) throw new RangeError("Division by zero");
   if (den < 0n) {
-    num2 = -num2;
+    num3 = -num3;
     den = -den;
   }
-  const q = num2 / den;
-  const r = num2 % den;
+  const q = num3 / den;
+  const r = num3 % den;
   if (r === 0n || mode === "down") return q;
-  const sign = num2 < 0n ? -1n : 1n;
+  const sign = num3 < 0n ? -1n : 1n;
   const twice = (r < 0n ? -r : r) * 2n;
   if (twice > den) return q + sign;
   if (twice < den) return q;
@@ -409,11 +422,11 @@ function decMul(a, b) {
 }
 function decimalToString(d) {
   const neg = d.coef < 0n;
-  let digits = (neg ? -d.coef : d.coef).toString();
-  if (d.scale === 0) return (neg ? "-" : "") + digits;
-  digits = digits.padStart(d.scale + 1, "0");
-  const int = digits.slice(0, digits.length - d.scale);
-  const frac = digits.slice(digits.length - d.scale);
+  let digits2 = (neg ? -d.coef : d.coef).toString();
+  if (d.scale === 0) return (neg ? "-" : "") + digits2;
+  digits2 = digits2.padStart(d.scale + 1, "0");
+  const int = digits2.slice(0, digits2.length - d.scale);
+  const frac = digits2.slice(digits2.length - d.scale);
   return `${neg ? "-" : ""}${int}.${frac}`;
 }
 function normCurrency(currency) {
@@ -819,54 +832,227 @@ function verifyChallenge(params, verifyToken) {
   if (!challenge || !safeEqual(token, verifyToken)) return null;
   return challenge;
 }
+var WA_HISTORY_DECLINED = 2593109;
+var WA_COEX_FIRST_CONTACT = 131060;
 var obj = (v) => v && typeof v === "object" ? v : {};
 var arr = (v) => Array.isArray(v) ? v : [];
 var str2 = (v) => typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
+var num2 = (v, fallback = 0) => {
+  const n3 = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n3) ? n3 : fallback;
+};
+var digits = (v) => str2(v).replace(/\D/g, "");
 function isoFromUnix(ts) {
   const n3 = Number(ts);
   return Number.isFinite(n3) && n3 > 0 ? new Date(n3 * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
 }
-function parseWebhook(body) {
-  const messages = [];
-  const statuses = [];
+function contentOf(mm) {
+  const type = str2(mm.type) || "unknown";
+  const media = obj(mm[type]);
+  const text = type === "text" ? str2(obj(mm.text).body) : type === "button" ? str2(obj(mm.button).text) : type === "interactive" ? str2(obj(obj(mm.interactive).button_reply).title) || str2(obj(obj(mm.interactive).list_reply).title) : type === "media_placeholder" ? "" : str2(media.caption);
+  return { type, text: text.slice(0, WA_MAX_TEXT), mediaId: str2(media.id) };
+}
+var HISTORY_STATUS = {
+  READ: "read",
+  PLAYED: "read",
+  DELIVERED: "delivered",
+  SENT: "sent",
+  ERROR: "failed",
+  PENDING: "queued"
+};
+function historyStatus(raw) {
+  return HISTORY_STATUS[String(raw || "").toUpperCase()] || "delivered";
+}
+var errorsOf = (v) => arr(v).map((e) => ({ code: num2(obj(e).code), title: str2(obj(e).title) || str2(obj(e).message) }));
+function parseWebhookEvents(body) {
+  const out = { messages: [], statuses: [], echoes: [], contacts: [], history: [], accountUpdates: [], errors: [] };
   for (const entry of arr(obj(body).entry)) {
+    const entryId = str2(obj(entry).id);
     for (const change of arr(obj(entry).changes)) {
+      const field = str2(obj(change).field) || "messages";
       const value = obj(obj(change).value);
-      const phoneNumberId = str2(obj(value.metadata).phone_number_id);
-      const names = /* @__PURE__ */ new Map();
-      for (const c of arr(value.contacts)) names.set(str2(obj(c).wa_id), str2(obj(obj(c).profile).name));
-      for (const m of arr(value.messages)) {
-        const mm = obj(m);
-        const type = str2(mm.type) || "unknown";
-        const media = obj(mm[type]);
-        const text = type === "text" ? str2(obj(mm.text).body) : type === "button" ? str2(obj(mm.button).text) : type === "interactive" ? str2(obj(obj(mm.interactive).button_reply).title) || str2(obj(obj(mm.interactive).list_reply).title) : str2(media.caption);
-        messages.push({
-          waMessageId: str2(mm.id),
-          from: str2(mm.from),
-          name: names.get(str2(mm.from)) || "",
-          phoneNumberId,
-          type,
-          text: text.slice(0, WA_MAX_TEXT),
-          mediaId: str2(media.id),
-          timestamp: isoFromUnix(str2(mm.timestamp))
-        });
-      }
-      for (const s2 of arr(value.statuses)) {
-        const ss = obj(s2);
-        const st = str2(ss.status);
-        if (!isWaStatus(st)) continue;
-        const err = obj(arr(ss.errors)[0]);
-        statuses.push({
-          waMessageId: str2(ss.id),
-          status: st,
-          recipient: str2(ss.recipient_id),
-          timestamp: isoFromUnix(str2(ss.timestamp)),
-          error: str2(err.title) || str2(err.message)
+      const meta = obj(value.metadata);
+      const phoneNumberId = str2(meta.phone_number_id);
+      const displayPhone = digits(meta.display_phone_number);
+      for (const e of errorsOf(value.errors)) out.errors.push({ phoneNumberId, ...e });
+      if (field === "messages") {
+        const names = /* @__PURE__ */ new Map();
+        for (const c of arr(value.contacts)) {
+          const cc = obj(c);
+          const name = str2(obj(cc.profile).name);
+          if (str2(cc.wa_id)) names.set(str2(cc.wa_id), name);
+          if (str2(cc.user_id)) names.set(str2(cc.user_id), name);
+        }
+        for (const m of arr(value.messages)) {
+          const mm = obj(m);
+          const c = contentOf(mm);
+          const from = str2(mm.from);
+          const fromUserId = str2(mm.from_user_id);
+          out.messages.push({
+            waMessageId: str2(mm.id),
+            from,
+            fromUserId,
+            name: names.get(from) || names.get(fromUserId) || "",
+            phoneNumberId,
+            type: c.type,
+            text: c.text,
+            mediaId: c.mediaId,
+            timestamp: isoFromUnix(str2(mm.timestamp))
+          });
+        }
+        for (const s2 of arr(value.statuses)) {
+          const ss = obj(s2);
+          const st = str2(ss.status);
+          if (!isWaStatus(st)) continue;
+          const err = obj(arr(ss.errors)[0]);
+          out.statuses.push({
+            waMessageId: str2(ss.id),
+            status: st,
+            recipient: str2(ss.recipient_id),
+            timestamp: isoFromUnix(str2(ss.timestamp)),
+            error: str2(err.title) || str2(err.message),
+            errorCode: num2(err.code),
+            phoneNumberId
+          });
+        }
+      } else if (field === "smb_message_echoes") {
+        for (const m of arr(value.message_echoes)) {
+          const mm = obj(m);
+          const type = str2(mm.type) || "unknown";
+          const base = {
+            phoneNumberId,
+            waMessageId: str2(mm.id),
+            from: digits(mm.from),
+            to: digits(mm.to),
+            toUserId: str2(mm.to_user_id),
+            timestamp: isoFromUnix(str2(mm.timestamp))
+          };
+          if (type === "revoke") {
+            out.echoes.push({ ...base, kind: "revoke", originalMessageId: str2(obj(mm.revoke).original_message_id), type, text: "", mediaId: "" });
+          } else if (type === "edit") {
+            const edit = obj(mm.edit);
+            const inner = Object.keys(obj(edit.message)).length ? obj(edit.message) : { ...mm, ...edit, type: str2(edit.type) || "text" };
+            const c = contentOf(inner);
+            out.echoes.push({ ...base, kind: "edit", originalMessageId: str2(edit.original_message_id), type: c.type, text: c.text, mediaId: c.mediaId });
+          } else {
+            const c = contentOf(mm);
+            out.echoes.push({ ...base, kind: "message", originalMessageId: "", type: c.type, text: c.text, mediaId: c.mediaId });
+          }
+        }
+      } else if (field === "smb_app_state_sync") {
+        for (const s2 of arr(value.state_sync)) {
+          const ss = obj(s2);
+          if (str2(ss.type) && str2(ss.type) !== "contact") continue;
+          const c = obj(ss.contact);
+          const phoneNumber = digits(c.phone_number);
+          const userId = str2(c.user_id);
+          if (!phoneNumber && !userId) continue;
+          out.contacts.push({
+            phoneNumberId,
+            phoneNumber,
+            userId,
+            fullName: str2(c.full_name).slice(0, 200),
+            firstName: str2(c.first_name).slice(0, 200),
+            username: str2(c.username).slice(0, 200),
+            removed: str2(ss.action) === "remove",
+            timestamp: isoFromUnix(str2(obj(ss.metadata).timestamp))
+          });
+        }
+      } else if (field === "history") {
+        for (const h of arr(value.history)) {
+          const hh = obj(h);
+          const hmeta = obj(hh.metadata);
+          const chunkDisplay = digits(hmeta.display_phone_number) || displayPhone;
+          const declined = errorsOf(hh.errors).some((e) => e.code === WA_HISTORY_DECLINED);
+          const messages = [];
+          for (const t of arr(hh.threads)) {
+            const tt = obj(t);
+            const ctx = obj(tt.context);
+            const threadPhone = digits(ctx.wa_id) || digits(tt.id);
+            const threadUser = str2(ctx.user_id);
+            for (const m of arr(tt.messages)) {
+              const mm = obj(m);
+              const from = digits(mm.from);
+              const outbound = Boolean(from) && Boolean(chunkDisplay) && from === chunkDisplay;
+              const c = contentOf(mm);
+              messages.push({
+                waMessageId: str2(mm.id),
+                direction: outbound ? "outbound" : "inbound",
+                contactPhone: threadPhone || (outbound ? "" : from),
+                contactUserId: threadUser || (outbound ? "" : str2(mm.from_user_id)),
+                type: c.type,
+                text: c.text,
+                mediaId: c.mediaId,
+                status: historyStatus(str2(obj(mm.history_context).status)),
+                timestamp: isoFromUnix(str2(mm.timestamp))
+              });
+            }
+          }
+          out.history.push({
+            phoneNumberId,
+            displayPhone: chunkDisplay,
+            phase: str2(hmeta.phase),
+            chunkOrder: num2(hmeta.chunk_order),
+            progress: hmeta.progress === void 0 ? -1 : Math.max(0, Math.min(100, num2(hmeta.progress))),
+            declined,
+            messages: messages.filter((m) => m.waMessageId && (m.contactPhone || m.contactUserId))
+          });
+        }
+        if (!arr(value.history).length && errorsOf(value.errors).some((e) => e.code === WA_HISTORY_DECLINED)) {
+          out.history.push({ phoneNumberId, displayPhone, phase: "", chunkOrder: 0, progress: -1, declined: true, messages: [] });
+        }
+      } else if (field === "account_update") {
+        const waba = obj(value.waba_info);
+        const disc = obj(value.disconnection_info);
+        out.accountUpdates.push({
+          wabaId: str2(waba.waba_id) || entryId,
+          event: str2(value.event),
+          ownerBusinessId: str2(waba.owner_business_id),
+          reason: str2(disc.reason),
+          initiatedBy: str2(disc.initiated_by)
         });
       }
     }
   }
-  return { messages: messages.filter((m) => m.waMessageId && m.from), statuses: statuses.filter((s2) => s2.waMessageId) };
+  out.messages = out.messages.filter((m) => m.waMessageId && (m.from || m.fromUserId));
+  out.statuses = out.statuses.filter((s2) => s2.waMessageId);
+  out.echoes = out.echoes.filter((e) => e.waMessageId || e.originalMessageId);
+  return out;
+}
+function isDisconnectEvent(event) {
+  return ["PARTNER_REMOVED", "ACCOUNT_OFFBOARDED", "ACCOUNT_DELETED"].includes(String(event || "").toUpperCase());
+}
+function parseWebhook(body) {
+  const { messages, statuses } = parseWebhookEvents(body);
+  return { messages, statuses };
+}
+function isMetaId(v) {
+  return typeof v === "string" && /^[0-9]{5,30}$/.test(v);
+}
+var META_SIGNUP_ORIGINS = ["https://www.facebook.com", "https://web.facebook.com"];
+function parseSignupMessage(origin, data) {
+  if (!META_SIGNUP_ORIGINS.includes(origin)) return null;
+  let d = data;
+  if (typeof d === "string") {
+    try {
+      d = JSON.parse(d);
+    } catch {
+      return null;
+    }
+  }
+  const o2 = obj(d);
+  if (o2.type !== "WA_EMBEDDED_SIGNUP") return null;
+  const ev = str2(o2.event);
+  const dd = obj(o2.data);
+  if (ev === "CANCEL") return { event: "CANCEL", currentStep: str2(dd.current_step) };
+  if (ev === "ERROR") {
+    return { event: "ERROR", errorMessage: str2(dd.error_message).slice(0, 300), errorCode: str2(dd.error_code), sessionId: str2(dd.session_id), timestamp: str2(dd.timestamp) };
+  }
+  if (ev === "FINISH" || ev === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING" || ev === "FINISH_ONLY_WABA") {
+    const wabaIds = arr(dd.waba_ids).map(str2).filter((x) => /^[0-9]{5,30}$/.test(x));
+    return { event: ev, phoneNumberId: str2(dd.phone_number_id), wabaId: str2(dd.waba_id) || wabaIds[0] || "", businessId: str2(dd.business_id), wabaIds };
+  }
+  return null;
 }
 function inServiceWindow(lastInboundIso, nowIso) {
   if (!lastInboundIso) return false;
@@ -1900,6 +2086,7 @@ export {
   GUARD_RAILS,
   HELP_TEXT,
   INTENT_PROMPT,
+  META_SIGNUP_ORIGINS,
   PAIR_CODE_MINUTES,
   PAIR_MAX_FAILURES,
   PEPPOL_BIS3_CUSTOMIZATION,
@@ -1918,6 +2105,8 @@ export {
   UAE_TRN,
   UAE_TRN_RE,
   UAE_VAT_RATE,
+  WA_COEX_FIRST_CONTACT,
+  WA_HISTORY_DECLINED,
   WA_MAX_TEXT,
   WA_SERVICE_WINDOW_HOURS,
   WA_STATUSES,
@@ -1948,6 +2137,7 @@ export {
   encodeCallback,
   estimateCostUsd,
   expiryBucket,
+  historyStatus,
   hmacSha256Hex,
   hrDocKind,
   importSecretBoxKey,
@@ -1956,7 +2146,9 @@ export {
   isAspProvider,
   isBotTokenShape,
   isCreditReasonCode,
+  isDisconnectEvent,
   isIsoCurrency,
+  isMetaId,
   isPairCode,
   isProviderId,
   isSealed,
@@ -1976,14 +2168,17 @@ export {
   parseIntent,
   parseQuoteDraft,
   parseReceipt,
+  parseSignupMessage,
   parseUpdate,
   parseWebhook,
+  parseWebhookEvents,
   peppolIdFor,
   profileProblems,
   quoteKeyboard,
   quoteRows,
   quoteSummary,
   quoteTotals,
+  randomDigits,
   randomToken,
   readProviderReply,
   redactSensitive,
@@ -1995,6 +2190,7 @@ export {
   sealSecret,
   sendPayload,
   sendProblem,
+  sha256Hex,
   systemPrompt,
   taxLabel,
   taxProfileFor,

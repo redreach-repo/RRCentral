@@ -18,8 +18,9 @@ select pg_temp.expect(pg_temp.fails($q$insert into public.tenant_whatsapp_config
   'plain (unsealed) tokens are refused by the table itself');
 
 -- Webhook (service role) stores an inbound message: it lands on the timeline.
-insert into public.whatsapp_messages (tenant_id, client_id, contact_phone, direction, wa_message_id, body_text, status)
-values ('a0000000-0000-4000-8000-000000000001', 'f4c00000-0000-4000-8000-0000000000c1', '971501234567', 'inbound', 'wamid.IN1', 'Any update on the quote?', 'delivered');
+insert into public.whatsapp_messages (tenant_id, account_id, client_id, contact_phone, direction, wa_message_id, body_text, status)
+values ('a0000000-0000-4000-8000-000000000001', (select id from public.tenant_whatsapp_configs where phone_number_id = '1234567890'),
+  'f4c00000-0000-4000-8000-0000000000c1', '971501234567', 'inbound', 'wamid.IN1', 'Any update on the quote?', 'delivered');
 select pg_temp.expect((select count(*) from public.account_activities where account_id = 'f4c00000-0000-4000-8000-0000000000a1' and body like 'WhatsApp from client: Any update%') = 1,
   'inbound message is on the client timeline');
 select pg_temp.expect(pg_temp.fails($q$insert into public.whatsapp_messages (tenant_id, contact_phone, direction, wa_message_id) values ('a0000000-0000-4000-8000-000000000001', '971501234567', 'inbound', 'wamid.IN1')$q$),
@@ -33,7 +34,9 @@ select pg_temp.expect(pg_temp.fails($q$update public.tenant_whatsapp_configs set
 reset role;
 
 select pg_temp.login('sales');
-select pg_temp.expect((select count(*) from public.tenant_whatsapp_configs) = 0, 'sales do not see the WhatsApp config');
+-- Multi number (20261370090000): staff see the company numbers they may use, metadata only.
+select pg_temp.expect((select count(*) from public.tenant_whatsapp_configs) = 1, 'sales see the shared company number (metadata only)');
+select pg_temp.expect(pg_temp.fails($q$select access_token from public.tenant_whatsapp_configs$q$), 'sales cannot read the sealed access token');
 select pg_temp.expect((select count(*) from public.whatsapp_messages) = 1, 'sales read conversations');
 insert into public.whatsapp_messages (client_id, contact_phone, direction, channel, status, body_text, doc_type, doc_ref, user_id)
 values ('f4c00000-0000-4000-8000-0000000000c1', '971501234567', 'outbound', 'wa_me', 'sent', 'Your quote Q-1 is ready', 'quotation', 'Q-1', public.rr_current_user_id());
@@ -48,6 +51,7 @@ select pg_temp.expect(pg_temp.fails($q$delete from public.whatsapp_messages$q$),
 reset role;
 
 select pg_temp.login('viewer');
+select pg_temp.expect((select count(*) from public.tenant_whatsapp_configs) = 0, 'viewers do not see WhatsApp numbers');
 select pg_temp.expect((select count(*) from public.whatsapp_messages) = 0, 'viewers do not read conversations');
 reset role;
 

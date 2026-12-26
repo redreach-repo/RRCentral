@@ -38,6 +38,11 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           # Optional error monitoring (docs/modules/observability.md). Blank = off.
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          # WhatsApp Embedded Signup (docs/WHATSAPP_EMBEDDED_SIGNUP.md). Public
+          # ids only, as repository variables. Blank = Connect button hidden.
+          VITE_META_APP_ID: ${{ vars.VITE_META_APP_ID }}
+          VITE_META_EMBEDDED_SIGNUP_CONFIG_ID: ${{ vars.VITE_META_EMBEDDED_SIGNUP_CONFIG_ID }}
+          VITE_META_GRAPH_VERSION: ${{ vars.VITE_META_GRAPH_VERSION }}
       # Staging copy at /staging/, built only once its own Supabase
       # project is set up (docs/STAGING.md). Never with the live project.
       - name: Build staging copy

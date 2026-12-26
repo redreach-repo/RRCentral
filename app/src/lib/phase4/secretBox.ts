@@ -120,3 +120,20 @@ export function randomToken(bytes = 32): string {
   const raw = globalThis.crypto.getRandomValues(new Uint8Array(bytes))
   return b64encode(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
+
+/** SHA-256 as lowercase hex (one time nonces are stored hashed, never in plain). */
+export async function sha256Hex(value: string): Promise<string> {
+  const d = new Uint8Array(await subtle().digest('SHA-256', new TextEncoder().encode(String(value)) as BufferSource))
+  return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** n random decimal digits, without modulo bias (WhatsApp registration PINs). */
+export function randomDigits(n = 6): string {
+  let out = ''
+  while (out.length < n) {
+    for (const b of globalThis.crypto.getRandomValues(new Uint8Array(n * 2))) {
+      if (b < 250 && out.length < n) out += String(b % 10)
+    }
+  }
+  return out
+}

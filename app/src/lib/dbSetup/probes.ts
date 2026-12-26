@@ -207,4 +207,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261368090000_telegram_bot', label: 'Phase 4D: Telegram bot, linked accounts, pairing codes and tasks', table: 'hm_tasks', column: 'source' },
   { migration: '20261369090000_tax_einvoicing', label: 'Phase 4F: tax settings, e-invoicing providers (sealed), invoice tax snapshot and e-invoice status', table: 'tenant_compliance_providers', column: 'dry_run' },
   { migration: '20261369090100_country_tax_profiles_seed', label: 'Phase 4F: tax profiles for 196 countries (version 1)', table: 'country_tax_profiles', column: 'einvoicing_standard' },
+  { migration: '20261370090000_whatsapp_multi_account', label: 'WhatsApp: several numbers per workspace, personal numbers, Embedded Signup and phone app sync', table: 'whatsapp_messages', column: 'account_id' },
 ]
