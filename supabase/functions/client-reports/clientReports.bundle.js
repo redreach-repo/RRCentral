@@ -1791,6 +1791,128 @@ function subMonths(date, amount, options) {
   return addMonths(date, -amount, options);
 }
 
+// src/lib/money/index.ts
+var ZERO_DECIMAL = /* @__PURE__ */ new Set([
+  "BIF",
+  "CLP",
+  "DJF",
+  "GNF",
+  "ISK",
+  "JPY",
+  "KMF",
+  "KRW",
+  "PYG",
+  "RWF",
+  "UGX",
+  "VND",
+  "VUV",
+  "XAF",
+  "XOF",
+  "XPF"
+]);
+var THREE_DECIMAL = /* @__PURE__ */ new Set(["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"]);
+function currencyDecimals(currency) {
+  const c = String(currency || "").trim().toUpperCase();
+  if (ZERO_DECIMAL.has(c)) return 0;
+  if (THREE_DECIMAL.has(c)) return 3;
+  return 2;
+}
+var POW10 = [];
+function pow10(n) {
+  if (n < 0 || !Number.isInteger(n)) throw new RangeError(`bad power ${n}`);
+  if (POW10[n] === void 0) POW10[n] = 10n ** BigInt(n);
+  return POW10[n];
+}
+function isDecimal(v) {
+  return typeof v === "object" && v !== null && "coef" in v && "scale" in v;
+}
+var DECIMAL_RE = /^([+-])?(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
+function parseDecimal(input) {
+  if (isDecimal(input)) return input;
+  if (typeof input === "bigint") return { coef: input, scale: 0 };
+  if (typeof input === "number" && !Number.isFinite(input)) throw new RangeError(`Not a finite amount: ${input}`);
+  const s = String(input).trim().replace(/_/g, "");
+  const m = DECIMAL_RE.exec(s);
+  if (!m || !m[2] && !m[3]) throw new RangeError(`Not a decimal amount: "${String(input)}"`);
+  const sign = m[1] === "-" ? -1n : 1n;
+  const frac = m[3] || "";
+  const exp = m[4] ? Number(m[4]) : 0;
+  let coef = BigInt((m[2] || "0") + frac) * sign;
+  let scale = frac.length - exp;
+  if (scale < 0) {
+    coef *= pow10(-scale);
+    scale = 0;
+  }
+  return { coef, scale };
+}
+function toDecimalOrZero(input) {
+  if (input === null || input === void 0 || input === "") return { coef: 0n, scale: 0 };
+  try {
+    if (typeof input === "number" || typeof input === "string" || typeof input === "bigint" || isDecimal(input)) {
+      return parseDecimal(input);
+    }
+  } catch {
+  }
+  return { coef: 0n, scale: 0 };
+}
+function roundRational(num2, den, mode) {
+  if (den === 0n) throw new RangeError("Division by zero");
+  if (den < 0n) {
+    num2 = -num2;
+    den = -den;
+  }
+  const q = num2 / den;
+  const r = num2 % den;
+  if (r === 0n || mode === "down") return q;
+  const sign = num2 < 0n ? -1n : 1n;
+  const twice = (r < 0n ? -r : r) * 2n;
+  if (twice > den) return q + sign;
+  if (twice < den) return q;
+  if (mode === "half-even") return q % 2n === 0n ? q : q + sign;
+  return q + sign;
+}
+function roundToScale(d, scale, mode = "half-up") {
+  const v = parseDecimal(d);
+  if (v.scale <= scale) return v.coef * pow10(scale - v.scale);
+  return roundRational(v.coef, pow10(v.scale - scale), mode);
+}
+function decimalToString(d) {
+  const neg = d.coef < 0n;
+  let digits = (neg ? -d.coef : d.coef).toString();
+  if (d.scale === 0) return (neg ? "-" : "") + digits;
+  digits = digits.padStart(d.scale + 1, "0");
+  const int = digits.slice(0, digits.length - d.scale);
+  const frac = digits.slice(digits.length - d.scale);
+  return `${neg ? "-" : ""}${int}.${frac}`;
+}
+function normCurrency(currency) {
+  const c = String(currency || "").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(c)) throw new RangeError(`Not a currency code: "${currency}"`);
+  return c;
+}
+function money(amount, currency, mode = "half-up") {
+  const c = normCurrency(currency);
+  return { minor: roundToScale(amount, currencyDecimals(c), mode), currency: c };
+}
+function moneyOrZero(amount, currency, mode = "half-up") {
+  return money(toDecimalOrZero(amount), currency, mode);
+}
+function toDecimal(m) {
+  return { coef: m.minor, scale: currencyDecimals(m.currency) };
+}
+function toDecimalString(m) {
+  return decimalToString(toDecimal(m));
+}
+function toNumber(m) {
+  return Number(toDecimalString(m));
+}
+function roundAmount(n, currency = "AED") {
+  return toNumber(moneyOrZero(n, currency));
+}
+function roundDecimal(n, places) {
+  return Number(decimalToString({ coef: roundToScale(toDecimalOrZero(n), places), scale: places }));
+}
+
 // src/lib/aiAssist.ts
 var AI_MODEL = "claude-haiku-5-5";
 var AI_PRICES = {
@@ -1806,7 +1928,7 @@ function aiCostUsd(usage) {
   const output = Math.max(0, Number(usage.output_tokens) || 0);
   const long = input > AI_PRICES.longFromTokens;
   const cost = (input * (long ? AI_PRICES.longInputPerM : AI_PRICES.inputPerM) + output * (long ? AI_PRICES.longOutputPerM : AI_PRICES.outputPerM)) / 1e6;
-  return Math.round(cost * 1e6) / 1e6;
+  return roundDecimal(cost, 6);
 }
 var STYLE = "Write in plain, friendly UK English for a business in the UAE. Short sentences. Do not use em dashes or en dashes; use commas or full stops instead. No markdown headings, no bold.";
 function clip(text, max) {
@@ -1967,6 +2089,16 @@ function normalizePhone(raw, countryCode = "971") {
   return digits;
 }
 
+// src/lib/numberFormat.ts
+function roundTo(n, places = 0) {
+  const f = 10 ** places;
+  return Math.round(n * f) / f;
+}
+function percent(part, whole, places = 0) {
+  if (!whole) return 0;
+  return roundTo(part / whole * 100, places);
+}
+
 // src/lib/delivery.ts
 var BUILD_STAGES = [
   { value: "discovery", label: "Discovery" },
@@ -2018,7 +2150,7 @@ function ratesFromSettings(settings) {
   return out;
 }
 function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  return roundAmount(n);
 }
 function num(v) {
   const n = Number(v);
@@ -2092,7 +2224,7 @@ function buildProgress(stages) {
   return {
     done,
     total,
-    percent: Math.round(done / total * 100),
+    percent: percent(done, total),
     current: next ? next.label : "Live"
   };
 }
@@ -2159,7 +2291,7 @@ function goLiveProgress(tasks, today) {
   return {
     done,
     total: steps.length,
-    percent: steps.length ? Math.round(done / steps.length * 100) : 0,
+    percent: percent(done, steps.length),
     overdue: steps.filter((t) => isOverdue(t, today)).length,
     next: open[0] ? { title: open[0].title, owner: ownerLabel(open[0].owner), due: open[0].due_date || null } : null,
     goLiveDate: last?.due_date || null,
@@ -2227,7 +2359,7 @@ function resolvedInMonth(list, month) {
 // src/lib/clientPortal.ts
 var PORTAL_REPORT_MONTHS = 6;
 var day2 = (iso) => format(parseISO(iso.slice(0, 10)), "d MMM yyyy");
-var round22 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+var round22 = (n) => roundAmount(n);
 function reportMonths(now) {
   return Array.from({ length: PORTAL_REPORT_MONTHS }, (_, i) => monthKey(subMonths(now, i)));
 }
@@ -2242,7 +2374,7 @@ function usageFor(month, usage, pkg, rates) {
     label: monthLabel(month),
     whatsappUsed: used,
     whatsappIncluded: included,
-    whatsappPercent: included > 0 ? Math.round(used / included * 100) : null,
+    whatsappPercent: included > 0 ? percent(used, included) : null,
     aiUsd: round22(Number(row.ai_cost_usd || 0)),
     aiCapUsd: pkg?.ai_cap_usd ?? null,
     leadCreditsUsd: round22(Number(row.lead_credits_cost_usd || 0)),
@@ -2379,8 +2511,8 @@ function portalInvoices(rows, payments) {
 }
 var PORTAL_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 function sizeLabel(bytes) {
-  if (bytes >= 1024 * 1024) return `${Math.round(bytes / (1024 * 1024) * 10) / 10} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes >= 1024 * 1024) return `${roundTo(bytes / (1024 * 1024), 1)} MB`;
+  return `${Math.max(1, roundTo(bytes / 1024))} KB`;
 }
 
 // src/lib/clientReports.ts

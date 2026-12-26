@@ -1783,6 +1783,12 @@ function validateTimezone(_hours, minutes) {
   return minutes >= 0 && minutes <= 59;
 }
 
+// src/lib/numberFormat.ts
+function roundTo(n, places = 0) {
+  const f = 10 ** places;
+  return Math.round(n * f) / f;
+}
+
 // src/lib/delivery.ts
 var CONTRACT_TERM_MONTHS = 12;
 function termEndFromStart(start) {
@@ -1843,7 +1849,7 @@ function contractFromQuote(d, now = /* @__PURE__ */ new Date()) {
     term_start: start,
     term_end: termEndFromStart(start),
     discount_percent: Number(d.discount_percent) || 0,
-    discount_months_left: Math.max(0, Math.round(Number(d.discount_months) || 0)),
+    discount_months_left: Math.max(0, roundTo(Number(d.discount_months) || 0)),
     annual_prepay: false,
     status: "active",
     notes: `Made from ${quoted} on ${format(now, "d MMM yyyy")}.`,
