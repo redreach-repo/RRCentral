@@ -10,7 +10,9 @@ import { can } from '../../lib/permissions'
 import { parsePipelineStageForm } from '../../lib/schemas/pipelineStage'
 import {
   DEFAULT_STAGE_COLORS,
+  canAddStages,
   listPipelineStages,
+  newStageProblem,
   listPipelines,
   PIPELINE_OUTCOMES,
   savePipelineStage,
@@ -216,6 +218,13 @@ export default function PipelinesSettingsCard() {
       showToast(parsed.error, 'error')
       return
     }
+    if (!editing) {
+      const problem = newStageProblem(selected.pipeline_key, parsed.data.label, stages)
+      if (problem) {
+        showToast(problem, 'error')
+        return
+      }
+    }
     setBusy(true)
     try {
       const style = stageKeyStyleForPipeline(selected.pipeline_key)
@@ -302,7 +311,7 @@ export default function PipelinesSettingsCard() {
           >
             Export CSV
           </button>
-          {manage && selected ? (
+          {manage && selected && canAddStages(selected.pipeline_key) ? (
             <button type="button" style={buttonPrimaryStyle} onClick={openCreate}>
               <Plus size={16} style={{ marginRight: 6 }} />
               Add stage
@@ -311,15 +320,17 @@ export default function PipelinesSettingsCard() {
         </div>
       </div>
       <p style={{ margin: '8px 0 14px', fontSize: 13, color: colors.muted, lineHeight: 1.45 }}>
-        Tenant-defined stages with colour and outcome. CRM company stages are free text, so new CRM
-        stages show on the board immediately. Sales and CTRM still enforce their existing stage keys
-        in the database until those CHECK constraints loosen.
+        The stages each pipeline uses, in order, with a colour and whether the stage means open, won
+        or lost. New CRM stages show on My Day and on Pipeline straight away, placed after the stage
+        before them. AI CRM sales and CTRM Next keep their built in stages: you can rename and
+        recolour those, but not add new ones yet.
       </p>
       {loading ? (
         <p style={{ margin: 0, fontSize: 13, color: colors.muted }}>Loading…</p>
       ) : pipelines.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: colors.muted }}>
-          No pipelines yet. Apply the M2 pipelines migration.
+          No pipelines are set up yet, so the built in stages are used. An admin can add them by running
+          the pipelines SQL (M2) in Supabase.
         </p>
       ) : (
         <>
@@ -342,6 +353,17 @@ export default function PipelinesSettingsCard() {
           </div>
           {selected ? (
             <p style={{ margin: '0 0 12px', fontSize: 12, color: colors.muted }}>{selected.description}</p>
+          ) : null}
+          {selected && manage && !canAddStages(selected.pipeline_key) ? (
+            <p role="note" style={{ margin: '0 0 12px', fontSize: 12, color: colors.muted }}>
+              New stages can only be added to the CRM pipeline for now.
+            </p>
+          ) : null}
+          {!loading && selected && stages.length === 0 ? (
+            <p style={{ margin: '0 0 12px', fontSize: 13, color: colors.muted }}>
+              No stages saved for {selected.name} yet, so the built in stages are used.
+              {manage && canAddStages(selected.pipeline_key) ? ' Use Add stage to start your own list.' : ''}
+            </p>
           ) : null}
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>

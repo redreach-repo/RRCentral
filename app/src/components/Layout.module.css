@@ -984,7 +984,8 @@
   padding: 18px 16px;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  padding-bottom: 20px;
+  /* Room for the floating "+" button (iPad too), so the last card is never under it. */
+  padding-bottom: 88px;
 }
 
 .shellPhone .bottomNav {

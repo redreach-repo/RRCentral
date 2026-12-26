@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
-import { Briefcase, Columns3, List } from 'lucide-react'
+import { ArrowRight, Briefcase, Columns3, List } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import EmptyState from '../components/EmptyState'
+import { useCompactCrm } from '../hooks/useMediaQuery'
 import Modal from '../components/Modal'
 import { DIVISIONS } from '../lib/config'
 import {
@@ -19,12 +20,15 @@ import { formatAED } from '../lib/money'
 import {
   BOARD_COLUMNS,
   PIPELINE_LABELS,
+  columnCounts,
   dealAccess,
   dealSources,
   dealTotals,
+  dealTotalsLine,
   filterDeals,
+  nextOpenStage,
   sortDeals,
-  stagesForPipeline,
+  stageOptionsForDeal,
   targetStageForColumn,
   type BoardColumn,
   type DealFilters,
@@ -41,6 +45,7 @@ import {
   takeMatchingDeal,
 } from '../lib/myDealsCsv'
 import { loadMyDeals, moveMyDeal, patchMyDeal } from '../lib/myDealsStore'
+import { stageWorkflowNote } from '../lib/workflowRunner'
 import {
   crmAccountCoverage,
   formatInventoryDigest,
@@ -91,6 +96,9 @@ const filterSelectStyle: CSSProperties = { ...selectStyle, width: 'auto', minWid
 const money = (n: number | null) => (n === null ? '-' : formatAED(n))
 const nice = (iso: string | null) => (iso ? format(parseISO(iso), 'd MMM') : '-')
 
+/** At least 44px tall on touch screens (Apple's minimum tap size). */
+const TOUCH_MIN = 44
+
 function readView(): 'table' | 'board' {
   try {
     const stored = localStorage.getItem(VIEW_KEY)
@@ -99,6 +107,11 @@ function readView(): 'table' | 'board' {
     // ignore
   }
   return 'board'
+}
+
+/** Unticking "Won and lost too" while the stage filter is Won or Lost would show nothing. */
+function closedColumnReset(f: DealFilters): Partial<DealFilters> | null {
+  return f.column === 'won' || f.column === 'lost' ? { column: 'all' } : null
 }
 
 function pipelineFromQuery(raw: string | null, allowed: DealPipeline[]): DealFilters['pipeline'] {
@@ -135,6 +148,7 @@ export default function MyDealsPage() {
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const access = dealAccess(userRole)
+  const compact = useCompactCrm()
   const canLinkAccounts = can(userRole, 'accounts.write')
   const emptyLinkPlan: CrmLinkPlan = { unique: [], ambiguous: [], none: [] }
   const [deals, setDeals] = useState<DealRow[]>([])
@@ -144,6 +158,9 @@ export default function MyDealsPage() {
   const [error, setError] = useState('')
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [dragKey, setDragKey] = useState<string | null>(null)
+  const [dropColumn, setDropColumn] = useState<BoardColumn | null>(null)
+  const [focusColumn, setFocusColumn] = useState<BoardColumn | null>(null)
+  const [crmStages, setCrmStages] = useState<string[]>([])
   const [pending, setPending] = useState<PendingMove | null>(null)
   const [pendingPatch, setPendingPatch] = useState<PendingPatch | null>(null)
   const [outcomeReason, setOutcomeReason] = useState('')
@@ -162,6 +179,7 @@ export default function MyDealsPage() {
     source: 'all',
     division: 'all',
     showClosed: false,
+    column: 'all',
   }))
 
   const author = useMemo(
@@ -187,6 +205,7 @@ export default function MyDealsPage() {
       setDeals(visible)
       setTeam(result.team)
       setLinkPlan(result.linkPlan)
+      setCrmStages(result.crmStages)
       setError('')
     } catch (e) {
       setError(errorMessage(e, 'Could not load the deals'))
@@ -253,7 +272,9 @@ export default function MyDealsPage() {
     return formatInventoryDigest(coverage, invariants)
   }, [deals, linkPlan])
   const set = (patch: Partial<DealFilters>) => {
-    setFilters((f) => ({ ...f, ...patch }))
+    // Picking Won or Lost as the stage only makes sense with closed deals shown.
+    const closing = patch.column === 'won' || patch.column === 'lost'
+    setFilters((f) => ({ ...f, ...patch, ...(closing ? { showClosed: true } : null) }))
     if (patch.pipeline !== undefined) {
       const next = new URLSearchParams(searchParams)
       if (patch.pipeline === 'all') next.delete('pipeline')
@@ -267,7 +288,7 @@ export default function MyDealsPage() {
     setBusyKey(deal.key)
     try {
       const result = await moveMyDeal(deal, { stage }, author, opts)
-      showToast(`${deal.account} → ${result.stageLabel}`, 'success')
+      showToast(`${deal.account} moved to ${result.stageLabel}.${stageWorkflowNote(result.workflows)}`, 'success')
       setPending(null)
       setOutcomeReason('')
       setLostNote('')
@@ -393,7 +414,7 @@ export default function MyDealsPage() {
             continue
           }
         }
-        const nextStage = resolveDealStage(pipeline, row.stage || '')
+        const nextStage = resolveDealStage(pipeline, row.stage || '', crmStages)
         if (nextStage && nextStage !== deal.stage && !isTerminalDealStage(pipeline, nextStage)) {
           try {
             await moveMyDeal(deal, { stage: nextStage }, author)
@@ -467,8 +488,35 @@ export default function MyDealsPage() {
         ))}
         <option value="none">No division</option>
       </select>
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: colors.muted }}>
-        <input type="checkbox" checked={filters.showClosed} onChange={(e) => set({ showClosed: e.target.checked })} />
+      <select
+        aria-label="Stage"
+        style={filterSelectStyle}
+        value={filters.column || 'all'}
+        onChange={(e) => set({ column: e.target.value as DealFilters['column'] })}
+      >
+        <option value="all">Any stage</option>
+        {BOARD_COLUMNS.map((c) => (
+          <option key={c.value} value={c.value}>
+            {c.label}
+          </option>
+        ))}
+      </select>
+      <label
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          fontSize: 13,
+          color: colors.muted,
+          minHeight: compact ? TOUCH_MIN : undefined,
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={filters.showClosed}
+          onChange={(e) => set({ showClosed: e.target.checked, ...(e.target.checked ? null : closedColumnReset(filters)) })}
+          style={compact ? { width: 20, height: 20 } : undefined}
+        />
         Won and lost too
       </label>
       <span style={{ flex: 1 }} />
@@ -480,11 +528,12 @@ export default function MyDealsPage() {
             aria-pressed={view === v}
             onClick={() => changeView(v)}
             style={{
-              ...chip(view === v ? 'rgba(255,255,255,0.14)' : 'transparent', view === v ? colors.text : colors.muted),
-              border: `1px solid ${colors.border}`,
+              ...chip(view === v ? 'var(--fill-selected)' : 'transparent', view === v ? colors.text : colors.muted),
+              border: `1px solid ${view === v ? colors.text : colors.border}`,
               cursor: 'pointer',
-              padding: '6px 10px',
-              fontSize: 12,
+              padding: compact ? '0 14px' : '6px 10px',
+              minHeight: compact ? TOUCH_MIN : undefined,
+              fontSize: compact ? 13 : 12,
               gap: 4,
               alignItems: 'center',
             }}
@@ -523,6 +572,123 @@ export default function MyDealsPage() {
       ) : null}
     </button>
   )
+
+  const stageSelect = (d: DealRow, style: CSSProperties) => (
+    <select
+      aria-label={`Stage for ${d.account}`}
+      style={style}
+      value={d.stage}
+      disabled={busyKey === d.key}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => requestMove(d, e.target.value)}
+    >
+      {stageOptionsForDeal(d, crmStages).map((s) => (
+        <option key={s.value} value={s.value}>
+          {s.label}
+        </option>
+      ))}
+    </select>
+  )
+
+  /** One deal as a card: the board on every screen, and the list on phones and tablets. */
+  const dealCard = (d: DealRow, opts: { draggable: boolean }) => {
+    const next = compact ? nextOpenStage(d, crmStages) : null
+    const busy = busyKey === d.key
+    return (
+      <div
+        key={d.key}
+        data-deal={d.key}
+        draggable={opts.draggable && !busy}
+        onDragStart={(e: DragEvent) => {
+          setDragKey(d.key)
+          e.dataTransfer.setData('text/deal-key', d.key)
+          e.dataTransfer.effectAllowed = 'move'
+        }}
+        onDragEnd={() => {
+          setDragKey(null)
+          setDropColumn(null)
+        }}
+        style={{
+          display: 'grid',
+          gap: compact ? 8 : 5,
+          padding: compact ? 12 : 9,
+          borderRadius: compact ? 12 : 8,
+          color: colors.text,
+          background: compact ? 'var(--surface)' : 'transparent',
+          border: `1px solid ${d.overdue ? 'rgba(240,113,120,0.45)' : colors.border}`,
+          borderLeft: `${compact ? 3 : 2}px solid ${d.overdue ? colors.danger : colors.border}`,
+          opacity: dragKey === d.key || busy ? 0.55 : 1,
+          cursor: opts.draggable ? 'grab' : 'default',
+          minWidth: 0,
+        }}
+      >
+        <Link
+          to={d.link}
+          style={{
+            color: colors.text,
+            fontWeight: 600,
+            fontSize: compact ? 15 : 13,
+            textDecoration: 'none',
+            letterSpacing: '-0.01em',
+            overflowWrap: 'anywhere',
+            ...(compact ? { minHeight: 28, display: 'inline-flex', alignItems: 'center' } : null),
+          }}
+        >
+          {d.account}
+        </Link>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+          <span style={PIPELINE_CHIPS[d.pipeline]}>{PIPELINE_LABELS[d.pipeline]}</span>
+          {d.pipeline === 'crm' ? (
+            <span style={{ ...PIPELINE_CHIPS.crm, opacity: 0.85 }}>{d.account_id ? 'Linked' : 'Unlinked'}</span>
+          ) : null}
+          {d.overdue ? <span style={chip('var(--status-danger-bg)', 'var(--status-danger-fg)')}>Overdue</span> : null}
+        </span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', minWidth: 0 }}>
+          {stageSelect(d, {
+            ...selectStyle,
+            width: '100%',
+            minWidth: 0,
+            flex: 1,
+            // 16px keeps iOS Safari from zooming the page when the picker opens.
+            fontSize: compact ? 16 : 12,
+            minHeight: compact ? TOUCH_MIN : undefined,
+          })}
+          {next ? (
+            <button
+              type="button"
+              onClick={() => requestMove(d, next.value)}
+              disabled={busy}
+              aria-label={`Move ${d.account} to ${next.label}`}
+              title={`Move to ${next.label}`}
+              style={{
+                ...buttonSecondaryStyle,
+                minHeight: TOUCH_MIN,
+                padding: '0 12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              {next.label} <ArrowRight size={14} aria-hidden />
+            </button>
+          ) : null}
+        </div>
+        {d.value !== null ? (
+          <span style={{ fontSize: 12 }}>
+            {formatAED(d.value)} <span style={{ color: colors.muted }}>({money(d.weighted)} weighted)</span>
+          </span>
+        ) : null}
+        <span style={{ fontSize: compact ? 13 : 12, ...(compact ? { minHeight: 32, display: 'flex', alignItems: 'center' } : null) }}>
+          {nextCell(d)}
+        </span>
+        <span style={{ fontSize: 11, color: colors.muted2 }}>
+          {d.owner_label || 'Nobody'}, {d.days_in_stage} {d.days_in_stage === 1 ? 'day' : 'days'} in stage
+        </span>
+      </div>
+    )
+  }
 
   const table = (
     <div style={tableWrapStyle}>
@@ -564,21 +730,7 @@ export default function MyDealsPage() {
                 <span style={PIPELINE_CHIPS[d.pipeline]}>{PIPELINE_LABELS[d.pipeline]}</span>{' '}
                 <span style={{ color: colors.muted }}>{d.deal}</span>
               </td>
-              <td style={tdStyle}>
-                <select
-                  aria-label={`Stage for ${d.account}`}
-                  style={{ ...selectStyle, maxWidth: 160 }}
-                  value={d.stage}
-                  disabled={busyKey === d.key}
-                  onChange={(e) => requestMove(d, e.target.value)}
-                >
-                  {stagesForPipeline(d.pipeline).map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </td>
+              <td style={tdStyle}>{stageSelect(d, { ...selectStyle, minWidth: 140, maxWidth: 180 })}</td>
               <td style={{ ...tdStyle, textAlign: 'right' }}>{money(d.value)}</td>
               <td style={{ ...tdStyle, textAlign: 'right' }}>{money(d.weighted)}</td>
               <td style={tdStyle}>{nextCell(d)}</td>
@@ -592,91 +744,134 @@ export default function MyDealsPage() {
   )
 
   const columns = BOARD_COLUMNS.filter((c) => filters.showClosed || (c.value !== 'won' && c.value !== 'lost'))
+  const counts = columnCounts(shown)
+
+  /*
+   * Phones and tablets: drag and drop does not work with a finger, so the
+   * board becomes stage chips plus one list. Each card moves with its stage
+   * picker or the one tap "Next" button.
+   */
+  const firstFilled = columns.find((c) => counts[c.value] > 0)?.value ?? columns[0]?.value ?? 'new'
+  const activeColumn = focusColumn && columns.some((c) => c.value === focusColumn) ? focusColumn : firstFilled
+  const compactBoard = (
+    <div>
+      <div
+        role="tablist"
+        aria-label="Stage"
+        style={{
+          display: 'flex',
+          gap: 8,
+          overflowX: 'auto',
+          padding: '2px 2px 10px',
+          margin: '0 -2px 4px',
+          scrollbarWidth: 'none',
+          WebkitOverflowScrolling: 'touch',
+        }}
+      >
+        {columns.map((c) => {
+          const on = c.value === activeColumn
+          return (
+            <button
+              key={c.value}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setFocusColumn(c.value)}
+              style={{
+                flexShrink: 0,
+                minHeight: TOUCH_MIN,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: `1px solid ${on ? 'transparent' : colors.border}`,
+                background: on ? 'var(--primary)' : 'transparent',
+                color: on ? 'var(--on-primary)' : colors.text,
+                fontSize: 14,
+                fontWeight: on ? 650 : 500,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {c.label} <span style={{ opacity: 0.75, fontWeight: 400 }}>{counts[c.value]}</span>
+            </button>
+          )
+        })}
+      </div>
+      {(() => {
+        const inColumn = shown.filter((d) => d.column === activeColumn)
+        const sum = dealTotals(inColumn)
+        const label = BOARD_COLUMNS.find((c) => c.value === activeColumn)?.label || ''
+        return (
+          <div role="tabpanel" aria-label={label} style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))' }}>
+            {sum.weighted ? (
+              <div style={{ gridColumn: '1 / -1', fontSize: 12, color: colors.muted }}>{formatAED(sum.weighted)} weighted in {label}</div>
+            ) : null}
+            {inColumn.length ? (
+              inColumn.map((d) => dealCard(d, { draggable: false }))
+            ) : (
+              <div style={{ gridColumn: '1 / -1', fontSize: 13, color: colors.muted2, padding: '12px 2px' }}>
+                No deals in {label}. Move one here with its stage picker.
+              </div>
+            )}
+          </div>
+        )
+      })()}
+    </div>
+  )
+
+  /** Table view on phones and tablets: the same cards in one list, sorted like the table. */
+  const compactList = (
+    <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))' }}>
+      {shown.map((d) => dealCard(d, { draggable: false }))}
+    </div>
+  )
+
   const board = (
     <div style={{ overflowX: 'auto', paddingBottom: 8 }}>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columns.length}, minmax(200px, 1fr))`, gap: 8, minWidth: columns.length * 210 }}>
         {columns.map((c) => {
           const inColumn = shown.filter((d) => d.column === c.value)
           const sum = dealTotals(inColumn)
+          const target = dragKey !== null && dropColumn === c.value
           return (
             <div
               key={c.value}
               data-column={c.value}
-              onDragOver={(e) => e.preventDefault()}
+              onDragOver={(e) => {
+                e.preventDefault()
+                if (dropColumn !== c.value) setDropColumn(c.value)
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropColumn(null)
+              }}
               onDrop={(e) => {
                 e.preventDefault()
                 const key = e.dataTransfer.getData('text/deal-key') || dragKey
                 const deal = shown.find((d) => d.key === key)
                 if (deal) requestColumnMove(deal, c.value)
                 setDragKey(null)
+                setDropColumn(null)
               }}
-              style={{ ...cardStyle, padding: 8, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 112 }}
+              style={{
+                ...cardStyle,
+                padding: 8,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                minHeight: 112,
+                outline: target ? `2px dashed ${colors.accent}` : undefined,
+                outlineOffset: target ? -2 : undefined,
+                transition: 'outline-color var(--duration-fast, 120ms)',
+              }}
             >
               <div style={{ fontSize: 12, fontWeight: 650, letterSpacing: '-0.01em' }}>
                 {c.label} <span style={{ color: colors.muted2, fontWeight: 400 }}>{inColumn.length}</span>
                 {sum.weighted ? <div style={{ fontWeight: 400, color: colors.muted, marginTop: 2 }}>{formatAED(sum.weighted)} weighted</div> : null}
               </div>
-              {inColumn.map((d) => (
-                <div
-                  key={d.key}
-                  draggable={busyKey !== d.key}
-                  onDragStart={(e: DragEvent) => {
-                    setDragKey(d.key)
-                    e.dataTransfer.setData('text/deal-key', d.key)
-                    e.dataTransfer.effectAllowed = 'move'
-                  }}
-                  onDragEnd={() => setDragKey(null)}
-                  style={{
-                    display: 'grid',
-                    gap: 5,
-                    padding: 9,
-                    borderRadius: 8,
-                    color: colors.text,
-                    background: 'transparent',
-                    border: `1px solid ${d.overdue ? 'rgba(240,113,120,0.45)' : colors.border}`,
-                    borderLeft: `2px solid ${d.overdue ? colors.danger : colors.border}`,
-                    opacity: dragKey === d.key || busyKey === d.key ? 0.55 : 1,
-                    cursor: 'grab',
-                  }}
-                >
-                  <Link to={d.link} style={{ color: colors.text, fontWeight: 600, fontSize: 13, textDecoration: 'none', letterSpacing: '-0.01em' }}>
-                    {d.account}
-                  </Link>
-                  <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                    <span style={PIPELINE_CHIPS[d.pipeline]}>{PIPELINE_LABELS[d.pipeline]}</span>
-                    {d.pipeline === 'crm' ? (
-                      <span style={{ ...PIPELINE_CHIPS.crm, opacity: 0.85 }}>
-                        {d.account_id ? 'Linked' : 'Unlinked'}
-                      </span>
-                    ) : null}
-                  </span>
-                  <select
-                    aria-label={`Stage for ${d.account}`}
-                    style={{ ...selectStyle, width: '100%', fontSize: 12 }}
-                    value={d.stage}
-                    disabled={busyKey === d.key}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => requestMove(d, e.target.value)}
-                  >
-                    {stagesForPipeline(d.pipeline).map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                  {d.value !== null ? (
-                    <span style={{ fontSize: 12 }}>
-                      {formatAED(d.value)} <span style={{ color: colors.muted }}>({money(d.weighted)} weighted)</span>
-                    </span>
-                  ) : null}
-                  <span style={{ fontSize: 12 }}>{nextCell(d)}</span>
-                  <span style={{ fontSize: 11, color: colors.muted2 }}>
-                    {d.owner_label || 'Nobody'}, {d.days_in_stage} days in stage
-                  </span>
-                </div>
-              ))}
+              {inColumn.map((d) => dealCard(d, { draggable: true }))}
               {inColumn.length === 0 ? (
-                <div style={{ fontSize: 12, color: colors.muted2, padding: '8px 2px' }}>Drop deals here</div>
+                <div style={{ fontSize: 12, color: colors.muted2, padding: '8px 2px' }}>
+                  {dragKey ? 'Drop here' : 'No deals. Drag one here or pick a stage on its card.'}
+                </div>
               ) : null}
             </div>
           )
@@ -843,21 +1038,31 @@ export default function MyDealsPage() {
 
       {!loading && shown.length ? (
         <p style={{ fontSize: 13, color: colors.muted, margin: '0 0 12px' }}>
-          {totals.count} {totals.count === 1 ? 'deal' : 'deals'}, {formatAED(totals.value)} in value, {formatAED(totals.weighted)} weighted.
+          {dealTotalsLine(totals, formatAED)}
           {access.commission ? '' : ' CTRM Next commission is not shown for your role.'}
         </p>
       ) : null}
 
       {loading ? (
         <div className={docsStyles.loading}>Loading the deals…</div>
+      ) : deals.length === 0 ? (
+        <EmptyState
+          icon={<Briefcase size={22} />}
+          title="No deals yet"
+          subtitle="Deals come from My Day (CRM), AI CRM detail and CTRM detail. Add a company or a deal there and it shows up here."
+        />
       ) : shown.length === 0 ? (
         <EmptyState
           icon={<Briefcase size={22} />}
-          title="No deals here"
-          subtitle="Nothing matches these filters. Try Everyone, or tick Won and lost too."
+          title="No deals match these filters"
+          subtitle={`${deals.length} ${deals.length === 1 ? 'deal is' : 'deals are'} hidden by the filters above.`}
+          actionLabel="Show every deal"
+          onAction={() => set({ owner: 'all', pipeline: 'all', source: 'all', division: 'all', column: 'all', showClosed: true })}
         />
       ) : view === 'table' ? (
-        table
+        compact ? compactList : table
+      ) : compact ? (
+        compactBoard
       ) : (
         board
       )}
@@ -918,7 +1123,11 @@ export default function MyDealsPage() {
               <button
                 type="button"
                 style={buttonPrimaryStyle}
-                disabled={busyKey === pending.deal.key}
+                disabled={
+                  busyKey === pending.deal.key ||
+                  !outcomeReason ||
+                  (pending.kind === 'lost' && !lostNote.trim())
+                }
                 onClick={() =>
                   void applyMove(pending.deal, pending.stage, {
                     outcomeReason,

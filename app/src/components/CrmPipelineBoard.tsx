@@ -11,6 +11,7 @@ import {
   takeMatchingCrmEntry,
 } from '../lib/crmPipelineBoardCsv'
 import { db } from '../lib/db'
+import { stageOptionsWithCurrent } from '../lib/pipelines'
 import { errorMessage } from '../lib/errors'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import type { DealRow } from '../lib/myDeals'
@@ -139,9 +140,9 @@ function DealCard({
         onChange={(e) => onMoveStage(row, e.target.value)}
         aria-label={`Move ${row.company_name}`}
       >
-        {stages.map((s) => (
+        {stageOptionsWithCurrent(stages, row.pipeline_stage || 'Lead').map((s) => (
           <option key={s} value={s}>
-            Move to {s}
+            {s === (row.pipeline_stage || 'Lead') ? `Stage: ${s}` : `Move to ${s}`}
           </option>
         ))}
       </select>
@@ -325,9 +326,14 @@ export default function CrmPipelineBoard({
     return map
   }, [entries, stages])
 
+  // Deals in a stage that is no longer listed (switched off in Settings) still get a column.
+  const extraStages = Object.keys(counts).filter((s) => !stages.includes(s) && counts[s] > 0)
   const firstWithDeals =
     stages.find((s) => (counts[s] || 0) > 0) || openStages[0] || 'Lead'
-  const [stageFocus, setStageFocus] = useState(firstWithDeals)
+  const [stageFocusRaw, setStageFocus] = useState(firstWithDeals)
+  // Fall back when the picked stage disappears (filters changed, stage switched off).
+  const stageFocus =
+    stages.includes(stageFocusRaw) || extraStages.includes(stageFocusRaw) ? stageFocusRaw : firstWithDeals
 
   const byStage = (stage: string) => entries.filter((e) => (e.pipeline_stage || 'Lead') === stage)
 
@@ -337,7 +343,7 @@ export default function CrmPipelineBoard({
       <div className={resp.boardCompact}>
         <CsvToolbar entries={entries} stages={stages} onImported={onImported} />
         <div className={resp.chipScroll} role="tablist" aria-label="Pipeline stage">
-          {stages.map((s) => (
+          {[...stages, ...extraStages].map((s) => (
             <button
               key={s}
               type="button"
@@ -352,7 +358,7 @@ export default function CrmPipelineBoard({
         </div>
         <div className={resp.listStack}>
           {rows.length === 0 ? (
-            <div className={resp.boardEmpty}>No deals in {stageFocus}</div>
+            <div className={resp.boardEmpty}>No deals in {stageFocus}. Move one here with its stage picker.</div>
           ) : (
             rows.map((row) => (
               <DealCard
@@ -381,7 +387,7 @@ export default function CrmPipelineBoard({
         </div>
         <div className={resp.boardColBody}>
           {rows.length === 0 ? (
-            <div className={resp.boardEmpty}>Drop deals here</div>
+            <div className={resp.boardEmpty}>No deals in {stage}</div>
           ) : (
             rows.map((row) => (
               <DealCard
@@ -405,6 +411,7 @@ export default function CrmPipelineBoard({
       <CsvToolbar entries={entries} stages={stages} onImported={onImported} />
       <div className={resp.boardTrack}>
         {openStages.map((s) => column(s))}
+        {extraStages.map((s) => column(s))}
         {closedStages.map((s) => column(s, true))}
       </div>
     </div>

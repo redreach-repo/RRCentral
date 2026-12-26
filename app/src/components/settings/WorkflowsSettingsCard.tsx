@@ -16,11 +16,16 @@ import {
   saveWorkflowDefinition,
   setWorkflowDefinitionActive,
   slugifyWorkflowKey,
+  WORKFLOW_PIPELINES,
   WORKFLOW_TRIGGERS,
+  workflowStageChoices,
   type WorkflowDefinition,
   type WorkflowTriggerType,
 } from '../../lib/workflows'
 import { startWorkflowRun } from '../../lib/workflowRunner'
+import { CTRM_STAGES } from '../../lib/ctrm'
+import { fallbackCrmStageLabels, loadCrmStageKeys } from '../../lib/pipelines'
+import { SALES_STAGES } from '../../lib/salesPipeline'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../../lib/listIo'
 import {
   buttonPrimaryStyle,
@@ -62,6 +67,7 @@ export default function WorkflowsSettingsCard() {
   const [importing, setImporting] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
   const [actionsId, setActionsId] = useState<string | null>(null)
+  const [crmStages, setCrmStages] = useState<string[]>(fallbackCrmStageLabels)
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -95,6 +101,19 @@ export default function WorkflowsSettingsCard() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    void loadCrmStageKeys().then(setCrmStages)
+  }, [])
+
+  const stageChoices = workflowStageChoices(form.pipeline_key, form.stage_key, {
+    crm: crmStages,
+    sales: SALES_STAGES,
+    ctrm: CTRM_STAGES,
+  })
+  const pipelineChoices = WORKFLOW_PIPELINES.some((p) => p.value === form.pipeline_key)
+    ? WORKFLOW_PIPELINES
+    : [{ value: form.pipeline_key, label: `${form.pipeline_key} (unknown pipeline)` }, ...WORKFLOW_PIPELINES]
 
   function openCreate() {
     setEditing(null)
@@ -452,24 +471,42 @@ export default function WorkflowsSettingsCard() {
             </select>
           </div>
           {form.trigger_type === 'stage_enter' ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 12 }}>
               <div style={fieldStyle}>
-                <label style={labelStyle}>Pipeline key</label>
-                <input
-                  style={inputStyle}
+                <label style={labelStyle}>Pipeline</label>
+                <select
+                  style={selectStyle}
                   value={form.pipeline_key}
-                  onChange={(e) => setForm((f) => ({ ...f, pipeline_key: e.target.value }))}
-                  placeholder="crm"
-                />
+                  onChange={(e) => {
+                    const pipeline_key = e.target.value
+                    const first = workflowStageChoices(pipeline_key, '', {
+                      crm: crmStages,
+                      sales: SALES_STAGES,
+                      ctrm: CTRM_STAGES,
+                    })[0]
+                    setForm((f) => ({ ...f, pipeline_key, stage_key: first?.value || '' }))
+                  }}
+                >
+                  {pipelineChoices.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div style={fieldStyle}>
-                <label style={labelStyle}>Stage key</label>
-                <input
-                  style={inputStyle}
+                <label style={labelStyle}>When a deal enters</label>
+                <select
+                  style={selectStyle}
                   value={form.stage_key}
                   onChange={(e) => setForm((f) => ({ ...f, stage_key: e.target.value }))}
-                  placeholder="Won"
-                />
+                >
+                  {stageChoices.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           ) : null}

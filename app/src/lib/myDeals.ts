@@ -210,6 +210,12 @@ export type MyDealsInput = {
   salesDivision: string
   /** False for staff and viewers: CTRM commission is never put on a row. */
   canSeeCommission: boolean
+  /**
+   * The CRM stages in board order, from Settings > Pipelines. Custom stages
+   * are placed on the shared board next to the stage before them. Optional:
+   * without it only the built in CRM stages are known.
+   */
+  crmStages?: readonly string[]
 }
 
 const OPEN_QUOTE = new Set(['Draft', 'Finalized', 'Sent'])
@@ -276,7 +282,7 @@ export function buildDealRows(input: MyDealsInput): DealRow[] {
       deal: counted.length ? counted.map((q) => q.reference_number).join(', ') : c.quote_ref || 'CRM lead',
       stage,
       stageLabel: stage,
-      column: CRM_COLUMNS[stage] ?? 'new',
+      column: crmColumnForStage(stage, input.crmStages),
       open,
       value,
       weighted: value === null ? null : round2(value * weight),
@@ -370,6 +376,24 @@ export function buildDealRows(input: MyDealsInput): DealRow[] {
   return rows
 }
 
+/**
+ * Board column for a CRM stage. Built in stages have a fixed column. A custom
+ * stage added in Settings > Pipelines sits in the column of the nearest built
+ * in stage before it in the stage order (so "Site visit" after "Contacted"
+ * shows under Talking), and in New when nothing comes before it.
+ */
+export function crmColumnForStage(stage: string, orderedStages?: readonly string[]): BoardColumn {
+  const known = CRM_COLUMNS[stage]
+  if (known) return known
+  const order = orderedStages || []
+  const at = order.indexOf(stage)
+  for (let i = at - 1; i >= 0; i -= 1) {
+    const col = CRM_COLUMNS[order[i]]
+    if (col && col !== 'won' && col !== 'lost') return col
+  }
+  return 'new'
+}
+
 export type DealFilters = {
   /** A user id, 'all', or 'none' for deals nobody owns. */
   owner: string
@@ -379,6 +403,8 @@ export type DealFilters = {
   division: string
   /** Show won and lost deals too. */
   showClosed: boolean
+  /** A shared board column, or 'all'. Optional so older saved filters still work. */
+  column?: BoardColumn | 'all'
 }
 
 export function filterDeals(rows: DealRow[], f: DealFilters): DealRow[] {
@@ -388,6 +414,7 @@ export function filterDeals(rows: DealRow[], f: DealFilters): DealRow[] {
     if (f.owner === 'none' ? r.owner_user_id !== null : f.owner !== 'all' && r.owner_user_id !== f.owner) return false
     if (f.source !== 'all' && (r.source || '') !== f.source) return false
     if (f.division === 'none' ? r.division !== '' : f.division !== 'all' && r.division !== f.division) return false
+    if (f.column && f.column !== 'all' && r.column !== f.column) return false
     return true
   })
 }
@@ -497,9 +524,15 @@ export function targetStageForColumn(pipeline: DealPipeline, column: BoardColumn
 }
 
 /** Stages the user can pick on the unified board for one pipeline. */
-export function stagesForPipeline(pipeline: DealPipeline): { value: string; label: string }[] {
+export function stagesForPipeline(
+  pipeline: DealPipeline,
+  crmStages?: readonly string[],
+): { value: string; label: string }[] {
   if (pipeline === 'crm') {
-    return ['Lead', 'Contacted', 'Quoted', 'Negotiation', 'Won', 'Lost'].map((s) => ({ value: s, label: s }))
+    const list = crmStages && crmStages.length ? [...crmStages] : ['Lead', 'Contacted', 'Quoted', 'Negotiation']
+    // Won and Lost are always offered, last, so a deal can always be closed.
+    const open = list.filter((s) => s !== 'Won' && s !== 'Lost')
+    return [...open, 'Won', 'Lost'].map((s) => ({ value: s, label: s }))
   }
   if (pipeline === 'sales') {
     return (['lead', 'discovery_call', 'quote_sent', 'signed', 'lost'] as SalesStage[]).map((s) => ({
@@ -519,4 +552,52 @@ export function stagesForPipeline(pipeline: DealPipeline): { value: string; labe
       'lost',
     ] as CtrmStage[]
   ).map((s) => ({ value: s, label: ctrmStageLabel(s) }))
+}
+
+/**
+ * The stage picker for one deal. Always holds the deal's own stage, even when
+ * it was switched off in Settings, so the picker never shows a stage the deal
+ * is not in (and a stray change cannot move it by accident).
+ */
+export function stageOptionsForDeal(
+  deal: Pick<DealRow, 'pipeline' | 'stage' | 'stageLabel'>,
+  crmStages?: readonly string[],
+): { value: string; label: string }[] {
+  const options = stagesForPipeline(deal.pipeline, crmStages)
+  if (deal.stage && !options.some((o) => o.value === deal.stage)) {
+    return [{ value: deal.stage, label: deal.stageLabel || deal.stage }, ...options]
+  }
+  return options
+}
+
+/**
+ * The next open stage after the deal's own, for the one tap "Next" button on
+ * touch screens. Null when the deal is closed or already in its last open
+ * stage (winning or losing always goes through the picker, which asks why).
+ */
+export function nextOpenStage(
+  deal: Pick<DealRow, 'pipeline' | 'stage' | 'open'>,
+  crmStages?: readonly string[],
+): { value: string; label: string } | null {
+  if (!deal.open) return null
+  const open = stagesForPipeline(deal.pipeline, crmStages).filter(
+    (s) => !['Won', 'Lost', 'signed', 'lost'].includes(s.value),
+  )
+  const at = open.findIndex((s) => s.value === deal.stage)
+  if (at < 0 || at >= open.length - 1) return null
+  return open[at + 1]
+}
+
+/** Deals per shared board column, for the stage chips on phones and tablets. */
+export function columnCounts(rows: Pick<DealRow, 'column'>[]): Record<BoardColumn, number> {
+  const counts: Record<BoardColumn, number> = { new: 0, talking: 0, proposal: 0, deciding: 0, won: 0, lost: 0 }
+  for (const r of rows) counts[r.column] += 1
+  return counts
+}
+
+/** The total line above the deals, without "AED 0.00" when nothing has a value yet. */
+export function dealTotalsLine(t: DealTotals, formatMoney: (n: number) => string): string {
+  const count = `${t.count} ${t.count === 1 ? 'deal' : 'deals'}`
+  if (!t.value && !t.weighted) return `${count}, no values yet.`
+  return `${count}, ${formatMoney(t.value)} in value, ${formatMoney(t.weighted)} weighted.`
 }
