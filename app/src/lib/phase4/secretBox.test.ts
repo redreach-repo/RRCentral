@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hmacSha256Hex, importSecretBoxKey, isSealed, last4, maskSecret, openSecret, randomToken, safeEqual, sealSecret } from './secretBox'
+import { hmacSha256Hex, importSecretBoxKey, isSealed, last4, maskSecret, openSecret, randomDigits, randomToken, safeEqual, sealSecret, sha256Hex } from './secretBox'
 
 const KEY = Buffer.alloc(32, 7).toString('base64')
 const OTHER = Buffer.alloc(32, 9).toString('base64')
@@ -49,5 +49,13 @@ describe('secret box (AES-256-GCM)', () => {
     // Known vector: HMAC-SHA256("key", "The quick brown fox jumps over the lazy dog")
     expect(await hmacSha256Hex('key', 'The quick brown fox jumps over the lazy dog')).toBe('f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8')
     expect(randomToken()).toMatch(/^[A-Za-z0-9_-]{40,}$/)
+  })
+})
+
+describe('nonce helpers', () => {
+  it('hashes with SHA-256 and makes digit PINs', async () => {
+    expect(await sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+    const pin = randomDigits(6)
+    expect(pin).toMatch(/^[0-9]{6}$/)
   })
 })
