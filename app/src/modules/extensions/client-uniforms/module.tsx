@@ -13,11 +13,11 @@ const mod: ExtensionModule = {
     id: 'clientUniforms',
     label: 'Uniform sizes',
     icon: Shirt,
-    items: [{ to: '/uniform-sizes', label: 'Uniform sizes', icon: Shirt, roles: ['admin', 'manager', 'sales', 'viewer'], section: 'Client care', flag: 'clients' }],
+    items: [{ to: '/uniform-sizes', label: 'Uniform sizes', icon: Shirt, roles: ['admin', 'manager', 'sales', 'viewer'], flag: 'clients' }],
   },
   routes: [{ path: 'uniform-sizes', element: <ClientUniformsPage /> }],
   // Listed under Operations > Client care rather than as a sidebar group of its own.
-  attachTo: 'ops',
+  attachTo: 'care',
 }
 
 export default mod
