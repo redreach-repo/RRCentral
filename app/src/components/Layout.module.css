@@ -249,6 +249,162 @@
 .sideGroupLabel {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+
+/* A closed group that holds the current page says which page you are on. */
+.sideGroupHere {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--primary-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sideGroupBtnActive .tile {
+  box-shadow:
+    0 0 0 2px var(--material-sidebar, var(--bg)),
+    0 0 0 3.5px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.sideGroupBtnActive {
+  font-weight: 700;
+}
+
+/* "Find a page" box at the top of the sidebar. */
+.sideFind {
+  position: relative;
+  margin: 2px 12px 8px;
+}
+
+.sideFindIcon {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.sideFindInput {
+  width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  padding-inline-start: 33px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--fill-selected);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.sideFindInput::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.sideResults {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* Pinned pages under the Home links. */
+.pinnedBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 6px;
+}
+
+.pinHint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 10px 2px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.navRow {
+  position: relative;
+}
+
+.navItemPinnable {
+  padding-inline-end: 34px;
+}
+
+.navItemText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.navItemText > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navItemHint {
+  font-size: 0.71875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pinBtn {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  margin-top: -14px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.navRow:hover .pinBtn,
+.pinBtn:focus-visible,
+.pinBtn[data-pinned] {
+  opacity: 1;
+}
+
+.pinBtn[data-pinned] {
+  color: var(--accent-text);
+}
+
+.pinBtn:hover {
+  background: var(--fill-pressed);
+  color: var(--text);
+}
+
+/* Touch screens have no hover: keep the star visible but quiet. */
+@media (pointer: coarse) {
+  .pinBtn {
+    opacity: 0.6;
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
+  }
+
+  .navItemPinnable {
+    padding-inline-end: 42px;
+  }
 }
 
 .sideChevron {
@@ -1103,4 +1259,8 @@
   .sideItems {
     animation-name: rrFadeIn;
   }
+}
+
+.navItemActive .navItemHint {
+  color: var(--text);
 }

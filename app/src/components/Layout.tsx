@@ -19,6 +19,7 @@ import {
   Moon,
   Sun,
   Monitor,
+  Star,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useSettings } from '../contexts/SettingsContext'
@@ -62,6 +63,8 @@ import DemoTenantBanner from './phase4/DemoTenantBanner'
 import OfflineBanner from './mobile/OfflineBanner'
 import { openCopilot, phoneTabsFor, quickActionsFor, type PhoneTabId } from '../lib/mobileShell'
 import { watchTables } from '../lib/mobileCards'
+import { matchesNavQuery, navSearchText, readPins, togglePin, writePins } from '../lib/navPins'
+import type { ModuleManifest, ModuleNavItem } from '../modules/registry'
 import styles from './Layout.module.css'
 import '../styles/mobile.css'
 
@@ -74,8 +77,11 @@ const NAV_SECTION_KEY = 'rrcentral_nav_section'
 const GROUP_TONE: Record<string, string> = {
   connect: 'blue',
   sales: 'red',
+  care: 'teal',
   ops: 'orange',
+  contracts: 'indigo',
   finance: 'green',
+  people: 'purple',
   admin: 'grey',
 }
 const TOP_LINK_TONES = ['indigo', 'teal', 'orange', 'purple', 'blue', 'green']
@@ -221,6 +227,83 @@ export default function Layout() {
     setOpenGroupId(pathSection)
   }, [pathSection])
 
+  // Pinned pages (this browser only) and the sidebar's own "Find a page" box.
+  const [pins, setPins] = useState<string[]>(() => readPins())
+  const [navQuery, setNavQuery] = useState('')
+  function onTogglePin(to: string) {
+    setPins((prev) => {
+      const next = togglePin(prev, to)
+      writePins(next)
+      return next
+    })
+  }
+  const itemLabel = (item: ModuleNavItem) => translateNavLabel(t, navItemKey(item.to), item.label)
+  const groupLabelOf = (group: ModuleManifest) => translateNavLabel(t, navModuleKey(group.id), group.label)
+  const allNavItems = visibleGroups.flatMap((group) => group.items.map((item) => ({ item, group })))
+  const pinnedItems = pins
+    .map((to) => allNavItems.find((x) => x.item.to === to && !x.group.flat))
+    .filter((x): x is { item: ModuleNavItem; group: ModuleManifest } => Boolean(x))
+  const navResults = navQuery.trim()
+    ? allNavItems.filter(({ item, group }) =>
+        matchesNavQuery(
+          navSearchText(
+            itemLabel(item),
+            item.label,
+            groupLabelOf(group),
+            group.label,
+            item.section,
+            item.section ? translateNavLabel(t, navSectionKey(item.section), item.section) : undefined,
+          ),
+          navQuery,
+        ),
+      )
+    : []
+
+  function renderNavRow(item: ModuleNavItem, opts: { hint?: string; pinnable?: boolean } = {}) {
+    const ItemIcon = item.icon
+    const label = itemLabel(item)
+    const pinned = pins.includes(item.to)
+    return (
+      <div className={styles.navRow}>
+        <NavLink
+          to={item.to}
+          end={item.end}
+          className={({ isActive }) =>
+            `${styles.navItem} ${opts.pinnable === false ? '' : styles.navItemPinnable} ${isActive ? styles.navItemActive : ''}`
+          }
+          onClick={() => {
+            setSidebarOpen(false)
+            setNavQuery('')
+          }}
+        >
+          <ItemIcon size={15} strokeWidth={1.75} />
+          <span className={styles.navItemText}>
+            <span>{label}</span>
+            {opts.hint ? <span className={styles.navItemHint}>{opts.hint}</span> : null}
+          </span>
+          {item.to === '/follow-ups' && reminders.due > 0 && (
+            <span className={styles.navBadge} aria-label={`${reminders.due} due`}>
+              {reminders.due > 99 ? '99+' : reminders.due}
+            </span>
+          )}
+        </NavLink>
+        {opts.pinnable === false ? null : (
+          <button
+            type="button"
+            className={styles.pinBtn}
+            data-pinned={pinned || undefined}
+            aria-pressed={pinned}
+            aria-label={pinned ? `${t('shell.unpin')}: ${label}` : `${t('shell.pin')}: ${label}`}
+            title={pinned ? t('shell.unpin') : t('shell.pin')}
+            onClick={() => onTogglePin(item.to)}
+          >
+            <Star size={13} strokeWidth={2} fill={pinned ? 'currentColor' : 'none'} aria-hidden />
+          </button>
+        )}
+      </div>
+    )
+  }
+
   function toggleSection(id: string) {
     setOpenGroupId((prev) => (prev === id ? null : id))
     writeSavedSection(id)
@@ -325,8 +408,45 @@ export default function Layout() {
           </button>
         </div>
 
+        <div className={styles.sideFind} role="search">
+          <Search size={15} strokeWidth={2} aria-hidden className={styles.sideFindIcon} />
+          <input
+            type="search"
+            className={styles.sideFindInput}
+            placeholder={t('shell.findPage')}
+            aria-label={t('shell.findPage')}
+            value={navQuery}
+            onChange={(e) => setNavQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setNavQuery('')
+              if (e.key === 'Enter' && navResults[0]) {
+                e.preventDefault()
+                navigate(navResults[0].item.to)
+                setNavQuery('')
+                setSidebarOpen(false)
+              }
+            }}
+          />
+        </div>
+
         <nav className={styles.sideNav} aria-label={t('shell.mainNav')}>
-          {visibleGroups.map((group) => {
+          {navQuery.trim() ? (
+            <div className={styles.sideResults}>
+              <div className={styles.panelSectionLabel} aria-live="polite">
+                {navResults.length === 1
+                  ? t('shell.onePageFound')
+                  : navResults.length
+                  ? t('shell.pagesFound').replace('{n}', String(navResults.length))
+                  : t('shell.noPageFound')}
+              </div>
+              {navResults.map(({ item, group }) => (
+                <div key={`${item.to}-${item.label}`}>
+                  {renderNavRow(item, { hint: group.flat ? undefined : groupLabelOf(group), pinnable: !group.flat })}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {navQuery.trim() ? null : visibleGroups.map((group) => {
             if (group.flat) {
               return (
                 <div key={group.id} className={styles.sideTopLinks}>
@@ -345,17 +465,30 @@ export default function Layout() {
                         <span className={styles.tile} data-tone={TOP_LINK_TONES[idx % TOP_LINK_TONES.length]} aria-hidden>
                           <ItemIcon size={14} strokeWidth={2} />
                         </span>
-                        <span>{translateNavLabel(t, navItemKey(item.to), item.label)}</span>
+                        <span>{itemLabel(item)}</span>
                       </NavLink>
                     )
                   })}
+                  <div className={styles.pinnedBlock}>
+                    <div className={styles.panelSectionLabel}>{t('shell.pinned')}</div>
+                    {pinnedItems.length ? (
+                      pinnedItems.map(({ item, group: g }) => (
+                        <div key={`pin-${item.to}`}>{renderNavRow(item, { hint: groupLabelOf(g) })}</div>
+                      ))
+                    ) : (
+                      <p className={styles.pinHint}>
+                        <Star size={12} strokeWidth={2} aria-hidden /> {t('shell.pinHint')}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )
             }
             const Icon = group.icon
             const open = openGroupId === group.id
-            const groupActive = group.items.some((item) => itemMatchesPath(location.pathname, item))
-            const groupLabel = translateNavLabel(t, navModuleKey(group.id), group.label)
+            const activeItem = group.items.find((item) => itemMatchesPath(location.pathname, item))
+            const groupActive = Boolean(activeItem)
+            const groupLabel = groupLabelOf(group)
             const hasDue = !open && group.items.some((i) => i.to === '/follow-ups') && reminders.due > 0
             return (
               <div key={group.id} className={styles.sideGroup}>
@@ -369,7 +502,14 @@ export default function Layout() {
                   <span className={styles.tile} data-tone={GROUP_TONE[group.id] || 'grey'} aria-hidden>
                     <Icon size={14} strokeWidth={2} />
                   </span>
-                  <span className={styles.sideGroupLabel}>{groupLabel}</span>
+                  <span className={styles.sideGroupLabel}>
+                    <span>{groupLabel}</span>
+                    {!open && activeItem ? (
+                      <span className={styles.sideGroupHere}>
+                        {t('shell.youAreHere')}: {itemLabel(activeItem)}
+                      </span>
+                    ) : null}
+                  </span>
                   {hasDue ? (
                     <span className={styles.navBadge} aria-label={`${reminders.due} due`}>
                       {reminders.due > 99 ? '99+' : reminders.due}
@@ -384,10 +524,8 @@ export default function Layout() {
                 {open ? (
                   <div className={styles.sideItems} id={`side-group-${group.id}`}>
                     {group.items.map((item, idx, items) => {
-                      const ItemIcon = item.icon
                       const prevSection = idx > 0 ? items[idx - 1]?.section : undefined
                       const showSection = Boolean(item.section && item.section !== prevSection)
-                      const itemLabel = translateNavLabel(t, navItemKey(item.to), item.label)
                       const sectionLabel = item.section
                         ? translateNavLabel(t, navSectionKey(item.section), item.section)
                         : ''
@@ -396,22 +534,7 @@ export default function Layout() {
                           {showSection ? (
                             <div className={styles.panelSectionLabel}>{sectionLabel}</div>
                           ) : null}
-                          <NavLink
-                            to={item.to}
-                            end={item.end}
-                            className={({ isActive }) =>
-                              `${styles.navItem} ${isActive ? styles.navItemActive : ''}`
-                            }
-                            onClick={() => setSidebarOpen(false)}
-                          >
-                            <ItemIcon size={15} strokeWidth={1.75} />
-                            <span>{itemLabel}</span>
-                            {item.to === '/follow-ups' && reminders.due > 0 && (
-                              <span className={styles.navBadge} aria-label={`${reminders.due} due`}>
-                                {reminders.due > 99 ? '99+' : reminders.due}
-                              </span>
-                            )}
-                          </NavLink>
+                          {renderNavRow(item)}
                         </div>
                       )
                     })}

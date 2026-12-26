@@ -70,7 +70,9 @@ import { EXTENSION_MODULES } from './extensions'
 import { mergeExtensionNav } from './extensions/collect'
 
 /**
- * Sidebar, rebuilt Nov 2026: Home links at the top, then five separate groups.
+ * Sidebar, regrouped Dec 2026 by job: Home links at the top, then Clients and
+ * inbox, Sales, Client care, Delivery and projects, Contracts, Money, People
+ * and HR, Settings and admin.
  * Every page lives in exactly one group (nav.test.ts checks this).
  *
  * The Settings > Modules switches still work page by page: each link carries
@@ -93,13 +95,14 @@ const CORE_MODULES: ModuleManifest[] = [
     ],
   },
   {
-    /** Mail, calendar and contacts. Mail joins from modules/extensions/mail. */
+    /** Who you work with: mail, follow-ups and client records. Mail joins from modules/extensions/mail. */
     id: 'connect',
-    label: 'Mail, calendar, contacts',
+    label: 'Clients and inbox',
     icon: Inbox,
     items: [
-      { to: '/follow-ups', label: 'Calendar and follow-ups', icon: CalendarClock, flag: 'sales' },
+      { to: '/follow-ups', label: 'Follow-ups and calendar', icon: CalendarClock, flag: 'sales' },
       { to: '/accounts', label: 'Clients and contacts', icon: Contact, forStaff: true, flag: 'clients' },
+      { to: '/clients', label: 'Client records', icon: Building2, flag: 'documents' },
       { to: '/whatsapp', label: 'WhatsApp inbox', icon: MessageCircle, forStaff: true, flag: 'clients' },
     ],
   },
@@ -114,7 +117,6 @@ const CORE_MODULES: ModuleManifest[] = [
       { to: '/crm', label: 'My Day', icon: Users, section: 'Work', flag: 'sales' },
       { to: '/sales', label: 'AI CRM detail', icon: TrendingUp, minRole: 'sales', section: 'Work', flag: 'sales' },
       { to: '/ctrm', label: 'CTRM detail', icon: Handshake, minRole: 'sales', section: 'Work', flag: 'sales' },
-      { to: '/clients', label: 'Client records', icon: Building2, section: 'Quotes and orders', flag: 'documents' },
       { to: '/quotations', label: 'Quotations', icon: FileText, section: 'Quotes and orders', flag: 'documents' },
       { to: '/quote-followup', label: 'Quote follow-up', icon: MessagesSquare, section: 'Quotes and orders', flag: 'documents' },
       { to: '/client-pos', label: 'Client POs', icon: ClipboardList, section: 'Quotes and orders', flag: 'documents' },
@@ -122,26 +124,27 @@ const CORE_MODULES: ModuleManifest[] = [
     ],
   },
   {
+    /** Looking after existing clients. Uniform sizes joins from modules/extensions/client-uniforms. */
+    id: 'care',
+    label: 'Client care',
+    icon: LifeBuoy,
+    items: [
+      { to: '/support', label: 'Support tickets', icon: LifeBuoy, forStaff: true, flag: 'clients' },
+      { to: '/ctrm-issues', label: 'CTRM issues', icon: MessageSquareWarning, forStaff: true, flag: 'clients' },
+      { to: '/client-health', label: 'Client health', icon: HeartPulse, forStaff: true, flag: 'clients' },
+      { to: '/client-reports', label: 'Monthly reports', icon: FileBarChart, forStaff: true, flag: 'clients' },
+      { to: '/client-updates', label: 'Weekly updates', icon: Send, forStaff: true, flag: 'clients' },
+    ],
+  },
+  {
     id: 'ops',
-    label: 'Operations',
+    label: 'Delivery and projects',
     icon: Wrench,
     items: [
-      { to: '/support', label: 'Support', icon: LifeBuoy, forStaff: true, section: 'Client care', flag: 'clients' },
-      { to: '/ctrm-issues', label: 'CTRM issues', icon: MessageSquareWarning, forStaff: true, section: 'Client care', flag: 'clients' },
-      { to: '/client-health', label: 'Client health', icon: HeartPulse, forStaff: true, section: 'Client care', flag: 'clients' },
-      { to: '/client-reports', label: 'Monthly reports', icon: FileBarChart, forStaff: true, section: 'Client care', flag: 'clients' },
-      { to: '/client-updates', label: 'Weekly updates', icon: Send, forStaff: true, section: 'Client care', flag: 'clients' },
-      // Uniform sizes joins Client care from modules/extensions/client-uniforms.
       { to: '/products', label: 'WorshipHub', icon: WorshipHubIcon, forStaff: true, section: 'Delivery', flag: 'delivery' },
       { to: '/delivery-settings', label: 'Packages', icon: Package, minRole: 'manager', section: 'Delivery', flag: 'delivery' },
       { to: '/build-templates', label: 'Build templates', icon: ClipboardList, forStaff: true, section: 'Delivery', flag: 'delivery' },
       { to: '/delivery-notes', label: 'Delivery notes', icon: Truck, section: 'Delivery', flag: 'documents' },
-      { to: '/agreements', label: 'Agreements', icon: FileSignature, forStaff: true, section: 'Contracts', flag: 'delivery' },
-      { to: '/agreement-template', label: 'Agreement', icon: ScrollText, forStaff: true, section: 'Contracts', flag: 'delivery' },
-      { to: '/nda-template', label: 'NDA template', icon: FileSignature, forStaff: true, section: 'Contracts', flag: 'delivery' },
-      { to: '/clause-library', label: 'Clause library', icon: ScrollText, forStaff: true, section: 'Contracts', flag: 'delivery' },
-      { to: '/obligations', label: 'Obligations', icon: ClipboardList, forStaff: true, section: 'Contracts', flag: 'delivery' },
-      { to: '/vault', label: 'Vault and renewals', icon: Archive, minRole: 'sales', section: 'Contracts', flag: 'delivery' },
       { to: '/projects', label: 'Projects', icon: Briefcase, minRole: 'sales', section: 'Projects', flag: 'ops' },
       { to: '/construction-sites', label: 'Sites', icon: HardHat, minRole: 'manager', section: 'Projects', flag: 'ops' },
       { to: '/eng-register', label: 'Eng register', icon: DraftingCompass, minRole: 'manager', section: 'Projects', flag: 'ops' },
@@ -155,8 +158,22 @@ const CORE_MODULES: ModuleManifest[] = [
     ],
   },
   {
+    /** Agreements, templates and the contract vault. */
+    id: 'contracts',
+    label: 'Contracts',
+    icon: FileSignature,
+    items: [
+      { to: '/agreements', label: 'Agreements', icon: FileSignature, forStaff: true, flag: 'delivery' },
+      { to: '/vault', label: 'Vault and renewals', icon: Archive, minRole: 'sales', flag: 'delivery' },
+      { to: '/obligations', label: 'Obligations', icon: ClipboardList, forStaff: true, flag: 'delivery' },
+      { to: '/agreement-template', label: 'Agreement template', icon: ScrollText, forStaff: true, flag: 'delivery' },
+      { to: '/nda-template', label: 'NDA template', icon: FileSignature, forStaff: true, flag: 'delivery' },
+      { to: '/clause-library', label: 'Clause library', icon: ScrollText, forStaff: true, flag: 'delivery' },
+    ],
+  },
+  {
     id: 'finance',
-    label: 'Finance',
+    label: 'Money',
     icon: Banknote,
     items: [
       { to: '/invoices', label: 'Invoices', icon: Receipt, section: 'Money in', flag: 'documents' },
@@ -174,28 +191,36 @@ const CORE_MODULES: ModuleManifest[] = [
     ],
   },
   {
-    /** HR, payroll and everything admin. AI connector joins System from its extension. */
-    id: 'admin',
-    label: 'HR and admin',
-    icon: Building2,
+    /** Staff records, leave, time and pay (managers and admins). */
+    id: 'people',
+    label: 'People and HR',
+    icon: Users,
     items: [
-      { to: '/hr/people', label: 'People', icon: Users, minRole: 'manager', section: 'People', flag: 'hr' },
-      { to: '/hr/leave', label: 'Leave', icon: CalendarDays, minRole: 'manager', section: 'People', flag: 'hr' },
-      { to: '/hr/attendance', label: 'Attendance', icon: Clock, minRole: 'manager', section: 'People', flag: 'hr' },
-      { to: '/hr/requests', label: 'Team requests', icon: ListChecks, minRole: 'manager', section: 'People', flag: 'hr' },
-      { to: '/payroll', label: 'Payroll runs', icon: Wallet, minRole: 'manager', section: 'People', flag: 'payroll' },
-      { to: '/approvals', label: 'Approvals', icon: ShieldCheck, minRole: 'manager', section: 'Company' },
-      // AI approvals joins Company from modules/extensions/ai-approvals.
-      { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin', section: 'Company' },
-      { to: '/settings/integrations', label: 'Integrations', icon: Plug, minRole: 'admin', section: 'Company' },
+      { to: '/hr/people', label: 'Staff records', icon: Users, minRole: 'manager', flag: 'hr' },
+      { to: '/hr/requests', label: 'Team requests', icon: ListChecks, minRole: 'manager', flag: 'hr' },
+      { to: '/hr/leave', label: 'Leave', icon: CalendarDays, minRole: 'manager', flag: 'hr' },
+      { to: '/hr/attendance', label: 'Attendance', icon: Clock, minRole: 'manager', flag: 'hr' },
+      { to: '/payroll', label: 'Payroll runs', icon: Wallet, minRole: 'manager', flag: 'payroll' },
+    ],
+  },
+  {
+    /** Company settings and system tools. AI connector joins System from its extension. */
+    id: 'admin',
+    label: 'Settings and admin',
+    icon: Settings,
+    items: [
       {
         to: '/settings#account',
-        label: 'Account',
+        label: 'My account',
         icon: KeyRound,
         roles: ['manager', 'sales', 'staff', 'viewer'],
         forStaff: true,
         section: 'Company',
       },
+      { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin', section: 'Company' },
+      { to: '/settings/integrations', label: 'Integrations', icon: Plug, minRole: 'admin', section: 'Company' },
+      { to: '/approvals', label: 'Approvals', icon: ShieldCheck, minRole: 'manager', section: 'Company' },
+      // AI approvals joins Company from modules/extensions/ai-approvals.
       { to: '/theme-studio', label: 'Theme studio', icon: Palette, minRole: 'admin', section: 'Company' },
       { to: '/saas-billing', label: 'HighMast plan', icon: CreditCard, minRole: 'admin', section: 'Company', flag: 'saasBilling' },
       { to: '/industry-packs', label: 'Industry packs', icon: Layers, minRole: 'admin', section: 'Company', flag: 'industryPacks' },
