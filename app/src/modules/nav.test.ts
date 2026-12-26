@@ -36,7 +36,7 @@ describe('sidebar groups (regrouped by job, Dec 2026)', () => {
   })
 
   it('keeps mail, follow-ups and client records together', () => {
-    expect(groupPaths('connect')).toEqual(['/mail', '/follow-ups', '/accounts', '/clients'])
+    expect(groupPaths('connect')).toEqual(['/mail', '/follow-ups', '/accounts', '/clients', '/whatsapp'])
   })
 
   it('gives Sales its own pages only', () => {
@@ -81,10 +81,10 @@ describe('sidebar groups (regrouped by job, Dec 2026)', () => {
 
 describe('Settings > Modules switches still hide the same pages', () => {
   const cases: [string, string[]][] = [
-    ['overview', ['/app', '/my-space', '/guide', '/dashboards']],
+    ['overview', ['/app', '/my-space', '/inbox', '/guide', '/dashboards']],
     ['sales', ['/quick-add', '/sales-desk', '/deals', '/crm', '/follow-ups', '/sales', '/ctrm', '/outreach']],
     ['documents', ['/clients', '/quotations', '/quote-followup', '/invoices', '/service-contracts', '/receivables', '/client-pos', '/delivery-notes', '/customer-files']],
-    ['clients', ['/accounts', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
+    ['clients', ['/accounts', '/whatsapp', '/support', '/ctrm-issues', '/client-health', '/client-reports', '/client-updates', '/uniform-sizes']],
     ['delivery', ['/products', '/delivery-settings', '/build-templates', '/agreements', '/agreement-template', '/nda-template', '/clause-library', '/obligations', '/vault']],
     ['ops', ['/app/wanders', '/catalog', '/inventory', '/purchase-orders', '/projects', '/construction-sites', '/eng-register', '/templates', '/domains']],
     ['finance', ['/payments', '/expenses', '/vendors', '/supplier-advances', '/ledger', '/reports', '/planning-goals', '/mrr', '/insights', '/duplicates']],

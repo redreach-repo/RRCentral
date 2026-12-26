@@ -373,6 +373,14 @@ export interface Invoice {
   document_kind?: string
   /** For a credit note: the tax invoice it corrects. */
   credits_invoice_id?: string | null
+  /** Phase 4F (20261369090000_tax_einvoicing.sql): tax snapshot and e-invoice state. */
+  tax_country?: string | null
+  tax_profile_version?: number | null
+  tax_breakdown?: unknown
+  einvoice_status?: 'not_sent' | 'validated' | 'transmitted' | 'cleared' | 'rejected'
+  einvoice_uuid?: string | null
+  original_einvoice_uuid?: string | null
+  credit_reason_code?: string | null
   client: string
   vertical: string
   reference_number: string

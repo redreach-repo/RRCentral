@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Copy, Download, Eye, GitBranch, Plus, RefreshCw, Send, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Download, Eye, GitBranch, MessageCircle, Plus, RefreshCw, Send, Trash2, X } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { logActivity } from '../lib/activity'
+import { db } from '../lib/db'
+import { PRODUCT } from '../lib/product'
+import { buildWhatsAppUrl } from '../lib/whatsapp'
+import { agreementShareText } from '../lib/phase4/whatsappCloud'
+import { logWaMeTouchpoint } from '../lib/phase4/whatsappStore'
 import {
   AGREEMENT_STEPS,
   COMMISSION_BASES,
@@ -81,7 +86,7 @@ export default function AgreementDetailPage() {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const { user, userRole } = useAuth()
+  const { user, userRole, appUserId } = useAuth()
   const { settings } = useSettings()
   const { showToast } = useToast()
   const canEdit = can(userRole, 'delivery.contracts')
@@ -316,6 +321,32 @@ export default function AgreementDetailPage() {
     })
     setLastLinkUrl(url)
     await logActivity('send_agreement', 'legal_document', agreementRef(target), `${target.company_name} · sent for signature`, user?.email || '')
+  }
+
+  /** Phase 4C: open WhatsApp with the sign link typed in, and log it on the client timeline. */
+  async function shareSignLinkWhatsApp() {
+    if (!doc || !lastLinkUrl) return
+    const clientId = (doc as LegalDocument & { client_id?: string | null }).client_id || null
+    let phone = ''
+    let clientName = doc.party_company || doc.company_name
+    if (clientId) {
+      const { data } = await db.from('clients').select('company_name, mobile').eq('id', clientId).maybeSingle()
+      phone = String(data?.mobile || '')
+      clientName = String(data?.company_name || clientName)
+    }
+    const text = agreementShareText({
+      partyName: doc.party_name,
+      title: doc.title,
+      url: lastLinkUrl,
+      company: settings.companyName || PRODUCT.name,
+      days: linkDays,
+    })
+    const cc = settings.whatsappCountryCode || '971'
+    window.open(buildWhatsAppUrl(phone, text, cc), '_blank', 'noopener,noreferrer')
+    if (phone) {
+      void logWaMeTouchpoint({ phone, body: text, clientId, clientName, docType: 'agreement', docRef: agreementRef(doc), userId: appUserId, countryCode: cc })
+    }
+    await logActivity('whatsapp_document', 'legal_document', agreementRef(doc), `${clientName} · sign link on WhatsApp`, user?.email || '')
   }
 
   async function sendForSignature() {
@@ -966,6 +997,9 @@ export default function AgreementDetailPage() {
                 }}
               >
                 <Copy size={14} /> Copy link
+              </button>
+              <button type="button" style={btn} onClick={() => void shareSignLinkWhatsApp()}>
+                <MessageCircle size={14} aria-hidden /> Send via WhatsApp
               </button>
             </div>
           ) : activeLink ? (

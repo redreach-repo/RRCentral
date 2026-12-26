@@ -3,6 +3,8 @@
  */
 import {
   Activity,
+  Plug,
+  MessageCircle,
   Archive,
   Banknote,
   BarChart3,
@@ -29,6 +31,7 @@ import {
   Handshake,
   HeartPulse,
   Inbox,
+  CheckCheck,
   KeyRound,
   Layers,
   LayoutDashboard,
@@ -87,6 +90,7 @@ const CORE_MODULES: ModuleManifest[] = [
     items: [
       { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true, flag: 'overview' },
       { to: '/my-space', label: 'My Space', icon: UserRound, flag: 'overview' },
+      { to: '/inbox', label: 'Approvals and tasks', icon: CheckCheck, flag: 'overview' },
       { to: '/guide', label: 'Guide', icon: BookOpen, flag: 'overview' },
     ],
   },
@@ -99,6 +103,7 @@ const CORE_MODULES: ModuleManifest[] = [
       { to: '/follow-ups', label: 'Follow-ups and calendar', icon: CalendarClock, flag: 'sales' },
       { to: '/accounts', label: 'Clients and contacts', icon: Contact, forStaff: true, flag: 'clients' },
       { to: '/clients', label: 'Client records', icon: Building2, flag: 'documents' },
+      { to: '/whatsapp', label: 'WhatsApp inbox', icon: MessageCircle, forStaff: true, flag: 'clients' },
     ],
   },
   {
@@ -213,6 +218,7 @@ const CORE_MODULES: ModuleManifest[] = [
         section: 'Company',
       },
       { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin', section: 'Company' },
+      { to: '/settings/integrations', label: 'Integrations', icon: Plug, minRole: 'admin', section: 'Company' },
       { to: '/approvals', label: 'Approvals', icon: ShieldCheck, minRole: 'manager', section: 'Company' },
       // AI approvals joins Company from modules/extensions/ai-approvals.
       { to: '/theme-studio', label: 'Theme studio', icon: Palette, minRole: 'admin', section: 'Company' },

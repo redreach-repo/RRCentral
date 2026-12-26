@@ -202,4 +202,9 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261356090000_delivery_note_po_lines', label: 'Delivery note lines linked to client PO lines (ordered, already delivered, this delivery)', table: 'line_items', column: 'po_line_id' },
   { migration: '20261357090000_gl_journal_draft_checks', label: 'Ledger: journal drafts checked in the database (one call, same company, postable accounts)' },
   { migration: '20261357100000_a1_hr_payroll_server_reads', label: 'HR People and payroll read salary, IBAN and pay through the database (needs A1)', hold: 'Wait: run after the two A1 files (staging first, docs/STAGING.md).' },
+  { migration: '20261366090000_ai_byok_vault', label: 'Phase 4B: your own AI keys (sealed) and the AI usage log', table: 'tenant_ai_usage_logs', column: 'channel' },
+  { migration: '20261367090000_whatsapp_cloud', label: 'Phase 4C: two-way WhatsApp (your own number) and conversations', table: 'whatsapp_messages', column: 'channel' },
+  { migration: '20261368090000_telegram_bot', label: 'Phase 4D: Telegram bot, linked accounts, pairing codes and tasks', table: 'hm_tasks', column: 'source' },
+  { migration: '20261369090000_tax_einvoicing', label: 'Phase 4F: tax settings, e-invoicing providers (sealed), invoice tax snapshot and e-invoice status', table: 'tenant_compliance_providers', column: 'dry_run' },
+  { migration: '20261369090100_country_tax_profiles_seed', label: 'Phase 4F: tax profiles for 196 countries (version 1)', table: 'country_tax_profiles', column: 'einvoicing_standard' },
 ]

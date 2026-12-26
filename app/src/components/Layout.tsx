@@ -1,18 +1,18 @@
 import { Suspense } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell,
-  CalendarClock,
-  Contact,
-  FileText,
+  CheckCheck,
   LayoutDashboard,
-  LifeBuoy,
   Menu,
   MoreHorizontal,
+  Plus,
+  Sparkles,
+  Target,
+  UserRound,
   Search,
   Timer,
-  Users,
   X,
   LogOut,
   ChevronDown,
@@ -57,9 +57,16 @@ import ErrorBoundary from './ErrorBoundary'
 import RouteAnnouncer from './RouteAnnouncer'
 import { isDemoBuild } from '../lib/demo/demoMode'
 import { rememberRecentPath } from '../lib/recentPages'
+import QuickActionSheet from './mobile/QuickActionSheet'
+import CopilotDrawer from './copilot/CopilotDrawer'
+import DemoTenantBanner from './phase4/DemoTenantBanner'
+import OfflineBanner from './mobile/OfflineBanner'
+import { openCopilot, phoneTabsFor, quickActionsFor, type PhoneTabId } from '../lib/mobileShell'
+import { watchTables } from '../lib/mobileCards'
 import { matchesNavQuery, navSearchText, readPins, togglePin, writePins } from '../lib/navPins'
 import type { ModuleManifest, ModuleNavItem } from '../modules/registry'
 import styles from './Layout.module.css'
+import '../styles/mobile.css'
 
 const highmastAssets = productAssetUrls(import.meta.env.BASE_URL)
 const THEME_CYCLE: ThemeMode[] = ['system', 'light', 'dark']
@@ -85,18 +92,13 @@ const SHORTCUT_HINT =
     ? '\u2318K'
     : 'Ctrl K'
 
-const phonePrimaryNav: { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }[] = [
-  { to: '/app', label: 'Home', icon: LayoutDashboard, end: true },
-  { to: '/crm', label: 'My Day', icon: Users },
-  { to: '/quotations', label: 'Quotes', icon: FileText },
-  { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock },
-]
-
-const staffPhoneNav: typeof phonePrimaryNav = [
-  { to: '/app', label: 'Home', icon: LayoutDashboard, end: true },
-  { to: '/accounts', label: 'Accounts', icon: Contact },
-  { to: '/support', label: 'Support', icon: LifeBuoy },
-]
+/** Phase 4A phone bar icons (labels and routes come from lib/mobileShell.ts). */
+const PHONE_TAB_ICONS: Record<Exclude<PhoneTabId, 'more'>, typeof LayoutDashboard> = {
+  home: LayoutDashboard,
+  'sales-desk': Target,
+  inbox: CheckCheck,
+  'my-space': UserRound,
+}
 
 function isPhonePrimaryActive(pathname: string, to: string, end?: boolean): boolean {
   if (end) return pathname === to
@@ -157,13 +159,25 @@ export default function Layout() {
   // Both write company money (contract invoices, expenses): never for a locked Sales user.
   useContractBillingSync(Boolean(user) && can(userRole, 'delivery.contracts') && !salesLocked)
   useRecurringDeductionsSync(Boolean(user) && roleAtLeast(userRole, 'sales') && !salesLocked)
-  const phoneNav = useMemo(
-    () =>
-      (userRole === 'staff' ? staffPhoneNav : phonePrimaryNav).filter(
-        (item) => userRole === 'admin' || !isPageHidden(item.to, hiddenPages),
-      ),
-    [userRole, hiddenPages],
+  const routeAllowed = useMemo(
+    () => (to: string) =>
+      (userRole === 'admin' || !isPageHidden(to, hiddenPages)) &&
+      pathAllowed(to, userRole, settings, salesLocked, undefined, hiddenPages),
+    [userRole, hiddenPages, settings, salesLocked],
   )
+  const phoneNav = useMemo(
+    () => phoneTabsFor(routeAllowed).map((t) => ({ ...t, icon: PHONE_TAB_ICONS[t.id as Exclude<PhoneTabId, 'more'>] })),
+    [routeAllowed],
+  )
+  const quickActions = useMemo(() => quickActionsFor(userRole, routeAllowed), [userRole, routeAllowed])
+  const [quickOpen, setQuickOpen] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
+  // Phone card layout for wide tables (styles/mobile.css applies it under 768px only).
+  useEffect(() => {
+    const root = mainRef.current
+    if (!phoneShell || !root) return
+    return watchTables(root)
+  }, [phoneShell])
 
   const visibleGroups = useMemo(
     () => visibleAppModules(userRole, settings, undefined, undefined, salesLocked, hiddenPages),
@@ -591,6 +605,18 @@ export default function Layout() {
                 <span className="rr-num">{elapsedLabel(timer.startedAt, now)}</span>
               </NavLink>
             ) : null}
+            {userRole !== 'viewer' ? (
+              <button
+                type="button"
+                className={styles.iconBtn}
+                onClick={() => openCopilot('ask')}
+                title="HighMast Copilot (Ctrl or Cmd + J)"
+                aria-label="Open HighMast Copilot"
+                aria-keyshortcuts="Control+J Meta+J"
+              >
+                <Sparkles size={17} strokeWidth={1.85} aria-hidden />
+              </button>
+            ) : null}
             <button
               type="button"
               className={styles.iconBtn}
@@ -686,7 +712,10 @@ export default function Layout() {
           </div>
         </header>
 
-        <main id="main-content" className={styles.content} tabIndex={-1}>
+        <OfflineBanner />
+        <CopilotDrawer />
+        <DemoTenantBanner />
+        <main id="main-content" ref={mainRef} className={`${styles.content} hm-app-main`} tabIndex={-1}>
           <ErrorBoundary key={location.pathname}>
             <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
             <Suspense fallback={null}>{pageAllowed ? <Outlet /> : <NoAccessPage />}</Suspense>
@@ -706,7 +735,7 @@ export default function Layout() {
                 >
                   <span className={styles.bottomNavIconWrap}>
                     <Icon size={22} strokeWidth={active ? 2.25 : 1.75} />
-                    {(to === '/crm' || to === '/follow-ups') && reminders.due > 0 ? (
+                    {to === '/sales-desk' && reminders.due > 0 ? (
                       <span className={styles.bottomNavBadge} aria-hidden>
                         {reminders.due > 99 ? '99+' : reminders.due}
                       </span>
@@ -729,6 +758,21 @@ export default function Layout() {
               <span className={styles.bottomNavLabel}>More</span>
             </button>
           </nav>
+        ) : null}
+        {phoneShell && quickActions.length ? (
+          <>
+            <button
+              type="button"
+              className="hm-fab"
+              aria-label="Quick actions"
+              aria-haspopup="dialog"
+              aria-expanded={quickOpen}
+              onClick={() => setQuickOpen(true)}
+            >
+              <Plus size={26} strokeWidth={2.25} aria-hidden />
+            </button>
+            <QuickActionSheet open={quickOpen} onClose={() => setQuickOpen(false)} actions={quickActions} />
+          </>
         ) : null}
       </div>
       {isDemoBuild() ? <DemoPresenterChrome membershipRole={membershipRole} /> : null}

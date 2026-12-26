@@ -64,6 +64,8 @@ export const MCP_READ_TOOLS = [
   'sales_desk_summary',
   // One client, everything: the same view as the client page.
   'get_client_360',
+  // Phase 4C: the signed-in member's morning briefing (expiries, overdue, waiting quotes). Read only.
+  'get_morning_briefing',
 ] as const
 export const MCP_WRITE_TOOLS = [
   'create_lead',
@@ -209,6 +211,7 @@ export const MCP_TOOL_DEPARTMENTS: Record<string, McpDepartment[]> = {
   list_quote_followups: ['sales', 'finance'],
   // Sales Desk summary (read only)
   sales_desk_summary: ['sales'],
+  get_morning_briefing: ALL_DEPTS,
   add_quote_chase_note: ['sales', 'finance'],
   complete_quote_chase_task: ['sales', 'finance'],
   // Client page (whoever reads accounts; money still follows each table's rules)

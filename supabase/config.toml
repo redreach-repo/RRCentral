@@ -141,3 +141,25 @@ verify_jwt = false
 # Admin View as user: checks the admin JWT (two step done) and the request in code.
 [functions.admin-view-as]
 verify_jwt = false
+
+# Phase 4B: BYOK AI vault and Copilot. Both check the caller's JWT in code.
+[functions.ai-provider-manage]
+verify_jwt = false
+
+[functions.ai-copilot]
+verify_jwt = false
+
+[functions.integration-manage]
+verify_jwt = false
+
+[functions.whatsapp-webhook]
+verify_jwt = false
+
+[functions.whatsapp-cloud-send]
+verify_jwt = false
+
+[functions.morning-briefing]
+verify_jwt = false
+
+[functions.telegram-webhook]
+verify_jwt = false

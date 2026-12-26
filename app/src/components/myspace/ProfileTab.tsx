@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import TwoStepCard from '../security/TwoStepCard'
+import ConnectTelegramCard from '../phase4/ConnectTelegramCard'
 import SignatureCapture, { type SignatureCaptureValue } from '../legal/SignatureCapture'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../contexts/ToastContext'
@@ -85,6 +86,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: MyProfile; o
       </Section>
 
       <TwoStepCard />
+      <ConnectTelegramCard />
       <SavedSignatureSection />
     </div>
   )

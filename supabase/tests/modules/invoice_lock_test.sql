@@ -66,29 +66,29 @@ select pg_temp.expect((select amount = 999 from public.invoices where id = '7a00
 ------------------------------------------------------------
 -- credit notes
 ------------------------------------------------------------
-insert into public.invoices (id, client, date, description, amount, document_kind, credits_invoice_id)
+insert into public.invoices (id, client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
 values ('7b000000-0000-4000-8000-000000000001', 'CTRM Next Ltd', '2026-12-05', 'Credit for 1 day', -525, 'credit_note',
-        '7a000000-0000-4000-8000-000000000001');
+        '7a000000-0000-4000-8000-000000000001', 'other');
 select pg_temp.expect(
   (select reference_number = 'CN-2026-0001' and finalised_at is not null and payment_status = 'Credit'
      from public.invoices where id = '7b000000-0000-4000-8000-000000000001'),
   'a credit note gets the next CN number and is finalised');
-insert into public.invoices (id, client, date, description, amount, document_kind, credits_invoice_id)
+insert into public.invoices (id, client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
 values ('7b000000-0000-4000-8000-000000000002', 'CTRM Next Ltd', '2026-12-06', 'Second', -225, 'credit_note',
-        '7a000000-0000-4000-8000-000000000001');
+        '7a000000-0000-4000-8000-000000000001', 'other');
 select pg_temp.expect((select reference_number = 'CN-2026-0002' from public.invoices where id = '7b000000-0000-4000-8000-000000000002'),
   'credit note numbers run in sequence');
 select pg_temp.expect(pg_temp.fails($q$
-  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id)
-  values ('CTRM Next Ltd', '2026-12-06', 'Too much', -15001, 'credit_note', '7a000000-0000-4000-8000-000000000001')$q$),
+  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
+  values ('CTRM Next Ltd', '2026-12-06', 'Too much', -15001, 'credit_note', '7a000000-0000-4000-8000-000000000001', 'other')$q$),
   'credits can never be more than the invoice');
 select pg_temp.expect(pg_temp.fails($q$
-  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id)
-  values ('CTRM Next Ltd', '2026-12-06', 'Positive', 10, 'credit_note', '7a000000-0000-4000-8000-000000000001')$q$),
+  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
+  values ('CTRM Next Ltd', '2026-12-06', 'Positive', 10, 'credit_note', '7a000000-0000-4000-8000-000000000001', 'other')$q$),
   'a credit note amount is negative');
 select pg_temp.expect(pg_temp.fails($q$
-  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id)
-  values ('CTRM Next Ltd', '2026-12-06', 'On a draft', -1, 'credit_note', '7a000000-0000-4000-8000-000000000003')$q$),
+  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
+  values ('CTRM Next Ltd', '2026-12-06', 'On a draft', -1, 'credit_note', '7a000000-0000-4000-8000-000000000003', 'other')$q$),
   'a draft cannot take a credit note');
 select pg_temp.expect(pg_temp.fails($q$
   insert into public.invoices (client, date, description, amount, credits_invoice_id)
@@ -110,15 +110,15 @@ reset role;
 
 select pg_temp.login('viewer');
 select pg_temp.expect(pg_temp.fails($q$
-  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id)
-  values ('x', '2026-12-06', 'viewer', -1, 'credit_note', '7a000000-0000-4000-8000-000000000001')$q$),
+  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
+  values ('x', '2026-12-06', 'viewer', -1, 'credit_note', '7a000000-0000-4000-8000-000000000001', 'other')$q$),
   'viewers cannot issue credit notes');
 reset role;
 
 select pg_temp.login('b_admin');
 select pg_temp.expect(pg_temp.fails($q$
-  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id)
-  values ('x', '2026-12-06', 'other company', -1, 'credit_note', '7a000000-0000-4000-8000-000000000001')$q$),
+  insert into public.invoices (client, date, description, amount, document_kind, credits_invoice_id, credit_reason_code)
+  values ('x', '2026-12-06', 'other company', -1, 'credit_note', '7a000000-0000-4000-8000-000000000001', 'other')$q$),
   'another company cannot credit our invoice');
 reset role;
 

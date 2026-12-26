@@ -17,6 +17,7 @@ import { VAT_RATE } from '../../lib/config'
 import { creditNoteProblem, creditTotal, creditedOn, isCreditNote, type CreditLine } from '../../lib/invoiceLock'
 import { canGenerateInvoiceReceipt } from '../../lib/invoiceReceipt'
 import type { Invoice } from '../../lib/types'
+import { CREDIT_REASONS, type CreditReasonCode } from '../../lib/phase4/einvoice'
 import { buttonPrimaryStyle, buttonSecondaryStyle, colors, fieldStyle, inputStyle, labelStyle } from '../../lib/uiStyles'
 
 const STATUSES = ['Sent', 'Awarded'] as const
@@ -43,6 +44,7 @@ export default function FinalisedInvoiceModal({
   const [lines, setLines] = useState<CreditLine[]>([])
   const [vatRate, setVatRate] = useState(VAT_RATE)
   const [reason, setReason] = useState('')
+  const [reasonCode, setReasonCode] = useState<CreditReasonCode | ''>('')
   const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const [saving, setSaving] = useState(false)
 
@@ -51,6 +53,7 @@ export default function FinalisedInvoiceModal({
     setMode('view')
     setStatus(STATUSES.includes(invoice.status as (typeof STATUSES)[number]) ? invoice.status : 'Sent')
     setReason('')
+    setReasonCode('')
     setDate(format(new Date(), 'yyyy-MM-dd'))
   }, [invoice])
 
@@ -108,6 +111,7 @@ export default function FinalisedInvoiceModal({
     if (!invoice) return
     const problem = creditNoteProblem(lines, reason, totals.total, Number(invoice.amount), credited)
     if (problem) return showToast(problem, 'error')
+    if (!reasonCode) return showToast('Pick a reason code for the credit note.', 'error')
     // Same rounding as the printed lines, so the credit note total matches its lines.
     const draft = lines
       .filter((l) => l.include)
@@ -138,6 +142,8 @@ export default function FinalisedInvoiceModal({
           currency,
           document_kind: 'credit_note',
           credits_invoice_id: invoice.id,
+          // Only once the Phase 4F SQL has added the column (rows then carry einvoice_status).
+          ...(invoice.einvoice_status !== undefined ? { credit_reason_code: reasonCode } : {}),
           payment_terms: '',
           moq: '',
           notes: reason.trim(),
@@ -292,7 +298,28 @@ export default function FinalisedInvoiceModal({
           >
             Add a line
           </button>
+          <button
+            type="button"
+            style={{ ...buttonSecondaryStyle, marginTop: 8, marginInlineStart: 8, padding: '4px 10px', fontSize: 12 }}
+            onClick={() => {
+              setLines((ls) => ls.map((l) => ({ ...l, include: true })))
+              if (!reasonCode) setReasonCode('cancelled_supply')
+            }}
+          >
+            Credit in full
+          </button>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 12 }}>
+            <div style={fieldStyle}>
+              <label style={labelStyle} htmlFor="cn-reason-code">Reason code (required)</label>
+              <select id="cn-reason-code" style={inputStyle} value={reasonCode} onChange={(e) => setReasonCode(e.target.value as CreditReasonCode)}>
+                <option value="">Choose a reason</option>
+                {CREDIT_REASONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div style={fieldStyle}>
               <label style={labelStyle} htmlFor="cn-reason">Reason (printed)</label>
               <input

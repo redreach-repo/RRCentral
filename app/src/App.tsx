@@ -99,6 +99,13 @@ const VaultPage = lazy(() => import('./pages/VaultPage'))
 const MySpacePage = lazy(() => import('./pages/MySpacePage'))
 const TeamRequestsPage = lazy(() => import('./pages/TeamRequestsPage'))
 const SalesDeskPage = lazy(() => import('./pages/SalesDeskPage'))
+const ApprovalsInboxPage = lazy(() => import('./pages/ApprovalsInboxPage'))
+const AiKeysPage = lazy(() => import('./pages/phase4/AiKeysPage'))
+const WhatsAppSettingsPage = lazy(() => import('./pages/phase4/WhatsAppSettingsPage'))
+const WhatsAppInboxPage = lazy(() => import('./pages/phase4/WhatsAppInboxPage'))
+const TelegramSettingsPage = lazy(() => import('./pages/phase4/TelegramSettingsPage'))
+const TaxSettingsPage = lazy(() => import('./pages/phase4/TaxSettingsPage'))
+const IntegrationsHubPage = lazy(() => import('./pages/phase4/IntegrationsHubPage'))
 const DomainsPage = lazy(() => import('./pages/DomainsPage'))
 const CustomerFilesPage = lazy(() => import('./pages/CustomerFilesPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
@@ -267,8 +274,15 @@ export default function App() {
               <Route path="my-space" element={<MySpacePage />} />
               <Route path="hr/requests" element={<TeamRequestsPage />} />
               <Route path="sales-desk" element={<SalesDeskPage />} />
+              <Route path="inbox" element={<ApprovalsInboxPage />} />
               <Route path="domains" element={<DomainsPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="settings/ai" element={<AiKeysPage />} />
+              <Route path="settings/whatsapp" element={<WhatsAppSettingsPage />} />
+              <Route path="settings/telegram" element={<TelegramSettingsPage />} />
+              <Route path="settings/tax" element={<TaxSettingsPage />} />
+              <Route path="settings/integrations" element={<IntegrationsHubPage />} />
+              <Route path="whatsapp" element={<WhatsAppInboxPage />} />
               <Route path="audit-log" element={<AuditLogPage />} />
               <Route path="deletion-log" element={<DeletionLogPage />} />
               <Route path="dsr" element={<DsrPage />} />

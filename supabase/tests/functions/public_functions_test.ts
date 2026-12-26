@@ -56,6 +56,14 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   "worshiphub-manage": { kind: "admin JWT", pattern: /if \(!authHeader[\s\S]*rr_is_admin[\s\S]*isAdmin !== true/ },
   "admin-view-as": { kind: "admin JWT with two step done, request checked by the database", pattern: /admin\.auth\.getUser\(jwt\)[\s\S]*if \(whoErr \|\| !email\)[\s\S]*aal !== "aal2"[\s\S]*rr_view_as_issue/ },
   "hm-provision-workspace": { kind: "provision secret or admin JWT", pattern: /WORKSPACE_PROVISION_SECRET[\s\S]*x-provision-secret[\s\S]*rr_is_admin/ },
+  // Phase 4: callerFrom (supabase/functions/_shared/phase4Http.ts) reads the JWT with auth.getUser and the active member row.
+  "ai-provider-manage": { kind: "signed in admin (JWT read in code)", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*rr_is_admin[\s\S]*isAdmin !== true/ },
+  "ai-copilot": { kind: "signed in team member (JWT read in code), not viewers", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*caller\.role === "viewer"/ },
+  "integration-manage": { kind: "signed in member; admin for every change (JWT read in code)", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*rr_is_admin[\s\S]*if \(!admin\) return/ },
+  "whatsapp-webhook": { kind: "Meta X-Hub-Signature-256 HMAC with the tenant app secret", pattern: /verifyMetaSignature\([\s\S]*if \(!signed\) return/ },
+  "whatsapp-cloud-send": { kind: "signed in team member, not viewers, confirm required", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*caller\.role === "viewer"[\s\S]*body\.confirm !== true/ },
+  "morning-briefing": { kind: "signed in member (JWT read in code), own session reads", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\) return/ },
+  "telegram-webhook": { kind: "Telegram secret token header, then linked member only", pattern: /verifyTelegramSecret\([\s\S]*status: 401[\s\S]*unlinked_refused/ },
 }
 
 async function publicFunctions(): Promise<string[]> {

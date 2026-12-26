@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { takePrefill } from '../lib/phase4/prefill'
 import { Link, useNavigate } from 'react-router-dom'
 import { Phone } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -30,7 +31,7 @@ const chip = (on: boolean): CSSProperties => ({
   color: on ? colors.text : colors.muted,
 })
 
-const SOURCES = ['Phone call', 'Referral', 'Walk in', 'Event', 'WhatsApp', 'Website', 'Other']
+const SOURCES = ['Phone call', 'Referral', 'Walk in', 'Event', 'Business card', 'WhatsApp', 'Website', 'Other']
 
 const QUICK_ADD_CSV_COLUMNS = [
   'kind',
@@ -91,6 +92,14 @@ export default function QuickAddPage() {
   const [lead, setLead] = useState({ name: '', company: '', email: '', source: 'Phone call', pipeline: 'ai_crm' as QuickLeadPipeline })
   const [busy, setBusy] = useState(false)
   const [importing, setImporting] = useState(false)
+  // A business card read by the Copilot (Phase 4B) arrives as a draft lead to check.
+  useEffect(() => {
+    const p = takePrefill('lead')
+    if (!p) return
+    setLead((l) => ({ ...l, name: p.name, company: p.company, email: p.email, source: 'Business card' }))
+    if (p.phone) setPhone(p.phone)
+    setNote([p.jobTitle, p.followUp].filter(Boolean).join('. '))
+  }, [])
   const author = { appUserId, email: user?.email || '', name: '' }
 
   useEffect(() => {
