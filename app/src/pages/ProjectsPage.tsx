@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Briefcase } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -321,12 +322,14 @@ export default function ProjectsPage() {
             {selected ? (
               <div style={{ marginTop: 12 }}>
                 <h3 style={{ fontSize: 14 }}>
-                  {selected.name} - spent {spent.toFixed(2)} AED · health {health} · WIP{' '}
-                  {computeWipAed({
-                    spentAed: spent,
-                    billedToDateAed: selected.billed_to_date_aed,
-                    retentionPct: selected.retention_pct,
-                  }).toFixed(2)}{' '}
+                  {selected.name} - spent {amountText(spent)} AED · health {health} · WIP{' '}
+                  {amountText(
+                    computeWipAed({
+                      spentAed: spent,
+                      billedToDateAed: selected.billed_to_date_aed,
+                      retentionPct: selected.retention_pct,
+                    }),
+                  )}{' '}
                   AED
                 </h3>
                 <ProjectMembersPanel projectId={selected.id} canManage={canManageMembers} />
@@ -410,7 +413,7 @@ export default function ProjectsPage() {
                 <ul style={{ marginTop: 10, paddingLeft: 18, fontSize: 13, color: colors.muted }}>
                   {costs.map((c) => (
                     <li key={c.id}>
-                      {c.cost_date} · {c.category} · {c.description} · {Number(c.amount_aed).toFixed(2)}
+                      {c.cost_date} · {c.category} · {c.description} · {amountText(c.amount_aed)}
                     </li>
                   ))}
                 </ul>
@@ -444,7 +447,7 @@ export default function ProjectsPage() {
                   {schedules.map((s) => (
                     <li key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span>
-                        {s.milestone_label} · {s.pct}% · {Number(s.amount_aed).toFixed(2)} · {s.status}
+                        {s.milestone_label} · {s.pct}% · {amountText(s.amount_aed)} · {s.status}
                       </span>
                       {s.status === 'planned' ? (
                         <button

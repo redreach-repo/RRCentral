@@ -1,3 +1,4 @@
+import { roundTo } from '../lib/numberFormat'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { loadSupplierAdvancesQuiet } from '../lib/supplierAdvanceStore'
 import { withAdvanceCosts } from '../lib/supplierAdvances'
@@ -687,7 +688,7 @@ export default function DashboardPage() {
                         {d.brand}
                       </td>
                       <td style={tdStyle}>{d.openCount}</td>
-                      <td style={tdStyle}>{d.winRate === null ? '-' : `${Math.round(d.winRate * 100)}%`}</td>
+                      <td style={tdStyle}>{d.winRate === null ? '-' : `${roundTo(d.winRate * 100)}%`}</td>
                       <td style={{ ...tdStyle, color: d.outstandingAmount ? colors.warn : undefined }}>
                         {formatMoney(d.outstandingAmount)}
                       </td>

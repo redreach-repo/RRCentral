@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
@@ -311,7 +312,7 @@ export default function LedgerPage() {
                 Add line
               </button>
               <span style={{ color: bal.balanced ? colors.success : colors.muted, fontSize: 13 }}>
-                Debits {bal.debitTotal.toFixed(2)} · Credits {bal.creditTotal.toFixed(2)}
+                Debits {amountText(bal.debitTotal)} · Credits {amountText(bal.creditTotal)}
                 {bal.balanced ? ' · balanced' : ' · not balanced'}
               </span>
               <button type="button" style={buttonPrimaryStyle} disabled={!bal.balanced} onClick={() => void saveDraft()}>
@@ -400,8 +401,8 @@ export default function LedgerPage() {
                         <td>
                           {l.gl_accounts?.code} {l.gl_accounts?.name}
                         </td>
-                        <td align="right">{Number(l.debit).toFixed(2)}</td>
-                        <td align="right">{Number(l.credit).toFixed(2)}</td>
+                        <td align="right">{amountText(l.debit)}</td>
+                        <td align="right">{amountText(l.credit)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -1,3 +1,4 @@
+import { percentDown } from './numberFormat'
 import { PIPELINE_STAGES } from './config'
 import { CTRM_STAGES } from './ctrm'
 import { SALES_STAGES } from './salesPipeline'
@@ -163,7 +164,7 @@ export function outreachToday(messages: DeskOutreach[], todayIso: string, quota:
   const queued = mine.filter((m) => m.status === 'approved' || m.status === 'ready').length
   const replies = mine.filter((m) => m.status === 'replied' && (m.updated_at || '').slice(0, 10) === todayIso).length
   const q = Math.max(0, Math.floor(quota || 0))
-  return { sent, queued, replies, quota: q, left: Math.max(0, q - sent), percent: q ? Math.min(100, Math.floor((sent * 100) / q)) : 0 }
+  return { sent, queued, replies, quota: q, left: Math.max(0, q - sent), percent: Math.min(100, percentDown(sent, q)) }
 }
 
 /** Short summary for the read-only AI connector tool (no names of staff, no money). */

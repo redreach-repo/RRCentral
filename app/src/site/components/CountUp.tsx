@@ -1,3 +1,4 @@
+import { roundTo } from '../../lib/numberFormat'
 import { useEffect, useRef, useState } from 'react'
 
 export default function CountUp({
@@ -30,7 +31,7 @@ export default function CountUp({
         const tick = (now: number) => {
           const p = Math.min(1, (now - start) / duration)
           const eased = 1 - (1 - p) ** 3
-          setValue(Math.round(to * eased))
+          setValue(roundTo(to * eased))
           if (p < 1) frame = requestAnimationFrame(tick)
         }
         frame = requestAnimationFrame(tick)

@@ -1831,6 +1831,12 @@ function isOverdue(d, now = /* @__PURE__ */ new Date()) {
   return d.next_action_date < format(now, "yyyy-MM-dd");
 }
 
+// src/lib/numberFormat.ts
+function roundTo(n, places = 0) {
+  const f = 10 ** places;
+  return Math.round(n * f) / f;
+}
+
 // src/lib/sla.ts
 var DEFAULT_WORKING_CALENDAR = {
   days: [1, 2, 3, 4, 5],
@@ -1847,7 +1853,7 @@ function workingDayHours(cal) {
 function addWorkingHours(from, hours, cal = DEFAULT_WORKING_CALENDAR) {
   if (!cal.days.length || cal.endMinute <= cal.startMinute) return new Date(from.getTime() + hours * 60 * MINUTE);
   let t = Math.floor(from.getTime() / MINUTE) + cal.utcOffsetMinutes;
-  let remaining = Math.max(0, Math.round(hours * 60));
+  let remaining = Math.max(0, roundTo(hours * 60));
   for (let guard = 0; guard < 3700; guard++) {
     const dayStart = Math.floor(t / DAY_MINUTES) * DAY_MINUTES;
     const minuteOfDay = t - dayStart;
@@ -1928,7 +1934,7 @@ function renewalInfo(t, today = /* @__PURE__ */ new Date()) {
   const renewal = String(t.renewal_date || "").slice(0, 10);
   if (!DATE.test(renewal)) return null;
   const days = differenceInCalendarDays(parseISO(renewal), today);
-  const notice = Math.max(0, Math.round(Number(t.notice_days) || 0));
+  const notice = Math.max(0, roundTo(Number(t.notice_days) || 0));
   const noticeBy = notice ? format(subDays(parseISO(renewal), notice), "yyyy-MM-dd") : null;
   const stage = days < 0 ? "passed" : [...RENEWAL_REMINDER_DAYS].reverse().find((d) => days <= d) ?? null;
   return {
@@ -2073,12 +2079,131 @@ function companyDocCategoryLabel(category) {
   return COMPANY_DOC_CATEGORIES.find((c) => c.id === category)?.label || category;
 }
 
+// src/lib/money/index.ts
+var ZERO_DECIMAL = /* @__PURE__ */ new Set([
+  "BIF",
+  "CLP",
+  "DJF",
+  "GNF",
+  "ISK",
+  "JPY",
+  "KMF",
+  "KRW",
+  "PYG",
+  "RWF",
+  "UGX",
+  "VND",
+  "VUV",
+  "XAF",
+  "XOF",
+  "XPF"
+]);
+var THREE_DECIMAL = /* @__PURE__ */ new Set(["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"]);
+function currencyDecimals(currency) {
+  const c = String(currency || "").trim().toUpperCase();
+  if (ZERO_DECIMAL.has(c)) return 0;
+  if (THREE_DECIMAL.has(c)) return 3;
+  return 2;
+}
+var POW10 = [];
+function pow10(n) {
+  if (n < 0 || !Number.isInteger(n)) throw new RangeError(`bad power ${n}`);
+  if (POW10[n] === void 0) POW10[n] = 10n ** BigInt(n);
+  return POW10[n];
+}
+function isDecimal(v) {
+  return typeof v === "object" && v !== null && "coef" in v && "scale" in v;
+}
+var DECIMAL_RE = /^([+-])?(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
+function parseDecimal(input) {
+  if (isDecimal(input)) return input;
+  if (typeof input === "bigint") return { coef: input, scale: 0 };
+  if (typeof input === "number" && !Number.isFinite(input)) throw new RangeError(`Not a finite amount: ${input}`);
+  const s = String(input).trim().replace(/_/g, "");
+  const m = DECIMAL_RE.exec(s);
+  if (!m || !m[2] && !m[3]) throw new RangeError(`Not a decimal amount: "${String(input)}"`);
+  const sign = m[1] === "-" ? -1n : 1n;
+  const frac = m[3] || "";
+  const exp = m[4] ? Number(m[4]) : 0;
+  let coef = BigInt((m[2] || "0") + frac) * sign;
+  let scale = frac.length - exp;
+  if (scale < 0) {
+    coef *= pow10(-scale);
+    scale = 0;
+  }
+  return { coef, scale };
+}
+function toDecimalOrZero(input) {
+  if (input === null || input === void 0 || input === "") return { coef: 0n, scale: 0 };
+  try {
+    if (typeof input === "number" || typeof input === "string" || typeof input === "bigint" || isDecimal(input)) {
+      return parseDecimal(input);
+    }
+  } catch {
+  }
+  return { coef: 0n, scale: 0 };
+}
+function roundRational(num2, den, mode) {
+  if (den === 0n) throw new RangeError("Division by zero");
+  if (den < 0n) {
+    num2 = -num2;
+    den = -den;
+  }
+  const q = num2 / den;
+  const r = num2 % den;
+  if (r === 0n || mode === "down") return q;
+  const sign = num2 < 0n ? -1n : 1n;
+  const twice = (r < 0n ? -r : r) * 2n;
+  if (twice > den) return q + sign;
+  if (twice < den) return q;
+  if (mode === "half-even") return q % 2n === 0n ? q : q + sign;
+  return q + sign;
+}
+function roundToScale(d, scale, mode = "half-up") {
+  const v = parseDecimal(d);
+  if (v.scale <= scale) return v.coef * pow10(scale - v.scale);
+  return roundRational(v.coef, pow10(v.scale - scale), mode);
+}
+function decimalToString(d) {
+  const neg = d.coef < 0n;
+  let digits = (neg ? -d.coef : d.coef).toString();
+  if (d.scale === 0) return (neg ? "-" : "") + digits;
+  digits = digits.padStart(d.scale + 1, "0");
+  const int = digits.slice(0, digits.length - d.scale);
+  const frac = digits.slice(digits.length - d.scale);
+  return `${neg ? "-" : ""}${int}.${frac}`;
+}
+function normCurrency(currency) {
+  const c = String(currency || "").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(c)) throw new RangeError(`Not a currency code: "${currency}"`);
+  return c;
+}
+function money(amount, currency, mode = "half-up") {
+  const c = normCurrency(currency);
+  return { minor: roundToScale(amount, currencyDecimals(c), mode), currency: c };
+}
+function moneyOrZero(amount, currency, mode = "half-up") {
+  return money(toDecimalOrZero(amount), currency, mode);
+}
+function toDecimal(m) {
+  return { coef: m.minor, scale: currencyDecimals(m.currency) };
+}
+function toDecimalString(m) {
+  return decimalToString(toDecimal(m));
+}
+function toNumber(m) {
+  return Number(toDecimalString(m));
+}
+function roundAmount(n, currency = "AED") {
+  return toNumber(moneyOrZero(n, currency));
+}
+
 // src/lib/delivery.ts
 var HOURS_ALERT_MESSAGE = "Reprice or move up a package at the next review";
 var HOURS_ALERT_THRESHOLD = 0.25;
 var RENEWAL_WINDOW_DAYS = 60;
 function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  return roundAmount(n);
 }
 function num(v) {
   const n = Number(v);

@@ -1,3 +1,4 @@
+import { currencyDecimals, roundDecimal } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -491,7 +492,7 @@ export default function PaymentsPage() {
       requestForm.currency.toUpperCase() === quoteCur
         ? quoteAmt
         : payRate > 0
-          ? Math.round((base / payRate) * 100) / 100
+          ? roundDecimal(base / payRate, currencyDecimals(requestForm.currency))
           : 0
     const text = [
       `PAYMENT REQUEST (does not amend quotation ${selected.reference_number || selected.quote_id})`,

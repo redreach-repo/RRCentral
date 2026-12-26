@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 /** Compress a picked photo into a small data URL for optional quote line images. */
 
 const MAX_EDGE_PX = 320
@@ -28,8 +29,8 @@ export async function compressLineItemImage(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file)
   try {
     const scale = Math.min(1, MAX_EDGE_PX / Math.max(bitmap.width, bitmap.height))
-    const width = Math.max(1, Math.round(bitmap.width * scale))
-    const height = Math.max(1, Math.round(bitmap.height * scale))
+    const width = Math.max(1, roundTo(bitmap.width * scale))
+    const height = Math.max(1, roundTo(bitmap.height * scale))
 
     const canvas = document.createElement('canvas')
     canvas.width = width

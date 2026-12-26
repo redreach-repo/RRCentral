@@ -2,6 +2,7 @@
  * HighMast SaaS Checkout helpers (tenant plan billing — not customer invoices).
  * Shared by the app and Edge Functions via build-support-function.mjs.
  */
+import { toMinorUnits } from './money/index'
 import { planByKey, type SaasPlan, type SaasSubscriptionStatus } from './saasBillingPlans'
 
 export { planByKey }
@@ -48,7 +49,7 @@ export type SaasCheckoutSessionParams = {
 
 /** AED major units → fils (Stripe smallest currency unit). */
 export function aedToFils(aed: number): number {
-  return Math.round(Math.max(0, Number(aed) || 0) * 100)
+  return toMinorUnits(Math.max(0, Number(aed) || 0), 'AED')
 }
 
 export function saasCheckoutProblem(body: SaasCheckoutRequest): string | null {

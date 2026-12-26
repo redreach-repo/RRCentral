@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 import { addDays, format, isFriday, isSaturday, isSunday, startOfWeek } from 'date-fns'
 import type { Account, Contract, TimeCategory, TimeEntry } from './types'
 
@@ -75,7 +76,7 @@ export function clearTimer(email: string, storage: Pick<Storage, 'removeItem'> |
 /** Elapsed time rounded to the nearest quarter hour, at least 0.25 and at most 24. */
 export function timerHours(startedAt: string, now: Date = new Date()): number {
   const ms = Math.max(0, now.getTime() - Date.parse(startedAt))
-  const quarters = Math.round(ms / (15 * 60 * 1000))
+  const quarters = roundTo(ms / (15 * 60 * 1000))
   return Math.min(24, Math.max(1, quarters) / 4)
 }
 
@@ -105,7 +106,7 @@ export const TICKET_TIME_OPTIONS: { value: number; label: string }[] = [
 ]
 
 export function hoursLabel(hours: number): string {
-  return `${Math.round(hours * 100) / 100}h`
+  return `${roundTo(hours, 2)}h`
 }
 
 /** Monday of the week containing `today`, as `YYYY-MM-DD`. */

@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 
 /**
@@ -60,7 +61,7 @@ function formatNumber(raw: string): string {
   const n = Number(raw)
   if (!Number.isFinite(n)) return raw
   // Excel stores 42 as "42" but 32.5 can come back as 32.499999999999996.
-  return String(Math.round(n * 1e9) / 1e9)
+  return String(roundTo(n, 9))
 }
 
 function firstSheetPath(files: Record<string, Uint8Array>): string | null {

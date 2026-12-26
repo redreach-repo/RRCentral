@@ -1,3 +1,4 @@
+import { roundTo } from './numberFormat'
 import { db } from './db'
 import type { DraftLineItem } from './lineItems'
 import type { Product } from './types'
@@ -122,7 +123,7 @@ export function assignLineItemSkus(
       division_code: String(divisionCode || '01').padStart(2, '0'),
       unit_price: Number(item.unit_price) || 0,
       unit_cost: Number(item.unit_cost) || 0,
-      moq: qty > 0 ? Math.round(qty) : 1,
+      moq: qty > 0 ? roundTo(qty) : 1,
       unit: 'pcs',
       active: true,
       track_sizes: Boolean(item.sizes),

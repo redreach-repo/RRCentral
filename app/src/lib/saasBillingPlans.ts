@@ -1,3 +1,4 @@
+import { percent } from './numberFormat'
 /** HighMast SaaS plan catalog (tenant billing). */
 
 export type SaasPlan = {
@@ -43,7 +44,7 @@ export function seatUsageLabel(used: number, included: number): string {
   const u = Math.max(0, Math.floor(used))
   const i = Math.max(0, Math.floor(included))
   if (i <= 0) return `${u} seats used`
-  const pct = Math.min(100, Math.round((u / i) * 100))
+  const pct = Math.min(100, percent(u, i))
   return `${u} / ${i} seats (${pct}%)`
 }
 

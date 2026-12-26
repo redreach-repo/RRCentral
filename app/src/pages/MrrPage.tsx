@@ -1,3 +1,4 @@
+import { roundTo } from '../lib/numberFormat'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -369,7 +370,7 @@ export default function MrrPage() {
               Contracted is every running and signed contract, with discounts ending as planned. Clients whose term ends keep
               paying month to month unless they give notice. Pipeline counts open AI CRM sales deals from their start date:{' '}
               {(Object.entries(PIPELINE_WEIGHTS) as [SalesStage, number][])
-                .map(([s, w]) => `${salesStageLabel(s).toLowerCase()} ${Math.round(w * 100)}%`)
+                .map(([s, w]) => `${salesStageLabel(s).toLowerCase()} ${roundTo(w * 100)}%`)
                 .join(', ')}{' '}
               of the quoted monthly fee.
             </p>

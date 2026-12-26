@@ -322,3 +322,18 @@ No database migrations. Documentation and `brand-assets/` only.
 **Apply:** safe on live as it is. Maker-checker stays off until an admin switches it on in Settings. The two step check matches what the app already asks for. Re-run after `20261347090000` if credit notes were not there yet, and after A1 to pick up field permissions.
 
 **Tests:** `supabase/tests/modules/phase1bc_security_settings_test.sql` (29 checks). Test logins now carry `aal2`; `pg_temp.login_aal1()` tests password-only sessions.
+
+## Phase 1A cleanup: `20261371090000_oauth_refresh_token_encryption.sql`
+
+**What**
+- `refresh_token_enc` on `gmail_connection`, `m365_connection` and `drive_connection` (only the tables that exist), plus a save trigger `rr_fle_oauth_connection` that keeps an encrypted copy (`hm_fle_key_v1`) of every non-empty refresh token.
+- The plain token is blanked only when `app_settings` `fle.enforce.oauth` is `true`. The migration never sets it. With enforcement on and no Vault key, saving a plain token is refused instead of stored.
+- `rr_oauth_refresh_token(table)` for Edge Functions (service role only).
+- `rr_fle_backfill('oauth', dry_run)` and `rr_fle_backfill_reverse('oauth', dry_run)`. Admins may dry run; the real run and the reverse are service role only. The reverse refuses while enforcement is on.
+- The tables stay service role only (`revoke all ... from anon, authenticated` again).
+
+**Apply:** needs the A1 encryption files (on live since 2026-12-25) and the Vault key. Safe to re-run; no data changes until the backfill. Steps: docs/REMAINING.md "Live rollout checklist: OAuth token encryption".
+
+**Rollback:** reverse with enforcement off, then drop the trigger on each table and the `refresh_token_enc` columns (commands at the top of the file).
+
+**Tests:** `supabase/tests/modules/oauth_refresh_token_encryption_test.sql` (34 checks), `supabase/tests/functions/oauth_tokens_test.ts` (5 tests).

@@ -9,6 +9,7 @@
  * level security), and the "MCP ..." database policies
  * (supabase/migrations/20261323090000_highmast_mcp.sql).
  */
+import { roundDecimal } from './money/index'
 import { DIVISIONS, PIPELINE_STAGES } from './config'
 import { roundAmount } from './money/index'
 import { invoiceDueDate, isCollectible } from './contractBilling'
@@ -319,7 +320,7 @@ export const UAE_VAT_PERCENT = 5
 export function vatRateFromPercent(percent: number | null | undefined): number {
   const p = percent == null ? UAE_VAT_PERCENT : Number(percent)
   if (!Number.isFinite(p) || p < 0 || p > 100) throw new Error('vat_percent must be between 0 and 100')
-  return Math.round(p * 1000) / 100000
+  return roundDecimal(p / 100, 5)
 }
 
 /** Expense amounts from the amount before VAT, rounded like the app's money. */

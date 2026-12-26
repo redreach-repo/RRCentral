@@ -12,6 +12,8 @@
  * open an invoice's card payment link, add a message to an open ticket and
  * upload a file to their account (Wave 4, PR P).
  */
+import { percent, roundTo } from './numberFormat'
+import { roundAmount } from './money/index'
 import { addMonths, format, parseISO, subMonths } from 'date-fns'
 import {
   BUILD_STAGE_STATUSES,
@@ -231,7 +233,7 @@ export type PortalInvoiceRow = {
 export type PortalUploadRow = { filename: string; size_bytes: number; created_at: string; status: string }
 
 const day = (iso: string) => format(parseISO(iso.slice(0, 10)), 'd MMM yyyy')
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 
 /** The months the report can show, newest first. */
 export function reportMonths(now: Date): string[] {
@@ -249,7 +251,7 @@ function usageFor(month: string, usage: UsageRecord[], pkg: DeliveryPackage | nu
     label: monthLabel(month),
     whatsappUsed: used,
     whatsappIncluded: included,
-    whatsappPercent: included > 0 ? Math.round((used / included) * 100) : null,
+    whatsappPercent: included > 0 ? percent(used, included) : null,
     aiUsd: round2(Number(row.ai_cost_usd || 0)),
     aiCapUsd: pkg?.ai_cap_usd ?? null,
     leadCreditsUsd: round2(Number(row.lead_credits_cost_usd || 0)),
@@ -471,8 +473,8 @@ export function base64Bytes(b64: string): number {
 }
 
 export function sizeLabel(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  if (bytes >= 1024 * 1024) return `${roundTo(bytes / (1024 * 1024), 1)} MB`
+  return `${Math.max(1, roundTo(bytes / 1024))} KB`
 }
 
 // For the Edge Function, which reads the rates from app_settings.

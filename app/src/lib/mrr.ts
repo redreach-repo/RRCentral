@@ -4,6 +4,7 @@
  * contracts' monthly fees (setup fees are one off, so they are not MRR).
  * Only pure code here.
  */
+import { roundAmount } from './money/index'
 import { addMonths, endOfMonth, format, parseISO } from 'date-fns'
 import { effectiveMonthlyFee, monthKey } from './delivery'
 import { isOpenSalesDeal } from './salesPipeline'
@@ -31,7 +32,7 @@ export const PIPELINE_WEIGHTS: Partial<Record<SalesStage, number>> = {
   quote_sent: 0.5,
 }
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 const day = (iso: string | null | undefined) => (iso ? String(iso).slice(0, 10) : null)
 
 /** The days a contract brings in monthly revenue. End null means it is still running (month to month after the term). */

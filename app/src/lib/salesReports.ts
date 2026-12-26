@@ -1,3 +1,5 @@
+import { percent, roundTo } from './numberFormat'
+import { roundAmount } from './money/index'
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { ACCOUNT_TYPES, normalizeCompanyName } from './accounts'
 import { DIVISIONS } from './config'
@@ -39,7 +41,7 @@ export type WinRateRow = {
 
 function pct(won: number, lost: number): number | null {
   const decided = won + lost
-  return decided > 0 ? Math.round((won / decided) * 1000) / 10 : null
+  return decided > 0 ? percent(won, decided, 1) : null
 }
 
 function row(key: string, label: string, open: number, won: number, lost: number): WinRateRow {
@@ -142,9 +144,9 @@ function days(from: string | null | undefined, to: string | null | undefined): n
 function cycle(key: string, label: string, list: (number | null)[]): CycleRow {
   const xs = list.filter((n): n is number => n != null).sort((a, b) => a - b)
   if (!xs.length) return { key, label, count: 0, avgDays: null, medianDays: null }
-  const avg = Math.round((xs.reduce((s, n) => s + n, 0) / xs.length) * 10) / 10
+  const avg = roundTo(xs.reduce((s, n) => s + n, 0) / xs.length, 1)
   const mid = Math.floor(xs.length / 2)
-  const median = xs.length % 2 ? xs[mid] : Math.round(((xs[mid - 1] + xs[mid]) / 2) * 10) / 10
+  const median = xs.length % 2 ? xs[mid] : roundTo((xs[mid - 1] + xs[mid]) / 2, 1)
   return { key, label, count: xs.length, avgDays: avg, medianDays: median }
 }
 
@@ -175,7 +177,7 @@ export function averageSalesCycle(p: {
 export type RevenueRow = { key: string; label: string; count: number; revenue: number }
 
 function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundAmount(n)
 }
 
 export function divisionLabel(code: string | null): string {

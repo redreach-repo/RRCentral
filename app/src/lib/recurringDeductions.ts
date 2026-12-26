@@ -1,3 +1,4 @@
+import { diffAmount } from './money/index'
 import { format, parseISO, startOfMonth } from 'date-fns'
 import { db } from './db'
 import { errorMessage, isUndefinedColumnError } from './errors'
@@ -93,7 +94,7 @@ export function buildMissingRecurringDeductions(
         vendor: rule.vendor,
         category: 'Other',
         amount: rule.amount,
-        amount_ex_vat: Math.round((rule.amount - rule.vat) * 100) / 100,
+        amount_ex_vat: diffAmount(rule.amount, rule.vat),
         vat_amount: rule.vat,
         payment_method: 'Bank Transfer',
         references_text: RECURRING_REF,

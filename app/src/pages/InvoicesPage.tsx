@@ -1,3 +1,4 @@
+import { amountText, diffAmount, sumAmounts } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
 import type { ChainStart } from '../lib/documentChain'
@@ -887,9 +888,9 @@ export default function InvoicesPage() {
     const amount = parsed.data.amount
     setSaving(true)
     try {
-      const paidSoFar = payHistory.reduce((s, p) => s + Number(p.amount || 0), 0)
-      const newPaid = Math.round((paidSoFar + amount) * 100) / 100
-      const balanceAfter = Math.max(0, Math.round((Number(payTarget.amount) - creditedOn(payTarget.id, invoices) - newPaid) * 100) / 100)
+      const paidSoFar = sumAmounts(payHistory.map((p) => p.amount))
+      const newPaid = sumAmounts([paidSoFar, amount])
+      const balanceAfter = Math.max(0, diffAmount(diffAmount(payTarget.amount, creditedOn(payTarget.id, invoices)), newPaid))
       const payment_status = balanceAfter <= 0.009 ? 'Paid' : 'Partial'
 
       const bankRef = payBankRef.trim().slice(0, 120)
@@ -976,8 +977,8 @@ export default function InvoicesPage() {
         .from('payment_log')
         .select('*')
         .eq('invoice_ref', inv.reference_number)
-      const paid = ((data || []) as PaymentLogEntry[]).reduce((s, p) => s + Number(p.amount || 0), 0)
-      const balance = Math.max(0, Math.round((Number(inv.amount) - paid) * 100) / 100)
+      const paid = sumAmounts(((data || []) as PaymentLogEntry[]).map((p) => p.amount))
+      const balance = Math.max(0, diffAmount(inv.amount, paid))
       if (balance > 0.009) {
         await db.from('payment_log').insert({
           invoice_ref: inv.reference_number,
@@ -1197,7 +1198,7 @@ export default function InvoicesPage() {
       const link = await getInvoicePayLink(inv.id)
       try {
         await navigator.clipboard.writeText(link.url)
-        showToast(`Card payment link for ${link.currency} ${link.amount.toFixed(2)} copied. Send it to the client.`, 'success')
+        showToast(`Card payment link for ${link.currency} ${amountText(link.amount, link.currency)} copied. Send it to the client.`, 'success')
       } catch {
         window.prompt('Card payment link. Copy it and send it to the client:', link.url)
       }

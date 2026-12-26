@@ -208,4 +208,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261369090000_tax_einvoicing', label: 'Phase 4F: tax settings, e-invoicing providers (sealed), invoice tax snapshot and e-invoice status', table: 'tenant_compliance_providers', column: 'dry_run' },
   { migration: '20261369090100_country_tax_profiles_seed', label: 'Phase 4F: tax profiles for 196 countries (version 1)', table: 'country_tax_profiles', column: 'einvoicing_standard' },
   { migration: '20261370090000_whatsapp_multi_account', label: 'WhatsApp: several numbers per workspace, personal numbers, Embedded Signup and phone app sync', table: 'whatsapp_messages', column: 'account_id' },
+  { migration: '20261371090000_oauth_refresh_token_encryption', label: 'OAuth refresh tokens (Gmail, Microsoft 365, Google Drive) encrypted on save; plain kept until fle.enforce.oauth', hold: 'Check rr_fle_ready() is true first (docs/REMAINING.md, OAuth rollout checklist).' },
 ]

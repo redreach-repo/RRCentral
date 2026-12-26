@@ -2,6 +2,7 @@
  * Client portal CSV import/export helpers.
  * Matches Export CSV on ClientPortalPage (build, tickets, quotes, invoices).
  */
+import { percent } from './numberFormat'
 import type { PortalInvoice, PortalQuote, PortalTicket, PortalView } from './clientPortal'
 
 export const PORTAL_BUILD_CSV_HEADERS = ['stage', 'status', 'due'] as const
@@ -56,7 +57,7 @@ function rebuildBuildMeta(
   return {
     done,
     total,
-    percent: total ? Math.round((done / total) * 100) : 0,
+    percent: percent(done, total),
     current: next ? next.label : 'Live',
     live: total > 0 && done === total,
   }

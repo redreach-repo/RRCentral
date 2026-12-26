@@ -50,3 +50,7 @@ Steps before blanking (a later, owner-approved migration):
 ## Show pay on HR People (Phase 1A)
 
 Salary and IBAN are masked on the People list. "Show pay" and "Export CSV" call `rr_hr_people_pay(reason)`: manager or admin only, counted against `fle.reveal_limit_per_10min` (default 20), and logged once in `fle_access_log` as `hr.people_pay`. With `fle.enforce.hr` on, the edit form leaves salary and IBAN empty with "Saved, hidden. Type to change" unless pay is shown; saving an empty box keeps the stored encrypted value.
+
+## OAuth refresh tokens (Phase 1A cleanup, prepared, not switched on)
+
+Gmail, Microsoft 365 and Google Drive refresh tokens live in `gmail_connection`, `m365_connection` and `drive_connection`, not in `app_settings`, so `fle.enforce.settings` never covered them. Migration `20261371090000` gives them their own area: an encrypted copy in `refresh_token_enc`, flag `fle.enforce.oauth`, reader `rr_oauth_refresh_token(table)` and backfill scope `oauth`. Edge Functions read through `supabase/functions/_shared/oauthTokens.ts`. Rollout and undo steps: docs/REMAINING.md "Live rollout checklist: OAuth token encryption".

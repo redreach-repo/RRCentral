@@ -18,7 +18,7 @@ export function isSecretSettingKey(key: string): boolean {
 type Row = { key: string; value: unknown }
 
 /** True for "function does not exist" answers from PostgREST or Postgres. */
-function isMissingFunction(error: { code?: string; message?: string } | null | undefined): boolean {
+export function isMissingFunction(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false
   const code = String(error.code || "")
   return code === "PGRST202" || code === "42883" || /could not find the function/i.test(String(error.message || ""))

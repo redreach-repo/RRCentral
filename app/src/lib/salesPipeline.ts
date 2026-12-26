@@ -1,3 +1,5 @@
+import { roundTo } from './numberFormat'
+import { roundAmount } from './money/index'
 import { addMonths, format, parseISO } from 'date-fns'
 import { packageFees, termEndFromStart } from './delivery'
 import { isLostReason } from './dealRules'
@@ -64,14 +66,14 @@ export function quoteFromPackage(
   return { package_id: pkg.id, option, ...packageFees(pkg, option) }
 }
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const round2 = (n: number) => roundAmount(n)
 
 /** First year value of a quote, excluding VAT: setup fee plus 12 months, less any discount months. */
 export function quoteFirstYear(
   d: Pick<SalesDeal, 'monthly_fee' | 'setup_fee' | 'discount_percent' | 'discount_months'>,
 ): number {
   const monthly = Number(d.monthly_fee) || 0
-  const discounted = Math.min(12, Math.max(0, Math.round(Number(d.discount_months) || 0)))
+  const discounted = Math.min(12, Math.max(0, roundTo(Number(d.discount_months) || 0)))
   const share = Math.min(100, Math.max(0, Number(d.discount_percent) || 0)) / 100
   return round2((Number(d.setup_fee) || 0) + monthly * 12 - monthly * share * discounted)
 }
@@ -104,7 +106,7 @@ export function contractFromQuote(
     term_start: start,
     term_end: termEndFromStart(start),
     discount_percent: Number(d.discount_percent) || 0,
-    discount_months_left: Math.max(0, Math.round(Number(d.discount_months) || 0)),
+    discount_months_left: Math.max(0, roundTo(Number(d.discount_months) || 0)),
     annual_prepay: false,
     status: 'active',
     notes: `Made from ${quoted} on ${format(now, 'd MMM yyyy')}.`,

@@ -1,3 +1,4 @@
+import { decimalText } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addMonths, format, startOfMonth } from 'date-fns'
@@ -398,7 +399,7 @@ function DraftCard({
         <Link to={`/accounts/${draft.account_id}/report?month=${draft.month.slice(0, 7)}`} style={{ color: colors.accentText }}>
           {t('page.clientReports.fullReport')}
         </Link>
-        {draft.ai_cost_usd ? ` · AI draft $${Number(draft.ai_cost_usd).toFixed(4)}` : ''}
+        {draft.ai_cost_usd ? ` · AI draft $${decimalText(draft.ai_cost_usd, 4)}` : ''}
       </p>
 
       {draft.error ? <p style={{ color: colors.warn, fontSize: 13, margin: '0 0 8px' }}>{draft.error}</p> : null}

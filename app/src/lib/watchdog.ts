@@ -1,3 +1,4 @@
+import { amountText, diffAmount } from './money/index'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { dueReminder, invoiceDueDate, isCollectible } from './contractBilling'
 import { isOpenDeal } from './ctrm'
@@ -169,7 +170,7 @@ export function watchItems(input: WatchInput): WatchItem[] {
   // 2. Invoices overdue 3, 7 and 14 days (the payment reminder stages).
   for (const inv of input.invoices) {
     if (!isCollectible(inv)) continue
-    const balance = Math.round((Number(inv.amount) - (input.paid.get(inv.reference_number) ?? 0)) * 100) / 100
+    const balance = diffAmount(inv.amount, input.paid.get(inv.reference_number) ?? 0)
     const late = dueReminder(inv, balance, [], now)
     if (!late) continue
     items.push({
@@ -177,7 +178,7 @@ export function watchItems(input: WatchInput): WatchItem[] {
       kind: 'invoice_overdue',
       severity: late.stage === 14 ? 'urgent' : 'warning',
       title: nameOf(inv.account_id, inv.client || inv.reference_number),
-      reason: `${inv.reference_number}, ${balance.toFixed(2)} AED, ${late.daysLate} days late (due ${day(invoiceDueDate(inv) || late.dueDate)})`,
+      reason: `${inv.reference_number}, ${amountText(balance)} AED, ${late.daysLate} days late (due ${day(invoiceDueDate(inv) || late.dueDate)})`,
       link: '/invoices',
       ...accountOwner(inv.account_id),
       account_id: inv.account_id ?? null,

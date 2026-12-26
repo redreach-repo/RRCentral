@@ -5,6 +5,7 @@
  * client signed. Applying the template copies the list onto the client with
  * real due dates; progress shows on the account and in the client portal.
  */
+import { percent, roundTo } from './numberFormat'
 import { addDays, format, parseISO } from 'date-fns'
 import type { BuildStageKey, BuildTask, GoLiveOwner } from './types'
 
@@ -77,7 +78,7 @@ export function signedDateFor(src: SignedSource): string | null {
 /** The due date, `YYYY-MM-DD`, or null without a signed date. */
 export function goLiveDue(signedDate: string | null, dueDays: number | null | undefined): string | null {
   if (!signedDate || dueDays == null || !Number.isFinite(Number(dueDays))) return null
-  return format(addDays(parseISO(signedDate.slice(0, 10)), Math.max(0, Math.round(Number(dueDays)))), 'yyyy-MM-dd')
+  return format(addDays(parseISO(signedDate.slice(0, 10)), Math.max(0, roundTo(Number(dueDays)))), 'yyyy-MM-dd')
 }
 
 /** Why a due days value is not usable, or null. */
@@ -128,7 +129,7 @@ export function goLiveProgress(tasks: GoTask[], today: string): GoLiveProgress {
   return {
     done,
     total: steps.length,
-    percent: steps.length ? Math.round((done / steps.length) * 100) : 0,
+    percent: percent(done, steps.length),
     overdue: steps.filter((t) => isOverdue(t, today)).length,
     next: open[0] ? { title: open[0].title, owner: ownerLabel(open[0].owner), due: open[0].due_date || null } : null,
     goLiveDate: last?.due_date || null,

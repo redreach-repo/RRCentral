@@ -1,3 +1,4 @@
+import { roundTo } from '../../lib/numberFormat'
 const ICON_URL = `${import.meta.env.BASE_URL}worshiphub-icon.png`
 
 /** WorshipHub app icon, sized like the lucide icons it sits beside in the nav. */
@@ -8,7 +9,7 @@ export function WorshipHubIcon({ size = 18 }: { size?: number; strokeWidth?: num
       alt=""
       width={size}
       height={size}
-      style={{ borderRadius: Math.round(size / 4.5), flexShrink: 0, display: 'block' }}
+      style={{ borderRadius: roundTo(size / 4.5), flexShrink: 0, display: 'block' }}
     />
   )
 }

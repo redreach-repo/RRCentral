@@ -1,3 +1,5 @@
+import { roundTo } from '../lib/numberFormat'
+import { amountText, decimalText, moneyOrZero, multiply, toNumber } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment } from 'react'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
 import type { ChainStart } from '../lib/documentChain'
@@ -1341,7 +1343,7 @@ export default function QuotationsPage() {
       if (pct < 100) {
         draftItems = draftItems.map((it) => ({
           ...it,
-          unit_price: Math.round(((Number(it.unit_price) || 0) * pct) / 100 * 100) / 100,
+          unit_price: toNumber(multiply(moneyOrZero(it.unit_price, 'AED'), decimalText(pct / 100, 6))),
           description: `${it.description} (${pct}% deposit)`,
         }))
       }
@@ -1358,7 +1360,7 @@ export default function QuotationsPage() {
         const factor = withDiscount.taxable / preDiscount.subtotal
         draftItems = draftItems.map((it) => ({
           ...it,
-          unit_price: Math.round((Number(it.unit_price) || 0) * factor * 100) / 100,
+          unit_price: toNumber(multiply(moneyOrZero(it.unit_price, 'AED'), decimalText(factor, 12))),
         }))
       }
       const sub = offsetVat ? withDiscount : calcTotals(draftItems, vatRate)
@@ -1367,10 +1369,10 @@ export default function QuotationsPage() {
       const depositNote =
         pct < 100 ? `\nInvoice type: ${pct}% deposit of quotation` : '\nInvoice type: Full amount'
       const discountNote = offsetVat
-        ? `\nVAT of ${sub.vat.toFixed(2)} given as a commercial discount; net ${sub.total.toFixed(2)}`
+        ? `\nVAT of ${amountText(sub.vat)} given as a commercial discount; net ${amountText(sub.total)}`
         : Number(q.discount_percent) || Number(q.discount_amount)
           ? `\nDiscount applied from quotation: ${Number(q.discount_percent) || 0}%` +
-            (Number(q.discount_amount) ? ` + ${Number(q.discount_amount).toFixed(2)}` : '')
+            (Number(q.discount_amount) ? ` + ${amountText(q.discount_amount)}` : '')
           : ''
 
       const invoiceRow = {
@@ -2084,7 +2086,7 @@ export default function QuotationsPage() {
                       />
                       {lineCost > 0 ? (
                         <div style={{ fontSize: 10, color: colors.muted2, marginTop: 4 }}>
-                          = {form.quotation_currency} {lineCost.toFixed(2)}
+                          = {form.quotation_currency} {amountText(lineCost, form.quotation_currency)}
                         </div>
                       ) : null}
                     </div>
@@ -2210,7 +2212,7 @@ export default function QuotationsPage() {
                         />
                         {lineCost > 0 ? (
                           <div style={{ fontSize: 10, color: colors.muted2, marginTop: 4 }}>
-                            = {form.quotation_currency} {lineCost.toFixed(2)}
+                            = {form.quotation_currency} {amountText(lineCost, form.quotation_currency)}
                           </div>
                         ) : null}
                       </td>
@@ -2329,7 +2331,7 @@ export default function QuotationsPage() {
               disabled={vatRate <= 0 || totals.subtotal <= 0}
               onClick={() => {
                 const current = round2(totals.subtotal)
-                setVatFoldTarget(Number.isInteger(current) ? String(current) : current.toFixed(2))
+                setVatFoldTarget(Number.isInteger(current) ? String(current) : amountText(current))
                 setVatFoldOpen(true)
               }}
             >
@@ -2377,7 +2379,7 @@ export default function QuotationsPage() {
             </div>
           ) : null}
           <div>
-            VAT ({(vatRate * 100).toFixed(0)}%):{' '}
+            VAT ({roundTo(vatRate * 100)}%):{' '}
             <strong>
               {form.quotation_currency} {totals.vat.toLocaleString('en-AE', { minimumFractionDigits: 2 })}
             </strong>
@@ -2659,7 +2661,7 @@ export default function QuotationsPage() {
             inputMode="decimal"
             style={inputStyle}
             value={vatFoldTarget}
-            placeholder={round2(totals.subtotal).toFixed(2)}
+            placeholder={amountText(totals.subtotal)}
             onChange={(e) => setVatFoldTarget(e.target.value)}
           />
         </div>

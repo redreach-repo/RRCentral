@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -2151,13 +2152,13 @@ function renderLineCell(col: QuoteColumnId, it: LineItem, showSku: boolean): Rea
       return '-'
     case 'unit_price':
     case 'rate':
-      return Number(it.unit_price).toFixed(2)
+      return amountText(it.unit_price)
     case 'amount':
-      return Number(it.amount).toFixed(2)
+      return amountText(it.amount)
     case 'vat':
-      return Number(it.vat_amount).toFixed(2)
+      return amountText(it.vat_amount)
     case 'total':
-      return Number(it.line_total).toFixed(2)
+      return amountText(it.line_total)
     case 'period':
       return '-'
     default:

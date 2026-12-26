@@ -1,3 +1,4 @@
+import { fixed } from './numberFormat'
 /** HR attendance day helpers (stub — not WPS / labour certified). */
 
 export const ATTENDANCE_STATUSES = ['present', 'absent', 'half', 'leave', 'holiday'] as const
@@ -10,5 +11,5 @@ export function defaultHoursForStatus(status: AttendanceStatus | string): number
 }
 
 export function attendanceLabel(status: string, hours: number): string {
-  return `${status} · ${Number(hours).toFixed(1)}h`
+  return `${status} · ${fixed(Number(hours), 1)}h`
 }

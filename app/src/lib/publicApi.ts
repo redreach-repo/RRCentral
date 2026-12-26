@@ -1,3 +1,4 @@
+import { roundAmount } from './money/index'
 /**
  * Public API helpers (M11 deepen) — scopes, cursor pagination, signed webhooks.
  * Edge Function `public-api` mirrors these contracts.
@@ -127,7 +128,7 @@ function parseMoneyAmount(value: unknown): number | null {
   if (value === undefined || value === null || value === '') return null
   const n = typeof value === 'number' ? value : Number(String(value).trim())
   if (!Number.isFinite(n) || n < 0) return null
-  return Math.round(n * 100) / 100
+  return roundAmount(n)
 }
 
 function parseOptionalDate(value: unknown): { ok: true; date: string | null } | { ok: false; error: string } {

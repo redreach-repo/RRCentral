@@ -25,9 +25,16 @@ export const MONEY_PATH = [
 /** Float rounding / parsing patterns that must not touch money. */
 const FORBIDDEN = [/Math\.round\(/, /Math\.(floor|ceil|trunc)\([^)]*\*\s*100\b/, /\.toFixed\(/, /parseFloat\(/, /\*\s*100\)\s*\/\s*100/]
 
-// Float rounding patterns outside MONEY_PATH (some are percentages, not money). Shrink only.
-// 175 on 2026-11-15; 138 on 2026-12-25 after Phase 1A (VAT splits, PO / landed cost, Wanders, statements).
-const FLOAT_MONEY_BASELINE = 138
+/**
+ * Non-money number helpers (percentages, hours, pixels, counts). This is the one
+ * place plain float rounding is allowed; money call sites use lib/money instead.
+ */
+export const NON_MONEY_HELPERS = ['lib/numberFormat.ts']
+
+// Float rounding patterns outside MONEY_PATH and NON_MONEY_HELPERS. Shrink only.
+// 175 on 2026-11-15; 138 on 2026-12-25 after Phase 1A (VAT splits, PO / landed cost, Wanders, statements);
+// 0 on 2026-12-26 (money moved to lib/money, percentages / hours / pixels to lib/numberFormat).
+const FLOAT_MONEY_BASELINE = 0
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -50,7 +57,8 @@ describe('money float guard', () => {
   it('float money patterns elsewhere do not grow', () => {
     let count = 0
     for (const file of walk(SRC)) {
-      if (MONEY_PATH.includes(relative(SRC, file).replace(/\\/g, '/'))) continue
+      const rel = relative(SRC, file).replace(/\\/g, '/')
+      if (MONEY_PATH.includes(rel) || NON_MONEY_HELPERS.includes(rel)) continue
       count += hits(readFileSync(file, 'utf8')).length
     }
     expect(count).toBeLessThanOrEqual(FLOAT_MONEY_BASELINE)

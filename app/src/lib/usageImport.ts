@@ -1,3 +1,5 @@
+import { roundTo } from './numberFormat'
+import { fromMinorUnits, roundAmount } from './money/index'
 /**
  * Rules for the daily usage import, shared by the app and the usage-import
  * Edge Function (bundled by app/scripts/build-support-function.mjs, so the
@@ -102,7 +104,7 @@ export function parseAnthropicCost(pages: unknown[]): Map<string, number> {
     }
   }
   const usd = new Map<string, number>()
-  for (const [ws, c] of cents) usd.set(ws, Math.round(c) / 100)
+  for (const [ws, c] of cents) usd.set(ws, fromMinorUnits(c, 'USD'))
   return usd
 }
 
@@ -154,11 +156,11 @@ export function planUsageUpdates(input: {
           service += c.service
         }
       }
-      fields.whatsapp_marketing_count = Math.round(marketing)
-      fields.whatsapp_service_count = Math.round(service)
+      fields.whatsapp_marketing_count = roundTo(marketing)
+      fields.whatsapp_service_count = roundTo(service)
     }
     if (input.ai && s.ai_workspace_id.trim()) {
-      fields.ai_cost_usd = Math.round((input.ai.get(s.ai_workspace_id.trim()) ?? 0) * 100) / 100
+      fields.ai_cost_usd = roundAmount(input.ai.get(s.ai_workspace_id.trim()) ?? 0, 'USD')
     }
     if (Object.keys(fields).length === 0) continue
     const row = input.existing.find((r) => r.account_id === s.account_id && String(r.month).slice(0, 10) === input.month)

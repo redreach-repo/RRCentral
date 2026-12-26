@@ -1,3 +1,5 @@
+import { amountText } from '../../lib/money/index'
+import { percent, roundTo } from '../../lib/numberFormat'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { addMonths, format, parseISO } from 'date-fns'
@@ -177,7 +179,7 @@ function day(value: string | null | undefined): string {
 }
 
 function Bar({ value, max, warn }: { value: number; max: number; warn?: boolean }) {
-  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
+  const pct = max > 0 ? Math.min(100, percent(value, max)) : 0
   const over = max > 0 && value > max
   return (
     <div
@@ -991,7 +993,7 @@ export default function DeliveryPanel({ account, editable, userRole, team, autho
               <strong>{monthHours}h</strong> of {pkg ? `${pkg.target_hours}h target` : 'no target yet'}
             </span>
             {pkg && monthHours > pkg.target_hours ? (
-              <span style={{ color: colors.danger }}>{Math.round((monthHours / pkg.target_hours - 1) * 100)}% over</span>
+              <span style={{ color: colors.danger }}>{roundTo((monthHours / pkg.target_hours - 1) * 100)}% over</span>
             ) : null}
           </div>
           <Bar value={monthHours} max={pkg?.target_hours ?? 0} warn={Boolean(pkg && monthHours > pkg.target_hours * 0.8)} />
@@ -1502,7 +1504,7 @@ export default function DeliveryPanel({ account, editable, userRole, team, autho
           </div>
           <p style={{ ...mutedNote, fontSize: 12, marginTop: 10 }}>
             Excludes VAT. Tool cost is the package estimate plus AI and lead credit spend for the month
-            {assistUsd > 0 ? `, and $${assistUsd.toFixed(2)} of AI help used in ${PRODUCT.name}` : ''}. Only admins and managers
+            {assistUsd > 0 ? `, and $${amountText(assistUsd, 'USD')} of AI help used in ${PRODUCT.name}` : ''}. Only admins and managers
             see this.
           </p>
         </section>

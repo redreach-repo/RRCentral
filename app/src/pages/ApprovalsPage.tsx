@@ -1,3 +1,4 @@
+import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -280,7 +281,7 @@ export default function ApprovalsPage() {
                   <strong>{r.summary || `${r.action} ${r.object_type}`}</strong>
                   <div style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>
                     {r.status} · {r.object_type}/{r.object_id.slice(0, 8)}
-                    {r.amount_aed != null ? ` · AED ${Number(r.amount_aed).toFixed(2)}` : ''}
+                    {r.amount_aed != null ? ` · AED ${amountText(r.amount_aed)}` : ''}
                   </div>
                   {r.decision_note ? (
                     <div style={{ color: colors.muted2, fontSize: 12, marginTop: 4 }}>Note: {r.decision_note}</div>

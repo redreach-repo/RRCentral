@@ -6,6 +6,7 @@
  * to Demo done or later until the sheet is filled in (the database checks
  * the same rule, rr_ctrm_demo_needs_fit_sheet).
  */
+import { roundTo } from './numberFormat'
 import type { CtrmFitFocus, CtrmFitSheet, CtrmStage } from './types'
 
 export const FIT_FOCUS: { value: CtrmFitFocus; label: string }[] = [
@@ -79,7 +80,7 @@ export function fitSheetStageProblem(missing: string[]): string {
 export function parseUserCount(raw: string): number | null {
   const t = raw.trim()
   if (!t) return null
-  const n = Math.round(Number(t))
+  const n = roundTo(Number(t))
   return Number.isFinite(n) && n >= 0 ? Math.min(n, 100000) : null
 }
 

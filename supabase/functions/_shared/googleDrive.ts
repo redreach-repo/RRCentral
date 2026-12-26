@@ -6,6 +6,7 @@
 // in the drive_connection table, which only Edge Functions can read.
 // Scope is drive.file: RR Central sees only the folders and files it made.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
+import { resolveRefreshToken } from "./oauthTokens.ts"
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
 const TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -253,7 +254,9 @@ export async function loadConnection(sb: SupabaseClient): Promise<DriveConnectio
     .eq("id", 1)
     .maybeSingle()
   const row = data as DriveConnection | null
-  return row?.refresh_token ? row : null
+  if (!row) return null
+  row.refresh_token = await resolveRefreshToken(sb, "drive_connection", row.refresh_token)
+  return row.refresh_token ? row : null
 }
 
 /**

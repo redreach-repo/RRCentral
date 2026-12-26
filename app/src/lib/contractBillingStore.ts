@@ -1,3 +1,4 @@
+import { diffAmount } from './money/index'
 import { db } from './db'
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseConfig'
 import { errorCode, isMissingRelationError, isUndefinedColumnError } from './errors'
@@ -223,7 +224,7 @@ export async function listDueReminders(today: Date = new Date()): Promise<Remind
   const out: ReminderRow[] = []
   for (const inv of (data || []) as Invoice[]) {
     if (!isCollectible(inv)) continue
-    const balance = Math.max(0, Math.round((Number(inv.amount) - (paid.get(inv.reference_number) ?? 0)) * 100) / 100)
+    const balance = Math.max(0, diffAmount(inv.amount, paid.get(inv.reference_number) ?? 0))
     const stages = sent.filter((r) => r.invoice_id === inv.id).map((r) => r.stage)
     const due = dueReminder(inv, balance, stages, today)
     if (due) out.push({ invoice: inv, balance, due })
