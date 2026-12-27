@@ -31,6 +31,7 @@ import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../l
 import { btn, btnGhost, btnPrimary, colors, input } from '../lib/pageStyles'
 import { pageStyle, pageSubtitleStyle, pageTitleStyle } from '../lib/uiStyles'
 import type { ContractClause, NdaTemplate } from '../lib/types'
+import { companyNameOf, companyAddressOf } from '../lib/companyIdentity'
 
 function downloadBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
@@ -100,8 +101,8 @@ export default function NdaTemplatePage() {
     () =>
       buildNda(body, {
         effectiveDate: new Date().toISOString().slice(0, 10),
-        providerName: settings.companyName || 'Red Reach Middle East FZE',
-        providerAddress: settings.address || 'Umm Al Quwain, UAE',
+        providerName: companyNameOf(settings),
+        providerAddress: companyAddressOf(settings),
         partyCompany: 'Sample Client LLC',
         partyName: 'Alex Client',
         partyEmail: 'alex@sample.ae',
@@ -406,7 +407,7 @@ export default function NdaTemplatePage() {
                 const blob = ndaPdf(preview.blocks, {
                   footer: `SAMPLE. ${ndaFooter(selected)}`,
                   draft: !selected || selected.status !== 'approved',
-                  providerName: settings.companyName || 'Red Reach Middle East FZE',
+                  providerName: companyNameOf(settings),
                   partyCompany: 'Sample Client LLC',
                   partyName: 'Alex Client',
                 })

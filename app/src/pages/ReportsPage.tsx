@@ -77,6 +77,7 @@ import {
   type RevenueRow,
   type WinRateRow,
 } from '../lib/salesReports'
+import { companyNameOf } from '../lib/companyIdentity'
 
 type Tab = 'answers' | 'cashflow' | 'winrate' | 'aging' | 'pnl' | 'vat' | 'statement' | 'funnel' | 'fx'
 
@@ -433,7 +434,7 @@ export default function ReportsPage() {
 
   function downloadStatementPdf() {
     try {
-      const pdf = statementPdf(statement, settings.companyName || 'RED REACH')
+      const pdf = statementPdf(statement, companyNameOf(settings))
       downloadBlob(pdf.output('blob'), `${statementName}.pdf`)
       showToast('Statement PDF downloaded', 'success')
     } catch (e) {
@@ -443,7 +444,7 @@ export default function ReportsPage() {
 
   function downloadStatementExcel() {
     try {
-      const bytes = statementXlsx(statement, settings.companyName || 'RED REACH')
+      const bytes = statementXlsx(statement, companyNameOf(settings))
       downloadBlob(new Blob([bytes as BlobPart], { type: XLSX_MIME }), `${statementName}.xlsx`)
       showToast('Statement Excel downloaded', 'success')
     } catch (e) {

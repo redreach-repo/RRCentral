@@ -1,3 +1,4 @@
+import { APP_SETTINGS_CONFLICT } from './settingsKeys'
 import { generatePayrollLinesServer, listPayrollLinesServer, updatePayrollLineServer } from './payroll/payrollServer'
 import { getSecuritySettings } from './securitySettings'
 /**
@@ -714,7 +715,7 @@ async function applyPackModuleFlags(pack: {
   const serialized = serializeModuleFlags(flags)
   const { error } = await db
     .from('app_settings')
-    .upsert({ key: MODULE_FLAGS_KEY, value: serialized }, { onConflict: 'key' })
+    .upsert({ key: MODULE_FLAGS_KEY, value: serialized }, { onConflict: APP_SETTINGS_CONFLICT })
   if (error) throw error
   return { enabledFlags: enabled }
 }

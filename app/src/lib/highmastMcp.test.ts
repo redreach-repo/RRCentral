@@ -303,6 +303,10 @@ describe('generated PDFs', () => {
     expect(m.generatedPdfPath('quote', 'RR-01-26007')).toBe('quotes/RR-01-26007.pdf')
     expect(m.generatedPdfPath('invoice', 'RR-01-26007-CN1')).toBe('invoices/RR-01-26007-CN1.pdf')
     expect(m.generatedPdfPath('delivery-note', 'DN-01-26001')).toBe('delivery-notes/DN-01-26001.pdf')
+    // Every company but the platform files under its own tenant folder.
+    expect(m.generatedPdfPath('invoice', 'RR-01-26003', 'b0000000-0000-4000-8000-000000000001')).toBe('b0000000-0000-4000-8000-000000000001/invoices/RR-01-26003.pdf')
+    expect(m.generatedPdfPath('invoice', 'RR-01-26003', 'a0000000-0000-4000-8000-000000000001')).toBe('invoices/RR-01-26003.pdf')
+    expect(m.generatedPdfPath('invoice', 'RR-01-26003', 'not-a-tenant')).toBe('invoices/RR-01-26003.pdf')
     expect(m.generatedPdfPath('quote', '../secret')).toBeNull()
     expect(m.generatedPdfPath('quote', 'a/b')).toBeNull()
     expect(m.generatedPdfPath('quote', '')).toBeNull()

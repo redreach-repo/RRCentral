@@ -20,6 +20,7 @@ import {
 } from '../lib/invoiceReceipt'
 import type { Client, CrmEntry, Invoice, PaymentLogEntry } from '../lib/types'
 import styles from './DocumentPage.module.css'
+import { companyNameOf, companyBrandOf } from '../lib/companyIdentity'
 
 const bar = {
   appearance: 'none' as const,
@@ -174,13 +175,13 @@ export default function InvoiceReceiptPage() {
               <div className={styles.top}>
                 <div>
                   <img
-                    src={resolveLogoUrl(settings.logoUrl)}
-                    alt={settings.brand || 'RED REACH'}
+                    src={resolveLogoUrl(settings.logoUrl, settings.companyName)}
+                    alt={companyBrandOf(settings)}
                     className={styles.logo}
                   />
                   <div className={styles.company}>
                     <div style={{ fontWeight: 700, color: '#111' }}>
-                      {settings.companyName || 'Red Reach Middle East FZE'}
+                      {companyNameOf(settings)}
                     </div>
                     {settings.address}
                     <br />

@@ -15,6 +15,8 @@ import { getAssuranceLevel } from '../lib/twoStep'
 import { isViewAsBrowser } from '../lib/viewAs'
 import { settingsAccess, type SettingsAccess } from '../lib/settingsAccess'
 import { isPdfRenderPath } from '../lib/pdfRenderSession'
+import { APP_SETTINGS_CONFLICT } from '../lib/settingsKeys'
+import { withTenantLogo } from '../lib/tenantLogo'
 
 interface SettingsContextValue {
   settings: Record<string, string>
@@ -39,7 +41,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       for (const row of data as AppSetting[]) {
         map[row.key] = row.value
       }
-      setSettings(map)
+      // A logo uploaded to the private tenant-branding bucket gets a short signed link.
+      setSettings(await withTenantLogo(map))
     }
   }, [])
 
@@ -100,7 +103,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const updateSetting = useCallback(async (key: string, value: string) => {
     const { error } = await db
       .from('app_settings')
-      .upsert({ key, value }, { onConflict: 'key' })
+      .upsert({ key, value }, { onConflict: APP_SETTINGS_CONFLICT })
 
     if (error) throw error
 

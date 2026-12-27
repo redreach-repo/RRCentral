@@ -9,6 +9,7 @@ import { allocateReference } from './numbering'
 import { nextPoNumber } from './purchasing'
 import { withoutSoftDeleted } from './softDelete'
 import type { PoLineItem } from './clientPoReader'
+import { APP_SETTINGS_CONFLICT } from './settingsKeys'
 
 export async function listCountryPacks(): Promise<CountryPack[]> {
   if (!isSupabaseConfigured()) return BUILTIN_COUNTRY_PACKS
@@ -59,7 +60,7 @@ export async function activateCountryPack(packKey: string): Promise<void> {
     })
     if (error) throw error
   }
-  const { error: sErr } = await db.from('app_settings').upsert({ key: 'countryPack', value: packKey }, { onConflict: 'key' })
+  const { error: sErr } = await db.from('app_settings').upsert({ key: 'countryPack', value: packKey }, { onConflict: APP_SETTINGS_CONFLICT })
   if (sErr && !isMissingRelationError(sErr)) throw sErr
 }
 
@@ -78,7 +79,7 @@ export async function retireCountryPack(packKey: string): Promise<void> {
   if (error) throw error
   const { data: setting } = await db.from('app_settings').select('value').eq('key', 'countryPack').maybeSingle()
   if (setting?.value === packKey) {
-    const { error: sErr } = await db.from('app_settings').upsert({ key: 'countryPack', value: '' }, { onConflict: 'key' })
+    const { error: sErr } = await db.from('app_settings').upsert({ key: 'countryPack', value: '' }, { onConflict: APP_SETTINGS_CONFLICT })
     if (sErr && !isMissingRelationError(sErr)) throw sErr
   }
 }

@@ -17,6 +17,7 @@ import { isZohoMailEnabled } from '../../lib/zoho'
 import type { AccountContact, CrmContact, InvoiceReminder } from '../../lib/types'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../../lib/listIo'
 import { buttonSecondaryStyle, cardStyle, colors, sectionTitleStyle } from '../../lib/uiStyles'
+import { companyNameOf } from '../../lib/companyIdentity'
 
 const smallBtn = { ...buttonSecondaryStyle, padding: '6px 10px', fontSize: 12 }
 const EXPORT_HEADERS = ['reference', 'client', 'balance', 'due_date', 'days_late', 'stage'] as const
@@ -54,7 +55,7 @@ export default function PaymentRemindersCard() {
   const [open, setOpen] = useState(false)
   const [importing, setImporting] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
-  const company = settings.companyName || 'Red Reach Middle East FZE'
+  const company = companyNameOf(settings)
 
   const load = useCallback(async () => {
     try {

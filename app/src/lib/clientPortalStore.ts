@@ -18,6 +18,7 @@ import { isMissingRelationError } from './errors'
 import { listTickets } from './supportStore'
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseConfig'
 import type { PortalAccess, PortalUpload } from './types'
+import { companyNameOf } from './companyIdentity'
 
 const NOT_VALID = 'This link does not work any more. Ask Red Reach for a new one.'
 
@@ -186,7 +187,7 @@ async function loadLocalPortal(token: string, month: string | null): Promise<Por
     view: buildPortalView({
       now: new Date(),
       month,
-      companyName: map.companyName || 'Red Reach Middle East FZE',
+      companyName: companyNameOf(map),
       account,
       contracts,
       packages,

@@ -115,6 +115,7 @@ import {
   DEFAULT_EMAIL_QUOTE_SUBJECT,
   DEFAULT_WHATSAPP_QUOTE,
 } from '../lib/templates'
+import { companyNameOf, companyBrandOf } from '../lib/companyIdentity'
 
 /**
  * renderMode: the AI connector's PDF renderer (/render-pdf/...). Same page and
@@ -606,10 +607,14 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
   }
 
   /** Where this document's Download PDF copy is kept (generated-pdfs bucket). */
-  function pdfCopyTarget(): { kind: PrintableDocType; number: string } | null {
-    if (docType === 'quote' && quote) return { kind: 'quote', number: quotePdfNumber(quote) }
-    if (docType === 'invoice' && invoice) return { kind: 'invoice', number: String(invoice.reference_number || '') }
-    if (docType === 'delivery-note' && deliveryNote) return { kind: 'delivery-note', number: String(deliveryNote.reference_number || '') }
+  function pdfCopyTarget(): { kind: PrintableDocType; number: string; tenantId: string | null } | null {
+    const tenantOf = (row: unknown) => {
+      const t = (row as { tenant_id?: unknown } | null)?.tenant_id
+      return typeof t === 'string' ? t : null
+    }
+    if (docType === 'quote' && quote) return { kind: 'quote', number: quotePdfNumber(quote), tenantId: tenantOf(quote) }
+    if (docType === 'invoice' && invoice) return { kind: 'invoice', number: String(invoice.reference_number || ''), tenantId: tenantOf(invoice) }
+    if (docType === 'delivery-note' && deliveryNote) return { kind: 'delivery-note', number: String(deliveryNote.reference_number || ''), tenantId: tenantOf(deliveryNote) }
     return null
   }
 
@@ -648,7 +653,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
       downloadBlob(blob, filename)
       // Keep this exact file for the AI connector's get_*_pdf tools (private bucket, never blocks the download).
       const copy = pdfCopyTarget()
-      if (copy) void trySaveGeneratedPdf(copy.kind, copy.number, blob)
+      if (copy) void trySaveGeneratedPdf(copy.kind, copy.number, blob, copy.tenantId)
       showToast(
         pageLayout === 'split'
           ? 'PDF downloaded (2 pages)'
@@ -790,7 +795,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     const p = primaryContact(emailContacts)
     const contactName = quote?.contact_name || p?.name || client?.primary_contact || ''
     const phone = quote?.contact_phone || p?.phone || client?.mobile || ''
-    const company = settings.companyName || 'Red Reach Middle East FZE'
+    const company = companyNameOf(settings)
     const text = applyMessageTemplate(settings.whatsappQuoteMessage || DEFAULT_WHATSAPP_QUOTE, {
       contactGreeting: contactName ? ` ${contactName}` : '',
       titleLower: title.toLowerCase(),
@@ -890,7 +895,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
     title,
     titleLower: title.toLowerCase(),
     ref: displayRef,
-    company: settings.companyName || 'Red Reach Middle East FZE',
+    company: companyNameOf(settings),
     client: doc?.client || '',
     contact:
       quote?.contact_name || primaryContact(emailContacts)?.name || client?.primary_contact || 'team',
@@ -929,7 +934,7 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
         if (!sheetRef.current) throw new Error('The document sheet did not draw')
         const { blob } = await makeDownloadPdf(sheetRef.current)
         setPdfRenderStage('saving the PDF')
-        const saved = await saveGeneratedPdf(target.kind, target.number, blob)
+        const saved = await saveGeneratedPdf(target.kind, target.number, blob, target.tenantId)
         if (!saved) throw new Error('PDF storage is not set up')
         reportPdfRender({ ok: true, ...saved })
       } catch (e) {
@@ -966,13 +971,13 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
       <div className={styles.top}>
         <div>
           <img
-            src={resolveLogoUrl(settings.logoUrl)}
-            alt={settings.brand || 'RED REACH'}
+            src={resolveLogoUrl(settings.logoUrl, settings.companyName)}
+            alt={companyBrandOf(settings)}
             className={styles.logo}
           />
           <div className={styles.company}>
             <div style={{ fontWeight: 700, color: '#111' }}>
-              {settings.companyName || 'Red Reach Middle East FZE'}
+              {companyNameOf(settings)}
             </div>
             {settings.address}
             <br />
@@ -1505,8 +1510,8 @@ export default function DocumentPage({ renderMode = false }: { renderMode?: bool
       >
         <div style={{ borderTop: '1px solid #bbb', paddingTop: 8, marginTop: 12 }}>
           {isDeliveryNote
-            ? `Delivered by ${settings.companyName || 'Red Reach Middle East FZE'}`
-            : `For ${settings.companyName || 'Red Reach Middle East FZE'}`}
+            ? `Delivered by ${companyNameOf(settings)}`
+            : `For ${companyNameOf(settings)}`}
           {isDeliveryNote ? (
             <div style={{ fontWeight: 400, marginTop: 20, color: '#555', fontSize: 12 }}>
               Name / date

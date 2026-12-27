@@ -101,8 +101,8 @@ export function ndaValues(input: NdaFillInput): Record<string, string> {
   const email = (input.partyEmail || '').trim()
   return {
     effective_date: input.effectiveDate.slice(0, 10) || '-',
-    provider_name: input.providerName.trim() || 'Red Reach Middle East FZE',
-    provider_address: input.providerAddress.trim() || 'Umm Al Quwain, UAE',
+    provider_name: input.providerName.trim(),
+    provider_address: input.providerAddress.trim(),
     party_company: input.partyCompany.trim() || 'the Recipient',
     party_name: input.partyName.trim() || 'Authorised signatory',
     party_email_clause: email ? ` (${email})` : '',

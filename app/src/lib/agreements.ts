@@ -191,8 +191,8 @@ export function agreementValues(fill: AgreementFill): Record<string, string> {
   const effective = longDate(fill.effectiveDate) || 'the date of the last signature'
   const end = longDate(fill.endDate)
   return {
-    provider_name: fill.providerName.trim() || 'Red Reach Middle East FZE',
-    provider_address: (fill.providerAddress || '').trim() || 'Umm Al Quwain, UAE',
+    provider_name: fill.providerName.trim(),
+    provider_address: (fill.providerAddress || '').trim(),
     party_company: fill.partyCompany.trim() || 'the Client',
     party_name: fill.partyName.trim() || 'Authorised signatory',
     effective_date: effective,

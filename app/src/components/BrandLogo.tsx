@@ -13,7 +13,7 @@ type BrandLogoProps = {
 /** Official RED REACH logo (public/logo.png) with optional settings override. */
 export default function BrandLogo({
   src,
-  alt = 'RED REACH',
+  alt = '',
   height = 36,
   className,
   style,

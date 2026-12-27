@@ -149,7 +149,7 @@ export async function getDocumentPdf(
   if (!number || (!draft && (/^Q-/i.test(number) || /DRAFT/i.test(number)))) {
     throw new Error(`This ${k.label} has no customer-facing number yet - finalize it in HighMast first, then Download PDF once.`)
   }
-  const path = generatedPdfPath(kind, number)
+  const path = generatedPdfPath(kind, number, typeof row.tenant_id === "string" ? row.tenant_id : null)
   if (!path) throw new Error(`No PDF path for ${k.label} ${number}.`)
   let rendered = false
   let renderError = ""

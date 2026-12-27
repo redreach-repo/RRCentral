@@ -166,7 +166,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           .order('name')
 
         const list = (companyRows || []) as TenantCompany[]
-        const fallback = list.length > 0 ? list : [FALLBACK_COMPANY]
+        // The Red Reach placeholder company is only for the platform workspace.
+        const fallback = list.length > 0 ? list : tenantId === REDREACH_TENANT_ID ? [FALLBACK_COMPANY] : []
         if (cancelled) return
         setCompanies(fallback)
 

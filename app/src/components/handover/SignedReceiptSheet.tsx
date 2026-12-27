@@ -23,7 +23,7 @@ type Props = {
   onEmailed?: (to: string) => void
 }
 
-const DEFAULT_CC = 'info@redreach.ae'
+
 
 /**
  * "Signed! Send Receipt": right after signing. The client's email is filled
@@ -35,7 +35,8 @@ const DEFAULT_CC = 'info@redreach.ae'
 export default function SignedReceiptSheet({ open, onClose, targetType, targetId, stage = 'handover', kind, reference, recipientName, email, phone, extra, onEmailed }: Props) {
   const { settings } = useSettings()
   const { showToast } = useToast()
-  const cc = (settings.email || '').includes('@') ? settings.email : DEFAULT_CC
+  // CC the workspace's own address from Settings (none until it is filled in).
+  const cc = (settings.email || '').includes('@') ? settings.email : ''
   const [to, setTo] = useState(email)
   const [withCc, setWithCc] = useState(false)
   const [busy, setBusy] = useState(false)

@@ -999,7 +999,8 @@ class QueryBuilder implements PromiseLike<QueryResult> {
         const existing = await getAll(this.table)
 
         for (const row of rows) {
-          if (conflict && conflict !== 'id' && conflict !== 'key') {
+          // app_settings is keyed by key in the browser store (one workspace per device).
+          if (conflict && conflict !== 'id' && conflict !== 'key' && this.table !== 'app_settings') {
             const match = existing.find((e) => e[conflict] === row[conflict])
             if (match) {
               const merged = { ...match, ...row }

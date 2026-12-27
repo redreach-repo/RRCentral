@@ -50,6 +50,7 @@ import {
   tdStyle,
   thStyle,
 } from '../lib/uiStyles'
+import { companyNameOf } from '../lib/companyIdentity'
 
 const smallBtn = { ...buttonSecondaryStyle, padding: '6px 10px', fontSize: 12, minHeight: 32 }
 const money = (n: number, cur: string) => formatMoneyAmount(n, cur)
@@ -83,7 +84,7 @@ export default function QuoteFollowUpPage() {
   const { showToast } = useToast()
   const canWork = roleAtLeast(userRole, 'sales')
   const canSetSchedule = roleAtLeast(userRole, 'manager')
-  const company = appSettings.companyName || 'Red Reach Middle East FZE'
+  const company = companyNameOf(appSettings)
   const ids = useId()
   const todayIso = isoDate(new Date())
 

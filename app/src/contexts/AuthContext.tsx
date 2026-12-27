@@ -23,6 +23,7 @@ import { logExportOnServer, recordSignInOnce } from '../lib/securityLogStore'
 import { isViewAsBrowser, signOutMeansStop, stopViewAs } from '../lib/viewAs'
 import { TWO_STEP_ROLES, getAssuranceLevel } from '../lib/twoStep'
 import { canPickPagesFor, cleanHiddenPages } from '../lib/hiddenPages'
+import { setCurrentTenantId } from '../lib/currentTenant'
 
 export const LOGIN_DOMAIN_REJECT_KEY = 'rrcentral_login_domain_reject'
 
@@ -278,6 +279,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (key: UserPermissionKey) => hasUserPermission(effectiveRole, membership.permissions, key),
     [effectiveRole, membership.permissions],
   )
+
+  // Plain library code (PDF paths, logo fallback) reads the workspace from here.
+  // Idempotent, so setting it while rendering is safe.
+  setCurrentTenantId(membership.tenantId)
 
   const value = useMemo(
     () => ({

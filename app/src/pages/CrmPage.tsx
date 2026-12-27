@@ -1,3 +1,4 @@
+import { companyNameOf } from '../lib/companyIdentity'
 import { amountText } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -907,7 +908,7 @@ export default function CrmPage() {
       const text = buildFollowUpWhatsAppMessage({
         entry: row,
         contactName: p?.name,
-        companyName: settings.companyName || 'Red Reach Middle East FZE',
+        companyName: companyNameOf(settings),
         doc,
         quoteTemplate: settings.whatsappFollowUpQuoteMessage || DEFAULT_WHATSAPP_FOLLOWUP_QUOTE,
         invoiceTemplate:
@@ -2522,12 +2523,12 @@ export default function CrmPage() {
         contacts={emailTarget ? hydrateContacts(emailTarget) : []}
         defaultSubject={applyMessageTemplate(settings.emailCrmSubject || DEFAULT_EMAIL_CRM_SUBJECT, {
           client: emailTarget?.company_name || '',
-          company: settings.companyName || 'Red Reach Middle East FZE',
+          company: companyNameOf(settings),
           contact: emailTarget ? primaryContact(hydrateContacts(emailTarget))?.name || 'team' : 'team',
         })}
         defaultBody={applyMessageTemplate(settings.emailCrmBody || DEFAULT_EMAIL_CRM_BODY, {
           client: emailTarget?.company_name || '',
-          company: settings.companyName || 'Red Reach Middle East FZE',
+          company: companyNameOf(settings),
           contact: emailTarget ? primaryContact(hydrateContacts(emailTarget))?.name || 'team' : 'team',
         })}
         zohoEnabled={getMailProvider(settings).isEnabled(settings)}

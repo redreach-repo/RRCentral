@@ -92,7 +92,7 @@ async function buildLocally(weekStart: string, author: string): Promise<BuildRes
     existing: (existing.data || []) as never[],
     weekStart,
   })
-  const companyName = String(((settings.data || []) as { value: string }[])[0]?.value || 'Red Reach Middle East FZE')
+  const companyName = String(((settings.data || []) as { value: string }[])[0]?.value || '')
   const out: BuildResult = { week_start: weekStart, drafted: [], nothing_to_say: [], problems: [] }
   if (!todo.length) return out
   const ids = todo.map((a) => a.id)

@@ -38,6 +38,7 @@ import {
   sectionTitleStyle,
   selectStyle,
 } from '../lib/uiStyles'
+import { companyNameOf } from '../lib/companyIdentity'
 
 const aiButton: CSSProperties = {
   ...buttonSecondaryStyle,
@@ -270,7 +271,7 @@ export default function TicketPage() {
         accountName: account.name,
         subject: ticket.subject,
         messages: aiThread(),
-        companyName: settings.companyName || 'Red Reach Middle East FZE',
+        companyName: companyNameOf(settings),
         signOff: signOffFor(me?.name || '', settings.companyName || ''),
       })
       setInternal(false)

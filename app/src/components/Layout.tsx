@@ -50,7 +50,7 @@ import { useToast } from '../contexts/ToastContext'
 import { CSV_EXPORT_BLOCKED_EVENT, CSV_EXPORT_BLOCKED_MESSAGE } from '../lib/exportPolicy'
 import NoAccessPage from './NoAccessPage'
 import CompanyMark from './CompanyMark'
-import { DEFAULT_LOGO_URL } from '../lib/brand'
+import { resolveLogoUrl } from '../lib/brand'
 import CommandPalette from './CommandPalette'
 import DemoPresenterChrome from './DemoPresenterChrome'
 import ErrorBoundary from './ErrorBoundary'
@@ -148,7 +148,7 @@ export default function Layout() {
   // logo); other companies have no logo yet, so they get an initials tile.
   const markName = activeCompany?.name || settings.companyName || settings.brand || PRODUCT.name
   const markLogo =
-    !activeCompany || activeCompany.is_default ? settings.logoUrl || DEFAULT_LOGO_URL : null
+    !activeCompany || activeCompany.is_default ? resolveLogoUrl(settings.logoUrl, markName) : null
   const [commandOpen, setCommandOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
