@@ -285,7 +285,11 @@ select pg_temp.expect(
     join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
     where n.nspname = 'public' and c.relkind = 'r' and a.attname = 'tenant_id'
       and pg_get_expr(d.adbin, d.adrelid) like '%a0000000-0000-4000-8000-000000000001%'
-      and not has_table_privilege('anon', c.oid, 'INSERT')),
+      and not exists (
+        select 1 from pg_policies p
+        where p.schemaname = 'public' and p.tablename = c.relname
+          and p.permissive = 'PERMISSIVE' and p.cmd in ('INSERT', 'ALL')
+          and ('anon' = any (p.roles) or 'public' = any (p.roles)))),
   'no table defaults new rows to the Red Reach tenant (new tables: use public.rr_default_tenant_id())');
 
 rollback;
