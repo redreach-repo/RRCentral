@@ -4,19 +4,23 @@
 import { assertEquals } from "jsr:@std/assert@1"
 import { isSecretSettingKey, readAppSettings } from "../../functions/_shared/appSecrets.ts"
 
-type Rows = { key: string; value: string }[]
+type Rows = { key: string; value: string; tenant_id?: string }[]
+const RR = "a0000000-0000-4000-8000-000000000001"
 
-function fakeClient(rows: Rows, rpc: (key: string) => { data: unknown; error: { code?: string; message?: string } | null }) {
+function fakeClient(rows: Rows, rpc: (key: string, name: string) => { data: unknown; error: { code?: string; message?: string } | null }) {
   const calls: string[] = []
   const client = {
     from: (_t: string) => ({
       select: (_c: string) => ({
-        in: (_col: string, keys: string[]) => Promise.resolve({ data: rows.filter((r) => keys.includes(r.key)), error: null }),
+        eq: (_col: string, tenant: string) => ({
+          in: (_col2: string, keys: string[]) =>
+            Promise.resolve({ data: rows.filter((r) => (r.tenant_id || RR) === tenant && keys.includes(r.key)), error: null }),
+        }),
       }),
     }),
-    rpc: (_name: string, args: { p_key: string }) => {
+    rpc: (name: string, args: { p_key: string; p_tenant?: string }) => {
       calls.push(args.p_key)
-      return Promise.resolve(rpc(args.p_key))
+      return Promise.resolve(rpc(args.p_key, name))
     },
   }
   // deno-lint-ignore no-explicit-any
@@ -59,5 +63,21 @@ Deno.test("missing rr_app_secret (A1 SQL not applied) falls back quietly and ask
   )
   const s = await readAppSettings(client, ["zohoClientSecret", "zohoRefreshToken", "zohoClientId"])
   assertEquals(s, { zohoClientSecret: "", zohoRefreshToken: "", zohoClientId: "" })
-  assertEquals(calls, ["zohoClientSecret"])
+  // rr_app_secret_for, then the older rr_app_secret, then never again.
+  assertEquals(calls, ["zohoClientSecret", "zohoClientSecret"])
+})
+
+Deno.test("each workspace reads only its own settings (multi-tenant)", async () => {
+  const B = "b0000000-0000-4000-8000-000000000001"
+  const { client } = fakeClient(
+    [
+      { key: "companyName", value: "Red Reach Middle East FZE" },
+      { key: "companyName", value: "Gulf Pipes LLC", tenant_id: B },
+      { key: "zohoClientSecret", value: "", tenant_id: B },
+    ],
+    (k, name) => ({ data: name === "rr_app_secret_for" ? `b:${k}` : "WRONG", error: null }),
+  )
+  assertEquals((await readAppSettings(client, ["companyName"])).companyName, "Red Reach Middle East FZE")
+  const b = await readAppSettings(client, ["companyName", "zohoClientSecret"], B)
+  assertEquals(b, { companyName: "Gulf Pipes LLC", zohoClientSecret: "b:zohoClientSecret" })
 })

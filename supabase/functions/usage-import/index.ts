@@ -24,6 +24,7 @@ import {
 } from "./usageImport.bundle.js"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 // Shapes from app/src/lib/usageImport.ts (the bundle is plain JS).
 type WhatsAppCounts = { marketing: number; service: number }
@@ -134,11 +135,14 @@ Deno.serve(withErrorLog("usage-import", async (req) => {
     })
     const { data: allowed } = await userDb.rpc("rr_is_manager_or_admin")
     if (allowed !== true) return json({ error: "Only managers and admins can run the import" }, 403)
+    const { data: myTenant } = await userDb.rpc("rr_my_tenant_id")
+    if (myTenant !== platformTenantId()) return json({ error: "This job runs for the Red Reach workspace only" }, 403)
     const { data: who } = await userDb.auth.getUser()
     requestedBy = who?.user?.email || ""
   }
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), platformTenantId())
   const now = new Date()
   const { data: run } = await sb
     .from("usage_import_runs")

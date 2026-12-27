@@ -170,7 +170,7 @@ async function einvoice(action: string, ctx: ExtensionContext): Promise<Response
   if (inv.einvoice_uuid && inv.einvoice_uuid !== doc.uuid) return json({ error: "This invoice already has an e-invoice UUID; reload the page." }, 409)
 
   // The seller TRN must be the company's own.
-  const { data: trnRow } = await svc.from("app_settings").select("value").eq("key", "trn").maybeSingle()
+  const { data: trnRow } = await svc.from("app_settings").select("value").eq("key", "trn").eq("tenant_id", tenant).maybeSingle()
   const companyTrn = String((trnRow as { value?: string } | null)?.value || "").replace(/\s/g, "")
   if (companyTrn && String(doc.seller.taxId || "").replace(/\s/g, "") !== companyTrn) return json({ error: "The seller TRN does not match your company settings." }, 400)
 

@@ -55,7 +55,7 @@ function adminClient() {
  * Only active RR Central team members (rows in app_users) may use the proxy.
  * The anon key alone is not enough — it ships in the public website bundle.
  */
-async function requireStaff(req: Request): Promise<ReturnType<typeof adminClient>> {
+async function requireStaff(req: Request): Promise<{ admin: ReturnType<typeof adminClient>; tenantId: string }> {
   const auth = req.headers.get("Authorization") || ""
   const jwt = auth.replace(/^Bearer\s+/i, "").trim()
   if (!jwt) throw new HttpError(401, "Sign in to RR Central first")
@@ -67,11 +67,11 @@ async function requireStaff(req: Request): Promise<ReturnType<typeof adminClient
   }
   const { data: member } = await admin
     .from("app_users")
-    .select("active")
+    .select("active, tenant_id")
     .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
     .maybeSingle()
   if (!member?.active) throw new HttpError(403, "Your account does not have access to RR Central")
-  return admin
+  return { admin, tenantId: String(member.tenant_id || "") }
 }
 
 class HttpError extends Error {
@@ -85,8 +85,10 @@ class HttpError extends Error {
  * Secret keys are read through rr_app_secret() so they keep working once
  * fle.enforce.settings blanks the plain values.
  */
-function loadZohoSecrets(admin: ReturnType<typeof adminClient>) {
-  return readAppSettings(admin, ["zohoClientId", "zohoClientSecret", "zohoRefreshToken", "zohoAccountsDomain"])
+function loadZohoSecrets(admin: ReturnType<typeof adminClient>, tenantId: string) {
+  // Each workspace uses its own Zoho connection, never another company's.
+  if (!tenantId) throw new HttpError(403, "Your account does not have access to RR Central")
+  return readAppSettings(admin, ["zohoClientId", "zohoClientSecret", "zohoRefreshToken", "zohoAccountsDomain"], tenantId)
 }
 
 function assertZohoUrl(raw: string): URL {
@@ -124,7 +126,7 @@ async function handle(req: Request): Promise<Response> {
   }
 
   try {
-    const admin = await requireStaff(req)
+    const { admin, tenantId } = await requireStaff(req)
     const payload = (await req.json()) as {
       action?: string
       accountsDomain?: string
@@ -141,7 +143,7 @@ async function handle(req: Request): Promise<Response> {
 
     if (action === "token") {
       // Sales users cannot read the secrets (RLS), so fill them in here.
-      const stored = await loadZohoSecrets(admin)
+      const stored = await loadZohoSecrets(admin, tenantId)
       const accountsDomain = String(
         payload.accountsDomain || stored.zohoAccountsDomain || "https://accounts.zoho.com",
       ).replace(/\/$/, "")

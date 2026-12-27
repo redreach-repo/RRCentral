@@ -52,6 +52,7 @@ import { withErrorLog } from "../_shared/functionHealth.ts"
 import { driveUploader } from "../_shared/googleDrive.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
 import { zohoMailer } from "../_shared/zohoMail.ts"
+import { platformTenantId } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -290,9 +291,10 @@ function refOf(doc: DocRow): string {
   return `${doc.agreement_number}${doc.version_no && doc.version_no > 1 ? ` v${doc.version_no}` : ""}`
 }
 
-async function senderCompany(sb: SupabaseClient): Promise<string> {
-  const { data } = await sb.from("app_settings").select("value").eq("key", "companyName").maybeSingle()
-  return (typeof data?.value === "string" && data.value.trim()) || "Red Reach Middle East FZE"
+/** The sending company: the document's own workspace (multi-tenant). */
+async function senderCompany(sb: SupabaseClient, tenantId: string = platformTenantId()): Promise<string> {
+  const { data } = await sb.from("app_settings").select("value").eq("key", "companyName").eq("tenant_id", tenantId).maybeSingle()
+  return (typeof data?.value === "string" && data.value.trim()) || "HighMast"
 }
 
 async function insertSignature(sb: SupabaseClient, row: Record<string, unknown>) {
@@ -346,11 +348,11 @@ async function fileToDrive(
   }
 }
 
-async function sendMail(sb: SupabaseClient, messages: { to: string; subject: string; body: string }[]) {
+async function sendMail(sb: SupabaseClient, messages: { to: string; subject: string; body: string }[], tenantId: string = platformTenantId()) {
   const list = messages.filter((m) => isEmailLike(m.to))
   if (!list.length) return { sent: 0, errors: [] as string[], configured: true }
   try {
-    const mailer = await zohoMailer(sb)
+    const mailer = await zohoMailer(sb, tenantId)
     if (!mailer) return { sent: 0, errors: [], configured: false }
     const r = await mailer(list)
     return { ...r, configured: true }
@@ -407,7 +409,7 @@ Deno.serve(withErrorLog("legal-sign", async (req) => {
       .gt("expires_at", now.toISOString())
       .limit(500)
     if (error) return json({ error: error.message }, 500)
-    const sender = await senderCompany(sb)
+    const senders = new Map<string, string>()
     const settingsByTenant = new Map<string, { days: number[]; before: number }>()
     let sent = 0
     let skipped = 0
@@ -426,6 +428,9 @@ Deno.serve(withErrorLog("legal-sign", async (req) => {
         })
       }
       const cfg = settingsByTenant.get(tenant)!
+      const docTenant = tenant || platformTenantId()
+      if (!senders.has(docTenant)) senders.set(docTenant, await senderCompany(sb, docTenant))
+      const sender = senders.get(docTenant)!
       const { data: done } = await sb.from("legal_sign_reminders").select("kind, day_mark").eq("link_id", link.id)
       for (const due of dueReminders(link, now, (done || []) as { kind: string; day_mark: number }[], cfg.days, cfg.before)) {
         // Claim first: the unique key stops a second send of the same reminder.
@@ -455,7 +460,7 @@ Deno.serve(withErrorLog("legal-sign", async (req) => {
           kind: due.kind,
           senderCompany: sender,
         })
-        const r = await sendMail(sb, [{ to: doc.party_email, ...mail }])
+        const r = await sendMail(sb, [{ to: doc.party_email, ...mail }], docTenant)
         if (r.sent === 1) {
           sent++
           await logActivity(sb, "sign_reminder", doc, `reminder (${due.kind} ${due.day_mark}) to ${doc.party_email}`, "legal-sign")
@@ -801,7 +806,7 @@ Deno.serve(withErrorLog("legal-sign", async (req) => {
     }
 
     // Signed copy to both sides (links, not attachments: the mailer sends plain text).
-    const sender = await senderCompany(sb)
+    const sender = await senderCompany(sb, doc.tenant_id || platformTenantId())
     const title = doc.title || legalDocLabel(doc.doc_type)
     const internalTo = (doc.created_by || "").toLowerCase()
     const messages = [
@@ -832,7 +837,7 @@ Deno.serve(withErrorLog("legal-sign", async (req) => {
         }),
       },
     ]
-    const mail = await sendMail(sb, messages)
+    const mail = await sendMail(sb, messages, doc.tenant_id || platformTenantId())
     await logActivity(
       sb,
       "sign_agreement",

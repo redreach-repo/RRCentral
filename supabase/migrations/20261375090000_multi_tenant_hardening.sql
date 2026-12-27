@@ -30,6 +30,56 @@
 -- Safe to re-run. Changes no existing Red Reach data.
 
 ------------------------------------------------------------
+-- 0. Catch-up: every business table has tenant_id and the tenant lock
+------------------------------------------------------------
+-- CI applies all migrations twice, so the M1 loop (20261213120000) stamps
+-- tables made after it on the second pass. A database that ran each file once
+-- can have later tables with no tenant_id and no tenant lock (for example
+-- contract_clauses). Do the same stamping here, once, for any such table.
+do $$
+declare
+  t text;
+begin
+  for t in
+    select c.relname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'tenants'
+      and not exists (
+        select 1 from information_schema.columns
+        where table_schema = 'public' and table_name = c.relname and column_name = 'tenant_id')
+    order by 1
+  loop
+    execute format('alter table public.%I add column tenant_id uuid references public.tenants (id)', t);
+    execute format('update public.%I set tenant_id = %L where tenant_id is null', t, 'a0000000-0000-4000-8000-000000000001');
+    execute format('alter table public.%I alter column tenant_id set default %L::uuid', t, 'a0000000-0000-4000-8000-000000000001');
+    raise notice 'tenant_id added to %', t;
+  end loop;
+
+  for t in
+    select c.relname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'tenants'
+      and not exists (
+        select 1 from pg_policies p
+        where p.schemaname = 'public' and p.tablename = c.relname
+          and p.permissive = 'RESTRICTIVE' and p.cmd = 'ALL'
+          and coalesce(p.qual, '') ~* 'tenant')
+    order by 1
+  loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists %I on public.%I', 'Tenant isolation', t);
+    execute format(
+      'create policy %I on public.%I as restrictive for all to authenticated
+         using (public.rr_same_tenant(tenant_id))
+         with check (public.rr_same_tenant(tenant_id))',
+      'Tenant isolation', t);
+    raise notice 'tenant lock added to %', t;
+  end loop;
+end $$;
+
+------------------------------------------------------------
 -- 1. Platform admin flag
 ------------------------------------------------------------
 alter table public.tenants add column if not exists is_platform_admin boolean not null default false;

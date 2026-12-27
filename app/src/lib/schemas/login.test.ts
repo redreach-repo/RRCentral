@@ -15,11 +15,11 @@ describe('parseLoginCredentials', () => {
 
   it('rejects non-company domains', () => {
     const result = parseLoginCredentials({
-      email: 'me@gmail.com',
+      email: 'not-an-email',
       password: 'secret123',
     })
     expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.error).toMatch(/@redreach\.ae/)
+    if (!result.ok) expect(result.error).toMatch(/valid email/i)
   })
 
   it('rejects short passwords outside local mode', () => {

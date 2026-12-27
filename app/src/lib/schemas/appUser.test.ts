@@ -50,13 +50,13 @@ describe('parseAppUserForm', () => {
 
   it('rejects non-company email', () => {
     const result = parseAppUserForm({
-      email: 'x@gmail.com',
+      email: 'not-an-email',
       name: 'X',
       role: 'viewer',
       active: true,
       password: 'secret123',
     })
     expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.error).toMatch(/@redreach\.ae/)
+    if (!result.ok) expect(result.error).toMatch(/valid email/i)
   })
 })

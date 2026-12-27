@@ -30,6 +30,7 @@ import {
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { zohoMailer } from "../_shared/zohoMail.ts"
 import { serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { scopedDb, tenantOf } from "../_shared/tenantScope.ts"
 
 type Channel = "email" | "whatsapp"
 type Contact = { id: string; name: string; email: string; phone: string; whatsapp: string; is_primary: boolean }
@@ -112,7 +113,12 @@ Deno.serve(withErrorLog("payment-reminder", async (req) => {
     return json({ error: "invoice_id and channel (email or whatsapp) are needed" }, 400)
   }
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // The caller must be able to see the invoice (their own workspace); everything
+  // after that reads and writes in the invoice's own tenant only.
+  const { data: visible } = await userDb.from("invoices").select("id, tenant_id").eq("id", body.invoice_id).maybeSingle()
+  if (!visible) return json({ error: "Invoice not found" }, 404)
+  const tenantId = tenantOf(visible as { tenant_id?: unknown })
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), tenantId)
   const { data: invoice } = await sb.from("invoices").select("*").eq("id", body.invoice_id).maybeSingle()
   if (!invoice) return json({ error: "Invoice not found" }, 404)
 
@@ -141,7 +147,7 @@ Deno.serve(withErrorLog("payment-reminder", async (req) => {
   }
 
   // Check the channel is set up before claiming the stage.
-  const mailer = channel === "email" ? await zohoMailer(sb) : null
+  const mailer = channel === "email" ? await zohoMailer(sb, tenantId) : null
   if (channel === "email" && !mailer) {
     return json({ error: "Zoho Mail is not connected (Settings, Zoho, Mail set to yes).", code: "email_not_configured" }, 422)
   }

@@ -26,6 +26,7 @@ import { documentPdfFilename, sanitizePdfFilename } from "../_shared/documentPdf
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { acceptQuote } from "../_shared/quoteAcceptance.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { scopedDb, tenantOf } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -78,17 +79,19 @@ Deno.serve(withErrorLog("quote-accept", async (req) => {
   const token = typeof body.token === "string" ? body.token : ""
   if (!isAcceptToken(token)) return json({ error: NOT_VALID }, 404)
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  const sbAll = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
   const now = new Date()
-  const { data: found } = await sb
+  const { data: found } = await sbAll
     .from("quote_accept_links")
-    .select("id, quotation_id, expires_at, revoked_at, last_opened_at, accepted_at, accepted_name")
+    .select("id, quotation_id, expires_at, revoked_at, last_opened_at, accepted_at, accepted_name, tenant_id")
     .eq("token_hash", await hashAcceptToken(token))
     .maybeSingle()
   const link = found as LinkRow | null
   // An accepted link still opens, so the client can see what they accepted.
   const state = link ? acceptLinkState(link, now) : "revoked"
   if (!link || (state !== "active" && state !== "accepted")) return json({ error: NOT_VALID }, 404)
+  // Everything below reads and writes in the link's own workspace only.
+  const sb = scopedDb(sbAll, tenantOf(found as { tenant_id?: unknown }))
 
   const { data: quoteRow } = await sb
     .from("quotations")
