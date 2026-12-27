@@ -64,6 +64,8 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   "whatsapp-cloud-send": { kind: "signed in team member, not viewers, confirm required", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*caller\.role === "viewer"[\s\S]*body\.confirm !== true/ },
   "morning-briefing": { kind: "signed in member (JWT read in code), own session reads", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\) return/ },
   "telegram-webhook": { kind: "Telegram secret token header, then linked member only", pattern: /verifyTelegramSecret\([\s\S]*status: 401[\s\S]*unlinked_refused/ },
+  "client-link": { kind: "signed in admin, manager or Sales to make links; HMAC signed, expiring link token checked against its stored row for the rest", pattern: /callerFrom\(req\)[\s\S]*SHARE_ROLES\.has\(caller\.role\)[\s\S]*verifyClientLink\(secret, body\.token[\s\S]*if \(!check\.ok\)[\s\S]*linkRowProblem\(link, claims, now\)/ },
+  "alert-router": { kind: "cron secret or admin/manager JWT", pattern: /x-cron-secret[\s\S]*ALERT_CRON_SECRET[\s\S]*sameSecret\([\s\S]*callerFrom\(req\)[\s\S]*Admins and managers only" }, 403/ },
 }
 
 async function publicFunctions(): Promise<string[]> {
@@ -125,6 +127,8 @@ const ENV: Record<string, string> = {
   ZOHO_MAIL_CLIENT_SECRET: "zoho-secret-for-tests",
   MAIL_TOKEN_KEY: "mail-token-key-for-tests-0123456789abcdef",
   MCP_JWT_SECRET: "mcp-jwt-secret-for-tests-0123456789abcdef",
+  CLIENT_LINK_SECRET: "client-link-secret-for-tests-0123456789abcdef",
+  ALERT_CRON_SECRET: "alert-cron-secret-for-tests",
 }
 
 async function load(fn: string): Promise<Handler> {
@@ -405,6 +409,20 @@ Deno.test({ name: "quote-accept refuses a missing or malformed link token", ...o
   assertEquals(await call(fn, post(fn, { token: "guess" })), 404)
   assertEquals(await call(fn, post(fn, { token: "guess", action: "accept", name: "Someone", agreed: true })), 404)
   assertEquals(await call(fn, post(fn, { token: "x".repeat(44), action: "pdf" })), 404)
+} })
+
+Deno.test({ name: "client-link refuses a missing, malformed or forged link token, and making links needs a sign in", ...opts, fn: async () => {
+  const fn = "client-link"
+  assertEquals(await call(fn, post(fn, {})), 403)
+  assertEquals(await call(fn, post(fn, { token: "guess" })), 403)
+  assertEquals(await call(fn, post(fn, { token: "hm1.eyJsIjoieCJ9." + "A".repeat(43), action: "approve_quote", quote_id: "x" })), 403)
+  assertEquals(await call(fn, post(fn, { action: "create", client_id: "00000000-0000-4000-8000-000000000001" })), 403)
+} })
+
+Deno.test({ name: "alert-router refuses no secret and a wrong secret", ...opts, fn: async () => {
+  const fn = "alert-router"
+  assertEquals(await call(fn, post(fn, {})), 403)
+  assertEquals(await call(fn, post(fn, {}, { "x-cron-secret": "wrong" })), 403)
 } })
 
 Deno.test({ name: "legal-sign refuses a missing or malformed link token", ...opts, fn: async () => {
