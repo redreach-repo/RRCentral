@@ -1,4 +1,5 @@
-// Send plain text email through the Zoho Mail connection saved in Settings
+// Send email (plain text, or HTML when html is given, with optional CC)
+// through the Zoho Mail connection saved in Settings
 // (Client ID, Client Secret, Refresh Token, Mail set to yes). Returns null
 // while that connection is not set up. Same steps as the daily digest.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
@@ -33,7 +34,7 @@ export async function zohoMailer(sb: SupabaseClient) {
     ? zohoUrl(s.zohoMailDomain)
     : accounts.replace("accounts.", "mail.")
 
-  return async (messages: { to: string; subject: string; body: string }[]) => {
+  return async (messages: { to: string; subject: string; body: string; html?: string; cc?: string }[]) => {
     const tokenRes = await fetch(`${accounts}/oauth/v2/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -68,7 +69,14 @@ export async function zohoMailer(sb: SupabaseClient) {
       const res = await fetch(`${mail}/api/accounts/${encodeURIComponent(String(account.accountId))}/messages`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ fromAddress: from, toAddress: m.to, subject: m.subject, content: m.body, mailFormat: "plaintext" }),
+        body: JSON.stringify({
+          fromAddress: from,
+          toAddress: m.to,
+          ...(m.cc ? { ccAddress: m.cc } : {}),
+          subject: m.subject,
+          content: m.html || m.body,
+          mailFormat: m.html ? "html" : "plaintext",
+        }),
         signal: AbortSignal.timeout(20_000),
       })
       if (res.ok) sent++

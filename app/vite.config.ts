@@ -80,6 +80,10 @@ function spaFallback404(): Plugin {
     'accept',
     'sign',
     'share',
+    'dropoff',
+    'receipt',
+    'samples',
+    'field',
     'workspace-setup',
   ]
   const iosAssets = [

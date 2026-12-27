@@ -65,6 +65,7 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   "morning-briefing": { kind: "signed in member (JWT read in code), own session reads", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\) return/ },
   "telegram-webhook": { kind: "Telegram secret token header, then linked member only", pattern: /verifyTelegramSecret\([\s\S]*status: 401[\s\S]*unlinked_refused/ },
   "client-link": { kind: "signed in admin, manager or Sales to make links; HMAC signed, expiring link token checked against its stored row for the rest", pattern: /callerFrom\(req\)[\s\S]*SHARE_ROLES\.has\(caller\.role\)[\s\S]*verifyClientLink\(secret, body\.token[\s\S]*if \(!check\.ok\)[\s\S]*linkRowProblem\(link, claims, now\)/ },
+  "field-handover": { kind: "signed in admin, manager or Sales for team actions; hashed single-use drop-off or receipt token checked against its stored row for the rest", pattern: /\.eq\("token_hash", await sha256Hex\(token\)\)[\s\S]*callerFrom\(req\)[\s\S]*TEAM_ROLES\.has\(caller\.role\)[\s\S]*isHandoverToken\(token\)[\s\S]*tokenRow\(sb, token\)[\s\S]*handoverTokenState\(row, purpose\)/ },
   "alert-router": { kind: "cron secret or admin/manager JWT", pattern: /x-cron-secret[\s\S]*ALERT_CRON_SECRET[\s\S]*sameSecret\([\s\S]*callerFrom\(req\)[\s\S]*Admins and managers only" }, 403/ },
 }
 
@@ -417,6 +418,15 @@ Deno.test({ name: "client-link refuses a missing, malformed or forged link token
   assertEquals(await call(fn, post(fn, { token: "guess" })), 403)
   assertEquals(await call(fn, post(fn, { token: "hm1.eyJsIjoieCJ9." + "A".repeat(43), action: "approve_quote", quote_id: "x" })), 403)
   assertEquals(await call(fn, post(fn, { action: "create", client_id: "00000000-0000-4000-8000-000000000001" })), 403)
+} })
+
+Deno.test({ name: "field-handover refuses a missing or malformed token, and team actions need a sign in", ...opts, fn: async () => {
+  const fn = "field-handover"
+  assertEquals(await call(fn, post(fn, {})), 404)
+  assertEquals(await call(fn, post(fn, { action: "view", token: "guess" })), 404)
+  assertEquals(await call(fn, post(fn, { action: "submit", token: "short", recipient_name: "X", signature_path: "a/b" })), 404)
+  assertEquals(await call(fn, post(fn, { action: "send_receipt", target_type: "sample_loan", target_id: "00000000-0000-4000-8000-000000000001", to: "a@b.co" })), 403)
+  assertEquals(await call(fn, post(fn, { action: "ai_items", text: "3 polos" })), 403)
 } })
 
 Deno.test({ name: "alert-router refuses no secret and a wrong secret", ...opts, fn: async () => {

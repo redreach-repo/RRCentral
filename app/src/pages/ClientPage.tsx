@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import SamplesOutBadge from '../components/handover/SamplesOutBadge'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { CLIENT_SECTIONS, filterClientRows, type Client360, type ClientFilter, type ClientSectionKey } from '../lib/client360'
@@ -140,6 +141,7 @@ export default function ClientPage() {
             </span>
           ) : null}
           {h.credit_hold ? <span className={styles.hold}>On credit hold</span> : null}
+          <SamplesOutBadge clientId={id} />
           {h.account_id ? <Link to={`/accounts/${h.account_id}`}>Account page</Link> : null}
         </div>
       </header>
