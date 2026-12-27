@@ -117,6 +117,10 @@ const DocumentPage = lazy(() => import('./pages/DocumentPage'))
 const ClientPortalPage = lazy(() => import('./pages/ClientPortalPage'))
 const QuoteAcceptPage = lazy(() => import('./pages/QuoteAcceptPage'))
 const ClientSharePage = lazy(() => import('./pages/ClientSharePage'))
+const DropOffPage = lazy(() => import('./pages/DropOffPage'))
+const MagicReceiptPage = lazy(() => import('./pages/MagicReceiptPage'))
+const SamplesPage = lazy(() => import('./pages/SamplesPage'))
+const DeliverSignPage = lazy(() => import('./pages/DeliverSignPage'))
 
 /** Staff (VA, freelancers) only work on their accounts, so their home is the account list. */
 function HomeRoute() {
@@ -165,6 +169,8 @@ export default function App() {
             {/* One-Link client page: signed, expiring link scoped to one client and project; no sign in. */}
             <Route path="/share" element={<ClientSharePage />} />
             <Route path="/sign" element={<LegalSignPage />} />
+            <Route path="/dropoff" element={<DropOffPage />} />
+            <Route path="/receipt" element={<MagicReceiptPage />} />
             {/* AI connector PDF renderer only: signs in with a 2 minute read-only render login from the link. */}
             <Route path="/render-pdf/:type/:id" element={<DocumentPage renderMode />} />
             <Route
@@ -269,6 +275,8 @@ export default function App() {
               <Route path="receivables" element={<ArAgingPage />} />
               <Route path="quote-followup" element={<QuoteFollowUpPage />} />
               <Route path="delivery-notes" element={<DeliveryNotesPage />} />
+              <Route path="samples" element={<SamplesPage />} />
+              <Route path="field/deliver/:id" element={<DeliverSignPage />} />
               <Route path="customer-files" element={<CustomerFilesPage />} />
               <Route path="catalog" element={<CatalogPage />} />
               <Route path="inventory" element={<InventoryPage />} />

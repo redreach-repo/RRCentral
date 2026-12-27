@@ -3,6 +3,8 @@
 // Sends the queued alerts in alert_deliveries over WhatsApp, Telegram and
 // email (in-app alerts need no sending). Each run:
 //   1. queues overdue invoice alerts (rr_alert_scan_overdue; once per invoice)
+//      and overdue sample alerts (rr_alert_scan_samples, Field Handover; held
+//      for order never nags). Before the Field Handover SQL runs this is skipped.
 //   2. claims up to 100 pending rows (rr_alert_claim: each row once, so a
 //      second worker or a retry can never send the same alert twice)
 //   3. sends each once and marks it sent, failed or skipped (no address,
@@ -63,7 +65,9 @@ Deno.serve(withErrorLog("alert-router", async (req) => {
   }
 
   const sb = serviceDb()
-  const { data: queued } = await sb.rpc("rr_alert_scan_overdue")
+  const { data: queuedInvoices } = await sb.rpc("rr_alert_scan_overdue")
+  const { data: queuedSamples } = await sb.rpc("rr_alert_scan_samples").then((r) => r, () => ({ data: 0 }))
+  const queued = (Number(queuedInvoices) || 0) + (Number(queuedSamples) || 0)
   const { data: claimed, error: claimErr } = await sb.rpc("rr_alert_claim", { p_limit: 100 })
   if (claimErr) return json({ error: claimErr.message }, 500)
   const rows = (claimed || []) as Delivery[]

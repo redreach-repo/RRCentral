@@ -3,6 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
 import type { ChainStart } from '../lib/documentChain'
 import { Link, useSearchParams } from 'react-router-dom'
+import HeldSampleBanner from '../components/handover/HeldSampleBanner'
+import { sampleOrderLines } from '../lib/handover/fieldHandover'
+import { clientName as sampleClientName, getSample, linkSampleToDocument } from '../lib/handover/handoverStore'
 import { format } from 'date-fns'
 import { Plus, Trash2, Wallet } from 'lucide-react'
 import { getInvoicePayLink } from '../lib/invoicePayLinkStore'
@@ -228,6 +231,8 @@ export default function InvoicesPage() {
   const [dnNoteId, setDnNoteId] = useState<string | null>(null)
   const [dnBusy, setDnBusy] = useState(false)
   const [form, setForm] = useState<InvoiceForm>(emptyForm())
+  /** Set when the invoice was started from a sample's kept items; linked on save. */
+  const [fromSampleId, setFromSampleId] = useState<string | null>(null)
   const billTo = useClientBillTo(clients)
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null)
@@ -374,6 +379,7 @@ export default function InvoicesPage() {
 
   function openCreate() {
     setEditing(null)
+    setFromSampleId(null)
     setContractClash([])
     setPoTake(null)
     setPoTakeTouched(false)
@@ -653,6 +659,37 @@ export default function InvoicesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromDnParam, loading])
 
+  // Opened from a sample (Add Kept Items to Invoice): /invoices?fromSample=<id>.
+  const fromSampleParam = searchParams.get('fromSample') || ''
+  useEffect(() => {
+    if (!fromSampleParam || loading) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('fromSample')
+    setSearchParams(next, { replace: true })
+    void (async () => {
+      try {
+        const sample = await getSample(fromSampleParam)
+        if (!sample) {
+          showToast('That sample was not found.', 'error')
+          return
+        }
+        const lines = sampleOrderLines(sample.sample_loan_items || [], 'kept')
+        openCreate()
+        setFromSampleId(sample.id)
+        setForm((f) => ({
+          ...f,
+          client: sampleClientName(sample),
+          description: `Samples kept ${sample.sample_code}`,
+          items: lines.length ? lines.map((l) => newDraftLine(l)) : f.items,
+        }))
+        showToast(lines.length ? `Filled with the kept items from ${sample.sample_code}. Check prices, then save.` : `${sample.sample_code} has no kept items yet`, lines.length ? 'success' : 'info')
+      } catch (e) {
+        showToast(errorMessage(e, 'Could not read the sample'), 'error')
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromSampleParam, loading])
+
   function updateItem(key: string, patch: Partial<DraftLineItem>) {
     setForm((f) => ({
       ...f,
@@ -795,6 +832,10 @@ export default function InvoicesPage() {
         }
       }
       await savePoTake(invoiceId)
+      if (fromSampleId && invoiceId) {
+        await linkSampleToDocument(fromSampleId, 'invoice', invoiceId).catch(() => undefined)
+        setFromSampleId(null)
+      }
       try {
         await stampInvoiceOnDeliveryNotes({ noteId: dnNoteId, invoiceRef: reference, oldInvoiceRef: editing?.reference_number })
       } catch {
@@ -1638,6 +1679,17 @@ export default function InvoicesPage() {
         </div>
 
         <div style={editorPanelStyle(editorSection === 'lines')}>
+        {form.client.trim() && !editing?.reference_number?.match(/^RR-/i) ? (
+          <HeldSampleBanner
+            clientName={form.client}
+            lines={form.items}
+            docType="invoice"
+            docId={editing?.reference_number || form.reference_number || ''}
+            makeLine={(p) => newDraftLine(p)}
+            onApply={(items) => setForm((f) => ({ ...f, items }))}
+            onDone={(m) => showToast(`${m}. Save the invoice to keep the change.`, 'success')}
+          />
+        ) : null}
         <InvoiceDnPanel
           client={form.client}
           invoiceRef={editing?.reference_number || ''}

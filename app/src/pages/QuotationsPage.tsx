@@ -2,6 +2,8 @@ import { roundTo } from '../lib/numberFormat'
 import { amountText, decimalText, moneyOrZero, multiply, toNumber } from '../lib/money/index'
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment } from 'react'
 import DocumentChainModal from '../components/documents/DocumentChainModal'
+import { sampleOrderLines } from '../lib/handover/fieldHandover'
+import { clientName as sampleClientName, getSample, linkSampleToDocument } from '../lib/handover/handoverStore'
 import type { ChainStart } from '../lib/documentChain'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -252,6 +254,8 @@ export default function QuotationsPage() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [editorSection, setEditorSection] = useState<EditorSection>('basics')
   const [editing, setEditing] = useState<Quotation | null>(null)
+  /** Set when the quote was started from a sample (Convert Sample to Quote); linked on first save. */
+  const [fromSampleId, setFromSampleId] = useState<string | null>(null)
   const [form, setForm] = useState<QuoteForm>(emptyForm())
   const billTo = useClientBillTo(clients)
   const [saving, setSaving] = useState(false)
@@ -575,6 +579,44 @@ export default function QuotationsPage() {
     })()
   }, [searchParams, loading, setSearchParams, settings])
 
+  // Convert Sample to Quote (/quotations?fromSample=<id>, &kept=1 for kept items only).
+  useEffect(() => {
+    const sampleId = searchParams.get('fromSample')
+    if (!sampleId || loading) return
+    const keptOnly = searchParams.get('kept') === '1'
+    setSearchParams({}, { replace: true })
+    void (async () => {
+      try {
+        const sample = await getSample(sampleId)
+        if (!sample) {
+          showToast('That sample was not found.', 'error')
+          return
+        }
+        const lines = sampleOrderLines(sample.sample_loan_items || [], keptOnly ? 'kept' : 'all')
+        const client = sampleClientName(sample)
+        setEditing(null)
+        billTo.reset()
+        if (client) billTo.prefillFor(client)
+        setFromSampleId(sample.id)
+        setForm(
+          emptyForm({
+            client,
+            ...contactFieldsForClient(client),
+            description: keptOnly ? `Samples kept ${sample.sample_code}` : `Quote from samples ${sample.sample_code}`,
+            payment_terms: settings.paymentTerms || PAYMENT_TERMS[0],
+            delivery_terms: settings.deliveryTerms || DELIVERY_TERMS[0],
+            moq: settings.moqDefault || '50',
+            items: lines.length ? lines.map((l) => newDraftLine(l)) : [newDraftLine()],
+          }),
+        )
+        setEditorSection('basics'); setEditorOpen(true)
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : 'Could not read the sample', 'error')
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, loading])
+
   const filtered = useMemo(() => {
     let list = quotes
     if (tab !== 'All') list = list.filter((q) => q.status === tab)
@@ -810,6 +852,10 @@ export default function QuotationsPage() {
           const retry = await db.from('quotations').insert(stripOptionalQuoteColumns(insertRow))
           if (retry.error) throw retry.error
         } else if (error) throw error
+      }
+      if (fromSampleId && !editing) {
+        await linkSampleToDocument(fromSampleId, 'quote', quoteId).catch(() => undefined)
+        setFromSampleId(null)
       }
 
       // Every line gets an SKU and a catalog / inventory record so it can be recalled later.

@@ -213,4 +213,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261373090000_account_trust', label: 'Account trust: which roles need two step sign in, signed-in devices, instant offboarding, audit on WhatsApp and Telegram permissions', table: 'app_users', column: 'offboarded_at' },
   { migration: '20261373090100_client_links_project_room', label: 'Project room (drawings, BOQ, site photos, updates, milestone links) and signed One-Link client pages with e-sign', table: 'client_portal_links' },
   { migration: '20261373090200_alert_router', label: 'Alert router: each person picks in-app, WhatsApp, Telegram or email for quote approvals, client messages and overdue invoices', table: 'alert_deliveries' },
+  { migration: '20261374090000_field_handover', label: 'Field Handover: samples tracker, signed deliveries, drop-off and receipt links, private photo storage', table: 'sample_loans', column: 'sample_code' },
 ]

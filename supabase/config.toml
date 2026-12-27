@@ -169,3 +169,6 @@ verify_jwt = false
 
 [functions.alert-router]
 verify_jwt = false
+
+[functions.field-handover]
+verify_jwt = false

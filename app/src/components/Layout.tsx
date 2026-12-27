@@ -334,6 +334,7 @@ export default function Layout() {
       '/receivables',
       '/client-pos',
       '/delivery-notes',
+      '/samples',
       '/follow-ups',
       '/customer-files',
       '/expenses',

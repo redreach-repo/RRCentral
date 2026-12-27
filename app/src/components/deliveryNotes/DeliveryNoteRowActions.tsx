@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronDown, ChevronUp, ExternalLink, Pencil, Receipt, Trash2, Workflow } from 'lucide-react'
+import { ChevronDown, ChevronUp, ExternalLink, PenLine, Pencil, Receipt, Trash2, Workflow } from 'lucide-react'
 import type { DeliveryNote } from '../../lib/types'
 import styles from '../../styles/rowActions.module.css'
 
@@ -42,6 +42,9 @@ export default function DeliveryNoteRowActions({
       <button type="button" className={styles.btn} onClick={() => onEdit(note)}>
         <Pencil size={13} /> Edit
       </button>
+      <Link to={`/field/deliver/${encodeURIComponent(note.id)}`} className={styles.btnLink}>
+        <PenLine size={13} /> {note.delivered_signed_at ? 'Signed receipt' : 'Deliver & Sign'}
+      </Link>
       <Link to={`/document/delivery-note/${note.id}`} className={styles.btnLink}>
         <ExternalLink size={13} /> PDF / Print
       </Link>

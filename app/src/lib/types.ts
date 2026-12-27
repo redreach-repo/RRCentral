@@ -432,6 +432,20 @@ export interface DeliveryNote {
   client_po_id?: string | null
   /** The invoice number that billed this delivery. */
   invoice_ref?: string
+  /** Field Handover (20261374090000_field_handover.sql). */
+  source_quote_id?: string | null
+  source_po_id?: string | null
+  recipient_name?: string | null
+  recipient_email?: string | null
+  recipient_phone?: string | null
+  handed_over_by?: string | null
+  site_location?: string | null
+  delivered_signature_path?: string | null
+  delivered_signed_at?: string | null
+  delivered_gps?: Record<string, unknown> | null
+  delivery_photo_paths?: string[] | null
+  receipt_emailed_at?: string | null
+  receipt_emailed_to?: string | null
   created_by: string
   updated_by: string
   created_at: string

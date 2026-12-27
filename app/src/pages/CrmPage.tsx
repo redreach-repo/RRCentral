@@ -70,6 +70,8 @@ import EmailComposeModal from '../components/EmailComposeModal'
 import LinkDriveFileModal from '../components/LinkDriveFileModal'
 import SaveToFolderPrompt from '../components/SaveToFolderPrompt'
 import WebsiteInquiriesPanel from '../site/components/WebsiteInquiriesPanel'
+import MyDaySamplesPanel from '../components/handover/MyDaySamplesPanel'
+import SamplesOutBadge from '../components/handover/SamplesOutBadge'
 import CrmLogTouchModal, { type LogTouchPayload } from '../components/CrmLogTouchModal'
 import CrmPipelineBoard from '../components/CrmPipelineBoard'
 import CustomFieldsCard from '../components/CustomFieldsCard'
@@ -1259,6 +1261,8 @@ export default function CrmPage() {
         }}
       />
 
+      <MyDaySamplesPanel />
+
       {!loading && unlinkedCrmCount > 0 ? (
         <div
           role="status"
@@ -1768,6 +1772,7 @@ export default function CrmPage() {
                 <h3 style={{ margin: 0, fontSize: 16, wordBreak: 'break-word' }}>
                   {editing ? form.company_name || editing.company_name : 'Add company'}
                 </h3>
+                {editing ? <SamplesOutBadge dealId={editing.id} clientName={editing.company_name} /> : null}
                 {editing ? (
                   <p className={resp.sheetMeta} style={{ marginTop: 4, marginBottom: 0 }}>
                     {[

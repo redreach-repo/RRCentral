@@ -75,6 +75,7 @@ import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../l
 import { parseDeliveryNoteForm } from '../lib/schemas/deliveryNote'
 import { parseDeliveryNoteFromQuoteForm } from '../lib/schemas/deliveryNoteFromQuote'
 import { newDraftLine, type DraftLineItem } from '../lib/lineItems'
+import HeldSampleBanner from '../components/handover/HeldSampleBanner'
 import { sortByDateDesc } from '../lib/finance'
 import {
   buttonDangerStyle,
@@ -936,6 +937,17 @@ export default function DeliveryNotesPage() {
         </div>
 
         <div style={editorPanelStyle(editorSection === 'lines')}>
+        {editing ? (
+          <HeldSampleBanner
+            clientName={editing.client}
+            lines={form.items}
+            docType="delivery_note"
+            docId={editing.reference_number}
+            makeLine={(p) => newDraftLine(p)}
+            onApply={(items) => setForm((f) => ({ ...f, items }))}
+            onDone={(m) => showToast(`${m}. Save the delivery note to keep the new quantities.`, 'success')}
+          />
+        ) : null}
         <div style={{ maxWidth: 360 }}>{renderPoPicker('Link client PO (tracks the PO quantity)')}</div>
         <div style={{ margin: '8px 0 6px', fontWeight: 600, fontSize: 13 }}>Quantities on this delivery</div>
         <p style={{ color: colors.muted, fontSize: 12, margin: '0 0 8px' }}>
