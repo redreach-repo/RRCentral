@@ -217,7 +217,7 @@ async function getPdf(ctx: ToolContext, kind: Kind, args: Row) {
   const k = KINDS[kind]
   const row = await findDocument(ctx, kind, args)
   const number = docNumber(kind, row)
-  const path = generatedPdfPath(kind, number)
+  const path = generatedPdfPath(kind, number, typeof row.tenant_id === "string" ? row.tenant_id : null)
   if (!path) throw new ToolError(`This ${k.label} has no number a PDF can be filed under.`)
   let rendered = false
   let renderError = ""

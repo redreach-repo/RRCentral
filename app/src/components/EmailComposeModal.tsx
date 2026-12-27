@@ -21,6 +21,7 @@ import {
 import { errorMessage } from '../lib/errors'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../lib/listIo'
 import { parseEmailComposeForm } from '../lib/schemas/emailCompose'
+import { companyNameOf } from '../lib/companyIdentity'
 
 const EMAIL_COMPOSE_CSV_COLUMNS = [
   'kind',
@@ -118,7 +119,7 @@ export default function EmailComposeModal({
     setSubject(defaultSubject || `Follow-up - ${companyName}`)
     setBody(
       defaultBody ||
-        `Dear ${p?.name || 'team'},\n\nI hope you are well.\n\nBest regards,\n${settings.companyName || 'Red Reach Middle East FZE'}`,
+        `Dear ${p?.name || 'team'},\n\nI hope you are well.\n\nBest regards,\n${companyNameOf(settings)}`,
     )
   }, [open, contacts, emails, defaultSubject, defaultBody, companyName, settings.companyName])
 

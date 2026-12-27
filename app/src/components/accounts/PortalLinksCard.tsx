@@ -191,7 +191,7 @@ export default function PortalLinksCard({
   }
 
   const message = (url: string, label: string) =>
-    `Hi ${label.split(' ')[0]}, here is your private Red Reach portal. You can see your requests, build progress, usage, monthly report, quotes and invoices, and send us files: ${url}`
+    `Hi ${label.split(' ')[0]}, here is your private client portal. You can see your requests, build progress, usage, monthly report, quotes and invoices, and send us files: ${url}`
 
   return (
     <section style={{ ...cardStyle, marginTop: 16 }} aria-label="Client portal">

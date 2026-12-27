@@ -119,7 +119,7 @@ Deno.serve(withErrorLog("alert-router", async (req) => {
     if (!u.active) return { ok: false, skip: true, error: "Member is not active" }
     if (d.channel === "email") {
       if (!u.email) return { ok: false, skip: true, error: "No email" }
-      if (!mailers.has(d.tenant_id)) mailers.set(d.tenant_id, await zohoMailer(sb).catch(() => null))
+      if (!mailers.has(d.tenant_id)) mailers.set(d.tenant_id, await zohoMailer(sb, d.tenant_id).catch(() => null))
       const mailer = mailers.get(d.tenant_id)
       if (!mailer) return { ok: false, skip: true, error: "Email (Zoho Mail) is not connected" }
       const r = await mailer([{ to: u.email, subject: d.title, body: text(d) }])

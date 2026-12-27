@@ -16,6 +16,13 @@ export type CopilotWorkflow =
   | 'dossier'
   | 'commitments'
 
+/** Hidden workflows used by Settings > Import Data (not listed in the Copilot drawer). */
+export type ImportWorkflow = 'import_map' | 'import_extract'
+export const IMPORT_WORKFLOWS: ImportWorkflow[] = ['import_map', 'import_extract']
+export function isImportWorkflow(v: unknown): v is ImportWorkflow {
+  return v === 'import_map' || v === 'import_extract'
+}
+
 export type WorkflowInfo = { id: CopilotWorkflow; label: string; hint: string; needsImage?: boolean; needsRecord?: 'client' | 'document' }
 
 export const COPILOT_WORKFLOWS: WorkflowInfo[] = [
@@ -46,7 +53,7 @@ export const GUARD_RAILS = [
   'When you mention a record, cite it as [label](path) using the path given in the data.',
 ].join('\n')
 
-export function systemPrompt(workflow: CopilotWorkflow, extra: { draftKind?: DraftKind; screen?: string } = {}): string {
+export function systemPrompt(workflow: CopilotWorkflow | ImportWorkflow, extra: { draftKind?: DraftKind; screen?: string } = {}): string {
   const lines = [GUARD_RAILS]
   if (extra.screen) lines.push(`The user is looking at: ${extra.screen}.`)
   switch (workflow) {
@@ -79,6 +86,16 @@ export function systemPrompt(workflow: CopilotWorkflow, extra: { draftKind?: Dra
       break
     case 'commitments':
       lines.push('From the timeline, list commitments made by either side (who, what, by when, record link) and the open next steps. Flag anything overdue.')
+      break
+    case 'import_map':
+      lines.push(
+        'You map spreadsheet columns to HighMast fields. You get the column headers, a few sample rows and the list of fields (key and label). Reply with JSON only: {"mapping":{"<header exactly as given>":"<field key>"}}. Map a header only when you are confident; leave it out otherwise. Never map two headers to the same field. Use only the field keys given.',
+      )
+      break
+    case 'import_extract':
+      lines.push(
+        'You read business documents (trade licences, VAT or TRN certificates, price lists, quotes, contact lists) and pull out rows for import. You get the list of fields (key and label). Reply with JSON only: {"rows":[{"<field key>":"<value>"}]}. One object per company, product or person found. Use only the field keys given, leave a key out when the document does not show it, never guess. Copy numbers without currency symbols. Dates as YYYY-MM-DD. At most 200 rows.',
+      )
       break
   }
   return lines.join('\n\n')
@@ -222,6 +239,41 @@ export function parseBusinessCard(text: string): CardDraft | null {
     country: str(j.country),
     followUp: `Follow up with ${name || company} after meeting`,
   }
+}
+
+/** AI column mapping: only real headers and field keys, each field once. */
+export function parseImportMapping(text: string, headers: string[], fieldKeys: string[]): Record<string, string> {
+  const j = extractJson(text)
+  const raw = j && typeof j.mapping === 'object' && j.mapping && !Array.isArray(j.mapping) ? (j.mapping as Record<string, unknown>) : {}
+  const keys = new Set(fieldKeys)
+  const known = new Set(headers)
+  const used = new Set<string>()
+  const out: Record<string, string> = {}
+  for (const [h, k] of Object.entries(raw)) {
+    if (!known.has(h) || typeof k !== 'string' || !keys.has(k) || used.has(k)) continue
+    out[h] = k
+    used.add(k)
+  }
+  return out
+}
+
+/** AI document rows: plain strings for known field keys only, at most 200 rows. */
+export function parseImportRows(text: string, fieldKeys: string[]): Record<string, string>[] {
+  const j = extractJson(text)
+  const list = j && Array.isArray(j.rows) ? (j.rows as unknown[]) : []
+  const keys = new Set(fieldKeys)
+  const out: Record<string, string>[] = []
+  for (const item of list.slice(0, 200)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const row: Record<string, string> = {}
+    for (const [k, v] of Object.entries(item as Record<string, unknown>)) {
+      if (!keys.has(k)) continue
+      const val = scrubEmDashes(str(v)).slice(0, 2000)
+      if (val) row[k] = val
+    }
+    if (Object.keys(row).length) out.push(row)
+  }
+  return out
 }
 
 /** Extract markdown links that point inside the app, for the citation list under an answer. */

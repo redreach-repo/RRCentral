@@ -8,6 +8,7 @@ import {
 } from './lineItems'
 import { withoutSoftDeleted } from './softDelete'
 import type { DeliveryNote, LineItem } from './types'
+import { APP_SETTINGS_CONFLICT } from './settingsKeys'
 
 export const DELIVERY_NOTES_STORE_KEY = 'delivery_notes_store'
 
@@ -58,7 +59,7 @@ async function readBlob(): Promise<DeliveryNotesStoreBlob> {
 async function writeBlob(blob: DeliveryNotesStoreBlob): Promise<void> {
   const { error } = await db.from('app_settings').upsert(
     { key: DELIVERY_NOTES_STORE_KEY, value: JSON.stringify(blob) },
-    { onConflict: 'key' },
+    { onConflict: APP_SETTINGS_CONFLICT },
   )
   if (error) throw asError(error, 'Could not save delivery note')
 }

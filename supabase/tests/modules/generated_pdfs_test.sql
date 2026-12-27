@@ -85,7 +85,7 @@ begin
                       'hm_pdf_render', doc)::text, true);
 end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
-insert into public.app_settings (key, value) values ('companyName', 'Red Reach Test FZE') on conflict (key) do update set value = excluded.value;
+insert into public.app_settings (key, value) values ('companyName', 'Red Reach Test FZE') on conflict (tenant_id, key) do update set value = excluded.value;
 insert into public.crm (company_name) values ('PDF Test LLC');
 
 select pg_temp.login_ai('e6920000-0000-4000-8000-000000000001');

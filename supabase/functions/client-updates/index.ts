@@ -42,6 +42,7 @@ import {
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { zohoMailer } from "../_shared/zohoMail.ts"
 import { serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -109,13 +110,16 @@ Deno.serve(withErrorLog("client-updates", async (req) => {
     if (action === "build") {
       const { data: allowed } = await userDb.rpc("rr_is_manager_or_admin")
       if (allowed !== true) return json({ error: "Only managers and admins can build the weekly updates" }, 403)
+      const { data: myTenant } = await userDb.rpc("rr_my_tenant_id")
+      if (myTenant !== platformTenantId()) return json({ error: "This job runs for the Red Reach workspace only" }, 403)
     } else {
       const { data: allowed } = await userDb.rpc("rr_is_staff")
       if (allowed !== true) return json({ error: "Only admins, managers and sales can send updates to clients" }, 403)
     }
   }
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), platformTenantId())
   const { data: settingRows } = await sb.from("app_settings").select("key, value").in("key", ["companyName", "whatsappCountryCode"])
   const settings: Record<string, string> = {}
   for (const r of (settingRows || []) as { key: string; value: string }[]) settings[r.key] = String(r.value ?? "")

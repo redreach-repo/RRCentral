@@ -7,6 +7,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { withErrorLog } from '../_shared/functionHealth.ts'
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -55,7 +56,8 @@ Deno.serve(withErrorLog('teetribe-order-sync', async (req) => {
     })
   }
 
-  const sb = createClient(url, key, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(url, key, { auth: { persistSession: false } }), platformTenantId())
   const name = (body.inquiry.name || 'Tee Tribe customer').slice(0, 200)
   const email = body.inquiry.email.slice(0, 320)
   const phone = (body.inquiry.phone || '').slice(0, 50)

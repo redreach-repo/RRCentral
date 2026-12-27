@@ -16,7 +16,7 @@ values ('f5000000-0000-4000-8000-000000000001', 'E-1', 'Old Row', 23456.78, 'AE0
 insert into public.wanders_passengers (id, tenant_id, passport_number)
 values ('f5000000-0000-4000-8000-0000000000a1', 'a0000000-0000-4000-8000-000000000001', 'N1234567');
 insert into public.app_settings (key, value) values ('a1_test_refresh_token', 'tok-SECRET-123')
-on conflict (key) do update set value = excluded.value;
+on conflict (tenant_id, key) do update set value = excluded.value;
 update vault.decrypted_secrets set name = 'hm_fle_key_v1' where name = 'parked';
 select pg_temp.expect((select basic_salary_enc is null from public.hr_employees where id = 'f5000000-0000-4000-8000-000000000001'), 'old row starts unencrypted');
 
@@ -47,7 +47,7 @@ select pg_temp.expect((select emirates_id_enc like 'fle:v1:%' and passport_no_en
 
 -- Enforce everywhere, then a raw dump of the tables shows no plain sensitive value
 insert into public.app_settings (key, value) values ('fle.enforce.hr', 'true'), ('fle.enforce.wanders', 'true'), ('fle.enforce.settings', 'true')
-on conflict (key) do update set value = 'true';
+on conflict (tenant_id, key) do update set value = 'true';
 select public.rr_fle_backfill(s, false) from unnest(array['hr', 'wanders', 'settings', 'payroll']) s;
 select pg_temp.expect(
   (select string_agg(row_to_json(t)::text, ' ') from public.hr_employees t where id = 'f5000000-0000-4000-8000-000000000001')
@@ -111,7 +111,7 @@ select pg_temp.expect(
 -- Rate limit
 reset role;
 set local request.jwt.claim.sub = '';
-insert into public.app_settings (key, value) values ('fle.reveal_limit_per_10min', '3') on conflict (key) do update set value = '3';
+insert into public.app_settings (key, value) values ('fle.reveal_limit_per_10min', '3') on conflict (tenant_id, key) do update set value = '3';
 select pg_temp.login('admin');
 select public.rr_fle_reveal('hr.iban', 'f5000000-0000-4000-8000-000000000001') from generate_series(1, 3);
 select pg_temp.expect(

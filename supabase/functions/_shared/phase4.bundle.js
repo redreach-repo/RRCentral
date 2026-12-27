@@ -492,6 +492,10 @@ function lineMoney(qty, unitPrice, vatRate, currency) {
 }
 
 // src/lib/phase4/copilot.ts
+var IMPORT_WORKFLOWS = ["import_map", "import_extract"];
+function isImportWorkflow(v) {
+  return v === "import_map" || v === "import_extract";
+}
 var COPILOT_WORKFLOWS = [
   { id: "briefing", label: "Morning briefing", hint: "Overdue invoices, quotes waiting, expiries and today" },
   { id: "ask", label: "Ask HighMast", hint: "Questions about your clients, quotes and invoices, with links" },
@@ -547,6 +551,16 @@ function systemPrompt(workflow, extra = {}) {
       break;
     case "commitments":
       lines.push("From the timeline, list commitments made by either side (who, what, by when, record link) and the open next steps. Flag anything overdue.");
+      break;
+    case "import_map":
+      lines.push(
+        'You map spreadsheet columns to HighMast fields. You get the column headers, a few sample rows and the list of fields (key and label). Reply with JSON only: {"mapping":{"<header exactly as given>":"<field key>"}}. Map a header only when you are confident; leave it out otherwise. Never map two headers to the same field. Use only the field keys given.'
+      );
+      break;
+    case "import_extract":
+      lines.push(
+        'You read business documents (trade licences, VAT or TRN certificates, price lists, quotes, contact lists) and pull out rows for import. You get the list of fields (key and label). Reply with JSON only: {"rows":[{"<field key>":"<value>"}]}. One object per company, product or person found. Use only the field keys given, leave a key out when the document does not show it, never guess. Copy numbers without currency symbols. Dates as YYYY-MM-DD. At most 200 rows.'
+      );
       break;
   }
   return lines.join("\n\n");
@@ -644,6 +658,37 @@ function parseBusinessCard(text) {
     country: str(j.country),
     followUp: `Follow up with ${name || company} after meeting`
   };
+}
+function parseImportMapping(text, headers, fieldKeys) {
+  const j = extractJson(text);
+  const raw = j && typeof j.mapping === "object" && j.mapping && !Array.isArray(j.mapping) ? j.mapping : {};
+  const keys = new Set(fieldKeys);
+  const known = new Set(headers);
+  const used = /* @__PURE__ */ new Set();
+  const out = {};
+  for (const [h, k] of Object.entries(raw)) {
+    if (!known.has(h) || typeof k !== "string" || !keys.has(k) || used.has(k)) continue;
+    out[h] = k;
+    used.add(k);
+  }
+  return out;
+}
+function parseImportRows(text, fieldKeys) {
+  const j = extractJson(text);
+  const list = j && Array.isArray(j.rows) ? j.rows : [];
+  const keys = new Set(fieldKeys);
+  const out = [];
+  for (const item of list.slice(0, 200)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = {};
+    for (const [k, v] of Object.entries(item)) {
+      if (!keys.has(k)) continue;
+      const val = scrubEmDashes(str(v)).slice(0, 2e3);
+      if (val) row[k] = val;
+    }
+    if (Object.keys(row).length) out.push(row);
+  }
+  return out;
 }
 function citations(text) {
   const out = [];
@@ -2085,6 +2130,7 @@ export {
   FORMAT_ADAPTERS,
   GUARD_RAILS,
   HELP_TEXT,
+  IMPORT_WORKFLOWS,
   INTENT_PROMPT,
   META_SIGNUP_ORIGINS,
   PAIR_CODE_MINUTES,
@@ -2147,6 +2193,7 @@ export {
   isBotTokenShape,
   isCreditReasonCode,
   isDisconnectEvent,
+  isImportWorkflow,
   isIsoCurrency,
   isMetaId,
   isPairCode,
@@ -2165,6 +2212,8 @@ export {
   parseBusinessCard,
   parseChatResponse,
   parseCommand,
+  parseImportMapping,
+  parseImportRows,
   parseIntent,
   parseQuoteDraft,
   parseReceipt,

@@ -238,7 +238,7 @@ function prettyDate(iso: string): string {
 }
 
 /** A4 PDF: summary, then every line with income in green (+) and expenses in red (−). */
-export function statementPdf(st: Statement, companyName = 'RED REACH'): jsPDF {
+export function statementPdf(st: Statement, companyName = ''): jsPDF {
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
   const W = 210
   const H = 297

@@ -126,7 +126,7 @@ const str = (v: string, s?: number): Cell => ({ t: 's', v, s })
 const num = (v: number, s?: number): Cell => ({ t: 'n', v: roundAmount(v), s })
 const amt = (n: number) => toDecimalString(moneyOrZero(n, 'AED'))
 
-export function statementXlsx(st: Statement, companyName = 'RED REACH'): Uint8Array {
+export function statementXlsx(st: Statement, companyName = ''): Uint8Array {
   const rows: Cell[][] = []
   const t = st.totals
   const netNum = (v: number, bold = true) =>

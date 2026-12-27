@@ -1,4 +1,8 @@
-// Admin-only: create or update a Supabase Auth user password for @redreach.ae
+// Admin-only: create or update a Supabase Auth user password for a member of
+// the caller's OWN workspace (multi-tenant, 2026-12-27). The target email must
+// already be an app_users row in the same tenant, so one company's admin can
+// never set another company's password. The platform (Red Reach) workspace
+// keeps its @redreach.ae rule.
 // staff, or reset another person's two step sign in (lost phone).
 // Both need the admin's own session to have finished two step sign in (aal2).
 // The only admin's own lost phone is recovered from the Supabase dashboard
@@ -59,9 +63,23 @@ function adminClient() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-function assertAllowedEmail(email: string) {
-  if (!email.includes("@") || !email.endsWith(`@${ALLOWED_DOMAIN}`)) {
-    throw new HttpError(400, `Only @${ALLOWED_DOMAIN} emails are allowed`)
+/**
+ * The target must be a team member of the caller's own workspace. The platform
+ * workspace (Red Reach) also keeps its company domain rule.
+ */
+async function assertSameTenantMember(admin: ReturnType<typeof adminClient>, email: string, callerEmail: string) {
+  if (!email.includes("@")) throw new HttpError(400, "Enter a valid email")
+  const esc = (v: string) => v.replace(/[\\%_]/g, "\\$&")
+  const [{ data: me }, { data: member }] = await Promise.all([
+    admin.from("app_users").select("tenant_id").ilike("email", esc(callerEmail)).maybeSingle(),
+    admin.from("app_users").select("tenant_id").ilike("email", esc(email)).maybeSingle(),
+  ])
+  if (!me?.tenant_id || !member || member.tenant_id !== me.tenant_id) {
+    throw new HttpError(404, "Add this person under Settings, Users first (they must be in your workspace)")
+  }
+  const { data: tenant } = await admin.from("tenants").select("is_platform_admin").eq("id", me.tenant_id).maybeSingle()
+  if (tenant?.is_platform_admin && !email.endsWith(`@${ALLOWED_DOMAIN}`)) {
+    throw new HttpError(400, `Only @${ALLOWED_DOMAIN} emails are allowed in this workspace`)
   }
 }
 
@@ -151,7 +169,7 @@ Deno.serve(withErrorLog("manage-auth-user", async (req: Request) => {
       const parsed = ResetTwoStepBody.safeParse(raw)
       if (!parsed.success) throw new HttpError(400, "Send the person's email and a short reason")
       const { email, reason } = parsed.data
-      assertAllowedEmail(email)
+      await assertSameTenantMember(admin, email, callerEmail)
       if (email === callerEmail) {
         throw new HttpError(400, "You cannot reset your own two step here. Use Remove my authenticator, or the Supabase dashboard if you lost your phone (docs/TWO_STEP_RECOVERY.md).")
       }
@@ -229,7 +247,7 @@ Deno.serve(withErrorLog("manage-auth-user", async (req: Request) => {
     const { email, password } = parsed.data
     const name = parsed.data.name || ""
 
-    assertAllowedEmail(email)
+    await assertSameTenantMember(admin, email, callerEmail)
 
     const existingId = await findAuthUserId(admin, email)
     if (existingId) {

@@ -55,7 +55,7 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   "worshiphub-read": { kind: "team member JWT", pattern: /if \(!authHeader[\s\S]*rr_is_member[\s\S]*member !== true/ },
   "worshiphub-manage": { kind: "admin JWT", pattern: /if \(!authHeader[\s\S]*rr_is_admin[\s\S]*isAdmin !== true/ },
   "admin-view-as": { kind: "admin JWT with two step done, request checked by the database", pattern: /admin\.auth\.getUser\(jwt\)[\s\S]*if \(whoErr \|\| !email\)[\s\S]*aal !== "aal2"[\s\S]*rr_view_as_issue/ },
-  "hm-provision-workspace": { kind: "provision secret or admin JWT", pattern: /WORKSPACE_PROVISION_SECRET[\s\S]*x-provision-secret[\s\S]*rr_is_admin/ },
+  "hm-provision-workspace": { kind: "provision secret or platform admin JWT", pattern: /WORKSPACE_PROVISION_SECRET[\s\S]*x-provision-secret[\s\S]*rr_is_platform_admin/ },
   // Phase 4: callerFrom (supabase/functions/_shared/phase4Http.ts) reads the JWT with auth.getUser and the active member row.
   "ai-provider-manage": { kind: "signed in admin (JWT read in code)", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*rr_is_admin[\s\S]*isAdmin !== true/ },
   "ai-copilot": { kind: "signed in team member (JWT read in code), not viewers", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*caller\.role === "viewer"/ },
@@ -66,6 +66,8 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   "telegram-webhook": { kind: "Telegram secret token header, then linked member only", pattern: /verifyTelegramSecret\([\s\S]*status: 401[\s\S]*unlinked_refused/ },
   "client-link": { kind: "signed in admin, manager or Sales to make links; HMAC signed, expiring link token checked against its stored row for the rest", pattern: /callerFrom\(req\)[\s\S]*SHARE_ROLES\.has\(caller\.role\)[\s\S]*verifyClientLink\(secret, body\.token[\s\S]*if \(!check\.ok\)[\s\S]*linkRowProblem\(link, claims, now\)/ },
   "field-handover": { kind: "signed in admin, manager or Sales for team actions; hashed single-use drop-off or receipt token checked against its stored row for the rest", pattern: /\.eq\("token_hash", await sha256Hex\(token\)\)[\s\S]*callerFrom\(req\)[\s\S]*TEAM_ROLES\.has\(caller\.role\)[\s\S]*isHandoverToken\(token\)[\s\S]*tokenRow\(sb, token\)[\s\S]*handoverTokenState\(row, purpose\)/ },
+  "tenant-signup": { kind: "public company signup (honeypot, fill time, rate limits); hashed single-use setup token checked by the database", pattern: /looksLikeBot\(body\)[\s\S]*rateLimitAllow\([\s\S]*isSetupToken\(body\.token\)[\s\S]*sha256Hex\(body\.token\)[\s\S]*rr_tenant_invite_peek[\s\S]*state !== "ok"[\s\S]*rr_tenant_invite_consume/ },
+  "tenant-admin": { kind: "signed in Red Reach platform admin (JWT read in code, rr_is_platform_admin)", pattern: /callerFrom\(req\)[\s\S]*if \(!caller\)[\s\S]*rr_is_platform_admin[\s\S]*isPlatform !== true/ },
   "alert-router": { kind: "cron secret or admin/manager JWT", pattern: /x-cron-secret[\s\S]*ALERT_CRON_SECRET[\s\S]*sameSecret\([\s\S]*callerFrom\(req\)[\s\S]*Admins and managers only" }, 403/ },
 }
 
@@ -427,6 +429,20 @@ Deno.test({ name: "field-handover refuses a missing or malformed token, and team
   assertEquals(await call(fn, post(fn, { action: "submit", token: "short", recipient_name: "X", signature_path: "a/b" })), 404)
   assertEquals(await call(fn, post(fn, { action: "send_receipt", target_type: "sample_loan", target_id: "00000000-0000-4000-8000-000000000001", to: "a@b.co" })), 403)
   assertEquals(await call(fn, post(fn, { action: "ai_items", text: "3 polos" })), 403)
+} })
+
+Deno.test({ name: "tenant-signup drops bots quietly, checks the form and refuses a malformed setup token", ...opts, fn: async () => {
+  const fn = "tenant-signup"
+  assertEquals(await call(fn, post(fn, {})), 400)
+  assertEquals(await call(fn, post(fn, { action: "register", website: "http://spam.example", started_at: 1 })), 200)
+  assertEquals(await call(fn, post(fn, { action: "register", started_at: Date.now() - 60_000, company_name: "X" })), 400)
+  assertEquals(await call(fn, post(fn, { action: "invite_check", token: "guess" })), 400)
+  assertEquals(await call(fn, post(fn, { action: "invite_accept", token: "A".repeat(64), password: "letters and 123" })), 400)
+} })
+
+Deno.test({ name: "tenant-admin needs a signed in platform admin", ...opts, fn: async () => {
+  const fn = "tenant-admin"
+  assertEquals(await call(fn, post(fn, { action: "approve", request_id: "00000000-0000-4000-8000-000000000001" })), 401)
 } })
 
 Deno.test({ name: "alert-router refuses no secret and a wrong secret", ...opts, fn: async () => {

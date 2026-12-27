@@ -22,6 +22,7 @@ import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import { BILLING_LAST_RUN_KEY, billingSettings, ratesFromSettings, runBilling } from "./contractBillingRun.bundle.js"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -146,11 +147,14 @@ Deno.serve(withErrorLog("contract-invoices", async (req) => {
     })
     const { data: allowed } = await userDb.rpc("rr_is_manager_or_admin")
     if (allowed !== true) return json({ error: "Only managers and admins can run contract invoicing" }, 403)
+    const { data: myTenant } = await userDb.rpc("rr_my_tenant_id")
+    if (myTenant !== platformTenantId()) return json({ error: "This job runs for the Red Reach workspace only" }, 403)
     const { data: who } = await userDb.auth.getUser()
     runBy = who?.user?.email || RUN_BY
   }
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), platformTenantId())
   const settingRows = (await selectAll(sb, "app_settings", "key, value")) as { key: string; value: string }[]
   const settings: Record<string, string> = {}
   for (const r of settingRows) settings[r.key] = String(r.value ?? "")
@@ -175,7 +179,7 @@ Deno.serve(withErrorLog("contract-invoices", async (req) => {
     today: dubaiToday(),
   }) as { raised: number; refreshed: number; drafted: { accountName: string; description: string; total: number }[] }
 
-  await sb.from("app_settings").upsert({ key: BILLING_LAST_RUN_KEY, value: new Date().toISOString() }, { onConflict: "key" })
+  await sb.from("app_settings").upsert({ key: BILLING_LAST_RUN_KEY, value: new Date().toISOString() }, { onConflict: "tenant_id,key" })
 
   return json({
     raised: result.raised,

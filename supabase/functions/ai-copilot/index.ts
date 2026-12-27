@@ -1,5 +1,6 @@
 /**
- * Phase 4B: HighMast AI Copilot gateway. One endpoint, eight workflows, the
+ * Phase 4B: HighMast AI Copilot gateway. One endpoint, eight workflows (plus
+ * the two hidden Import Data helpers import_map and import_extract), the
  * tenant's own AI key (BYOK).
  *
  * Security:
@@ -20,8 +21,11 @@ import {
   DRAFT_KINDS,
   citations,
   compactContext,
+  isImportWorkflow,
   isWorkflow,
   parseBusinessCard,
+  parseImportMapping,
+  parseImportRows,
   parseReceipt,
   systemPrompt,
 } from "../_shared/phase4.bundle.js"
@@ -59,7 +63,11 @@ Deno.serve(withErrorLog("ai-copilot", async (req) => {
 
   const body = (await req.json().catch(() => ({}))) as Row
   const workflow = body.workflow
-  if (!isWorkflow(workflow)) return json({ error: "Pick a workflow" }, 400)
+  if (!isWorkflow(workflow) && !isImportWorkflow(workflow)) return json({ error: "Pick a workflow" }, 400)
+  const importFields = Array.isArray(body.fields)
+    ? (body.fields as Row[]).filter((f) => typeof f?.key === "string").slice(0, 40).map((f) => ({ key: String(f.key).slice(0, 60), label: String(f.label || f.key).slice(0, 80) }))
+    : []
+  const importHeaders = Array.isArray(body.headers) ? (body.headers as unknown[]).map((h) => String(h).slice(0, 120)).slice(0, 80) : []
   const question = typeof body.question === "string" ? body.question.trim().slice(0, 4000) : ""
   const pasted = typeof body.text === "string" ? body.text.slice(0, 20000) : ""
   const screen = typeof body.screen === "string" ? body.screen.slice(0, 80) : ""
@@ -111,6 +119,26 @@ Deno.serve(withErrorLog("ai-copilot", async (req) => {
       if (!b64) return json({ error: "Add a photo" }, 400)
       if ((b64.length * 3) / 4 > MAX_IMAGE_BYTES) return json({ error: "The photo is too large (6 MB at most)" }, 400)
       userContent = [{ type: "text", text: workflow === "receipt" ? "Read this receipt." : "Read this business card." }, { type: "image", mediaType: type, base64: b64 }]
+    } else if (workflow === "import_map") {
+      // Only the headers and up to 3 sample rows leave the browser, never the whole file.
+      if (!importHeaders.length || !importFields.length) return json({ error: "Send the headers and fields" }, 400)
+      const sample = Array.isArray(body.sample) ? (body.sample as unknown[]).slice(0, 3).map((r) => (Array.isArray(r) ? r.slice(0, 80).map((c) => String(c).slice(0, 120)) : [])) : []
+      userContent = JSON.stringify({ headers: importHeaders, sample, fields: importFields })
+    } else if (workflow === "import_extract") {
+      if (!importFields.length) return json({ error: "Pick what to import" }, 400)
+      const images = Array.isArray(body.images) ? (body.images as Row[]).slice(0, 4) : []
+      const parts: unknown[] = [{ type: "text", text: `Fields: ${JSON.stringify(importFields)}${pasted ? `\n\nDocument text:\n${pasted}` : ""}` }]
+      let bytes = 0
+      for (const img of images) {
+        const b64 = typeof img.base64 === "string" ? img.base64.replace(/^data:[^,]+,/, "") : ""
+        const type = typeof img.type === "string" && /^image\/(jpeg|png|webp)$/.test(img.type) ? img.type : "image/jpeg"
+        if (!b64) continue
+        bytes += (b64.length * 3) / 4
+        if (bytes > MAX_IMAGE_BYTES) return json({ error: "The pages are too large (6 MB at most per file)" }, 400)
+        parts.push({ type: "image", mediaType: type, base64: b64 })
+      }
+      if (parts.length === 1 && !pasted.trim()) return json({ error: "Add a PDF or image" }, 400)
+      userContent = parts
     } else if (workflow === "dossier" || workflow === "commitments") {
       if (!clientId) return json({ error: "Open a client page first" }, 400)
       const [client] = await rows(db.from("clients").select("id, company_name, primary_contact, email, mobile, address, trn, website, notes, account_id").eq("id", clientId).limit(1))
@@ -145,14 +173,16 @@ Deno.serve(withErrorLog("ai-copilot", async (req) => {
       feature: String(workflow),
       system,
       messages,
-      json: workflow === "receipt" || workflow === "card",
+      json: workflow === "receipt" || workflow === "card" || isImportWorkflow(workflow),
       reasoning: workflow === "clause_review" || workflow === "dossier",
-      maxTokens: workflow === "dossier" || workflow === "clause_review" ? 2000 : 1000,
+      maxTokens: workflow === "import_extract" ? 8000 : workflow === "dossier" || workflow === "clause_review" ? 2000 : 1000,
     })
     const reply: Row = { text: out.text, citations: citations(out.text), model: out.model, provider: out.provider }
     if (briefing) reply.briefing = briefing
     if (workflow === "receipt") reply.draft = parseReceipt(out.text)
     if (workflow === "card") reply.draft = parseBusinessCard(out.text)
+    if (workflow === "import_map") reply.mapping = parseImportMapping(out.text, importHeaders, importFields.map((f) => f.key))
+    if (workflow === "import_extract") reply.rows = parseImportRows(out.text, importFields.map((f) => f.key))
     return json(reply)
   } catch (e) {
     if (e instanceof AiNotConfigured) return json({ error: e.message, code: "not_configured", briefing }, 409)

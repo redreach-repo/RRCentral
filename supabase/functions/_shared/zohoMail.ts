@@ -13,7 +13,8 @@ function zohoUrl(raw: string): string {
   return url.origin
 }
 
-export async function zohoMailer(sb: SupabaseClient) {
+/** The Zoho Mail sender of ONE workspace (default: the platform tenant). */
+export async function zohoMailer(sb: SupabaseClient, tenantId?: string) {
   // Secret settings come through rr_app_secret() once they are encrypted (fle.enforce.settings).
   const s = await readAppSettings(sb, [
     "zohoClientId",
@@ -25,7 +26,7 @@ export async function zohoMailer(sb: SupabaseClient) {
     "zohoMailEnabled",
     "email",
     "zohoMailFrom",
-  ])
+  ], tenantId)
   if (!s.zohoClientId || !s.zohoClientSecret || !s.zohoRefreshToken || (s.zohoMailEnabled || "no").toLowerCase() !== "yes") {
     return null
   }

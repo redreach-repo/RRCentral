@@ -12,6 +12,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2"
 import { invoiceCurrency, outstanding, payLinkParams, payLinkProblem } from "./invoicePayLink.bundle.js"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb, tenantOf } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -77,7 +78,14 @@ Deno.serve(withErrorLog("invoice-pay-link", async (req) => {
   const secret = Deno.env.get("RR_STRIPE_SECRET_KEY") || ""
   if (!secret) return json({ error: "Card payments are not set up yet. Add RR_STRIPE_SECRET_KEY in Supabase." }, 503)
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // Card links use Red Reach's Stripe account, so only the platform workspace
+  // may make them, and only for an invoice the caller can see.
+  const { data: visible } = await userDb.from("invoices").select("id, tenant_id").eq("id", invoiceId).maybeSingle()
+  if (!visible) return json({ error: "Invoice not found" }, 404)
+  if (tenantOf(visible as { tenant_id?: unknown }) !== platformTenantId()) {
+    return json({ error: "Card payment links are not available for this workspace yet" }, 403)
+  }
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), platformTenantId())
   const { data: invRow } = await sb
     .from("invoices")
     .select("id, reference_number, client, amount, status, payment_status, currency, pay_link_id, pay_link_url, pay_link_amount")
@@ -97,7 +105,7 @@ Deno.serve(withErrorLog("invoice-pay-link", async (req) => {
 
   const { data: settings } = await sb.from("app_settings").select("value").eq("key", "companyName").maybeSingle()
   const stripe = new Stripe(secret, { apiVersion: "2026-07-29.dahlia" as Stripe.LatestApiVersion })
-  const params = payLinkParams(inv, owed, (settings as { value?: string } | null)?.value || "Red Reach")
+  const params = payLinkParams(inv, owed, (settings as { value?: string } | null)?.value || "HighMast")
   try {
     if (inv.pay_link_id) await stripe.paymentLinks.update(inv.pay_link_id, { active: false }).catch(() => null)
     const price = await stripe.prices.create(params.price as unknown as Stripe.PriceCreateParams)

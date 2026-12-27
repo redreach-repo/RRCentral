@@ -17,6 +17,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2"
 import { addWorkingHours, calendarFromSettings, slaHoursFor } from './sla.bundle.js'
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -84,7 +85,8 @@ Deno.serve(withErrorLog("support-email-in", async (req) => {
   const mail = raw ? normalise(raw) : null
   if (!mail) return json({ error: 'Missing sender email' }, 400)
 
-  const sb = createClient(url, key, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(url, key, { auth: { persistSession: false } }), platformTenantId())
   const now = new Date()
 
   // Same email delivered twice: do nothing.

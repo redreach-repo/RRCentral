@@ -8,12 +8,14 @@
  */
 import { db, isSupabaseConfigured } from './db'
 import { GENERATED_PDF_BUCKET, generatedPdfPath, type GeneratedPdfKind } from './highmastMcp'
+import { getCurrentTenantId } from './currentTenant'
 
 export type SavedPdf = { path: string; size_bytes: number }
 
 /** Upload (overwrite) the document's PDF. Returns null when there is nowhere to save it. */
-export async function saveGeneratedPdf(kind: GeneratedPdfKind, number: string, blob: Blob): Promise<SavedPdf | null> {
-  const path = generatedPdfPath(kind, number)
+export async function saveGeneratedPdf(kind: GeneratedPdfKind, number: string, blob: Blob, tenantId?: string | null): Promise<SavedPdf | null> {
+  // The document's own workspace decides the folder (render logins have no membership row).
+  const path = generatedPdfPath(kind, number, tenantId || getCurrentTenantId())
   if (!path || !isSupabaseConfigured() || !db.storage) return null
   const { error } = await db.storage.from(GENERATED_PDF_BUCKET).upload(path, blob, {
     upsert: true,
@@ -25,9 +27,9 @@ export async function saveGeneratedPdf(kind: GeneratedPdfKind, number: string, b
 }
 
 /** Same, but never throws: saving a copy must not get in the way of a download. */
-export async function trySaveGeneratedPdf(kind: GeneratedPdfKind, number: string, blob: Blob): Promise<SavedPdf | null> {
+export async function trySaveGeneratedPdf(kind: GeneratedPdfKind, number: string, blob: Blob, tenantId?: string | null): Promise<SavedPdf | null> {
   try {
-    return await saveGeneratedPdf(kind, number, blob)
+    return await saveGeneratedPdf(kind, number, blob, tenantId)
   } catch {
     return null
   }

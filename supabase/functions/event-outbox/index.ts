@@ -12,6 +12,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { keyHeaders, serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 const OUTBOX_MAX_ATTEMPTS = 8
 const OUTBOX_BACKOFF_CAP_MS = 60 * 60 * 1000
@@ -275,6 +276,8 @@ Deno.serve(withErrorLog("event-outbox", async (req) => {
     })
     const { data: allowed } = await userDb.rpc("rr_is_manager_or_admin")
     if (allowed !== true) return json({ error: "Only managers and admins can run the outbox worker" }, 403)
+    const { data: myTenant } = await userDb.rpc("rr_my_tenant_id")
+    if (myTenant !== platformTenantId()) return json({ error: "This job runs for the Red Reach workspace only" }, 403)
   }
 
   let batch = DEFAULT_BATCH
@@ -287,7 +290,8 @@ Deno.serve(withErrorLog("event-outbox", async (req) => {
     // empty body is fine
   }
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), platformTenantId())
   const { data: claimed, error: claimError } = await sb.rpc("rr_claim_event_outbox", {
     p_limit: batch,
   })

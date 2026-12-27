@@ -32,6 +32,7 @@ import {
   upsertCalendarEvent,
 } from "../_shared/gmailCalendar.ts"
 import { serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -116,9 +117,13 @@ Deno.serve(withErrorLog("gmail-calendar", async (req) => {
     if (!returnTo) return page(400, "This link is not for RR Central.")
     const { data: admin } = await sb
       .from("app_users")
-      .select("role, active")
+      .select("role, active, tenant_id")
       .ilike("email", state.email.replace(/[\\%_]/g, "\\$&"))
       .maybeSingle()
+    // One Gmail connection per database for now: the platform (Red Reach) workspace only.
+    if (admin?.tenant_id && admin.tenant_id !== platformTenantId()) {
+      return backTo(returnTo, { gmail: "error", reason: "Gmail is not available for this workspace yet" })
+    }
     if (!admin?.active || admin.role !== "admin") {
       return backTo(returnTo, { gmail: "error", reason: "Only an admin can connect Gmail" })
     }
@@ -155,7 +160,7 @@ Deno.serve(withErrorLog("gmail-calendar", async (req) => {
           { key: "gmailMailEnabled", value: "yes" },
           { key: "gmailCalendarEnabled", value: "yes" },
         ],
-        { onConflict: "key" },
+        { onConflict: "tenant_id,key" },
       )
       return backTo(returnTo, { gmail: "connected" })
     } catch (e) {
@@ -178,6 +183,10 @@ Deno.serve(withErrorLog("gmail-calendar", async (req) => {
   if (!who?.user) return json({ error: "Sign in to RR Central first" }, 401)
   const { data: isMember } = await userDb.rpc("rr_is_member")
   if (isMember !== true) return json({ error: "Your account does not have access to RR Central" }, 403)
+  // The Gmail connection is shared by the whole database (one row), so only
+  // the platform workspace may read or change it. Other companies get it later.
+  const { data: myTenant } = await userDb.rpc("rr_my_tenant_id")
+  if (myTenant !== platformTenantId()) return json({ error: "Gmail is not available for this workspace yet" }, 403)
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const action = String(body.action || "status")
@@ -213,7 +222,7 @@ Deno.serve(withErrorLog("gmail-calendar", async (req) => {
           { key: "gmailMailEnabled", value: "no" },
           { key: "gmailCalendarEnabled", value: "no" },
         ],
-        { onConflict: "key" },
+        { onConflict: "tenant_id,key" },
       )
       return json({ ok: true })
     }

@@ -28,6 +28,7 @@ import {
 } from "./whatsappTickets.bundle.js"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
@@ -64,7 +65,8 @@ Deno.serve(withErrorLog("whatsapp-in", async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")
   const serviceKey = serviceRoleKey()
   if (!supabaseUrl || !serviceKey) return json({ error: "Server misconfigured" }, 500)
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), platformTenantId())
 
   let payload: unknown = null
   try {

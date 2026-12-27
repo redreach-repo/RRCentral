@@ -1,5 +1,5 @@
 import { roundTo } from './numberFormat'
-import { DEFAULT_LOGO_URL } from './brand'
+import { resolveLogoUrl } from './brand'
 import { REDREACH_COMPANY_ID, REDREACH_TENANT_ID } from '../modules/registry'
 
 export type BrandFontChoice = 'dm_sans' | 'ibm_plex_sans' | 'source_serif' | 'system'
@@ -159,7 +159,7 @@ export function densityScale(density: BrandDensity): string {
 
 export function brandAssetUrl(path: string | null | undefined): string {
   const trimmed = String(path || '').trim()
-  if (!trimmed) return DEFAULT_LOGO_URL
+  if (!trimmed) return resolveLogoUrl('')
   if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) return trimmed
   const base = import.meta.env.BASE_URL || '/'
   const normalized = trimmed.replace(/^\//, '')

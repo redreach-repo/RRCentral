@@ -48,6 +48,7 @@ import type {
   UsageRecord,
 } from '../lib/types'
 import styles from './ClientReportPage.module.css'
+import { companyNameOf } from '../lib/companyIdentity'
 
 const HOURS_CSV_HEADERS = ['date', 'category', 'hours', 'notes'] as const
 const TIME_CATEGORY_VALUES = new Set(TIME_CATEGORIES.map((c) => c.value))
@@ -323,7 +324,7 @@ export default function ClientReportPage() {
         <div className={styles.muted} style={{ fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
           {t('page.clientReport.kicker').replace(
             '{company}',
-            settings.companyName || 'Red Reach Middle East FZE',
+            companyNameOf(settings),
           )}
         </div>
         <h1>{account.name}</h1>

@@ -1755,6 +1755,17 @@ function validateTimezone(_hours, minutes) {
   return minutes >= 0 && minutes <= 59;
 }
 
+// src/lib/config.ts
+var PLATFORM_DIVISIONS = [
+  { code: "01", brand: "RR Threads", category: "Uniforms" },
+  { code: "02", brand: "RR Wanders", category: "Tours" },
+  { code: "03", brand: "RR Marketing", category: "SEO and Marketing" },
+  { code: "04", brand: "RR Connect", category: "Virtual Assistance" },
+  { code: "05", brand: "RR Care", category: "Medical Tours / Care" },
+  { code: "06", brand: "RR Trading", category: "Trading" }
+];
+var DIVISIONS = PLATFORM_DIVISIONS.map((d) => ({ ...d }));
+
 // src/lib/sla.ts
 var DEFAULT_WORKING_CALENDAR = {
   days: [1, 2, 3, 4, 5],
@@ -1905,7 +1916,7 @@ var LEGAL_SIGN_LINK_DAYS = 30;
 var LEGAL_SIGN_PDF_MAX_CHARS = 8e6;
 var LEGAL_SIGNATURE_MAX_CHARS = 6e5;
 var LEGAL_SIGN_ASSENT_BLURB = "Read the PDF, draw your signature, type your full name and date. We keep your name, signature, date, time and internet address as an electronic signing record of your assent. This is not a UAE Qualified Electronic Signature (QES).";
-var LEGAL_SIGN_DONE_BLURB = "A copy of this signing record is kept in Red Reach\u2019s files. It is an assent capture, not a UAE Qualified Electronic Signature.";
+var LEGAL_SIGN_DONE_BLURB = "A copy of this signing record is kept in the sender\u2019s files. It is an assent capture, not a UAE Qualified Electronic Signature.";
 function legalSignLinkState(row, now = /* @__PURE__ */ new Date()) {
   if (row.signed_at) return "signed";
   if (row.revoked_at) return "revoked";

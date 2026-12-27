@@ -41,6 +41,7 @@ import { withErrorLog } from "../_shared/functionHealth.ts"
 import { acceptQuote } from "../_shared/quoteAcceptance.ts"
 import { driveUploader } from "../_shared/googleDrive.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { scopedDb, tenantOf } from "../_shared/tenantScope.ts"
 
 type PortalAccessRow = {
   id: string
@@ -92,15 +93,17 @@ Deno.serve(withErrorLog("client-portal", async (req) => {
   const month = typeof body.month === "string" && /^\d{4}-\d{2}-01$/.test(body.month) ? body.month : null
   if (!isPortalToken(token)) return json({ error: NOT_VALID }, 404)
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  const sbAll = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
   const now = new Date()
-  const { data: access } = await sb
+  const { data: access } = await sbAll
     .from("portal_access")
-    .select("id, account_id, expires_at, revoked_at, last_used_at")
+    .select("id, account_id, expires_at, revoked_at, last_used_at, tenant_id")
     .eq("token_hash", await hashPortalToken(token))
     .maybeSingle()
   const row = access as PortalAccessRow | null
   if (!row || portalAccessState(row, now) !== "active") return json({ error: NOT_VALID }, 404)
+  // Everything below reads and writes in the link's own workspace only.
+  const sb = scopedDb(sbAll, tenantOf(access as { tenant_id?: unknown }))
 
   const accountId = row.account_id
   const { data: account } = await sb.from("accounts").select("name, reference, type").eq("id", accountId).maybeSingle()

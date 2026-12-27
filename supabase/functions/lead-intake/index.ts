@@ -29,6 +29,7 @@ import {
 } from "./leadIntake.bundle.js"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -80,7 +81,8 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
   const url = Deno.env.get("SUPABASE_URL")
   const key = serviceRoleKey()
   if (!url || !key) return json({ error: "Server misconfigured" }, 500)
-  const sb = createClient(url, key, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(url, key, { auth: { persistSession: false } }), platformTenantId())
 
   const params = new URL(req.url).searchParams
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || ""
@@ -157,7 +159,7 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
     (u) => u.active !== false,
   )
   const owner = pickLeadOwner(settings, activeUsers.map((u) => u.id))
-  if (owner.last) await sb.from("app_settings").upsert({ key: LEAD_OWNER_KEYS.last, value: owner.last }, { onConflict: "key" })
+  if (owner.last) await sb.from("app_settings").upsert({ key: LEAD_OWNER_KEYS.last, value: owner.last }, { onConflict: "tenant_id,key" })
   const ownerUser = activeUsers.find((u) => u.id === owner.ownerId)
   const source = leadSourceLabel(lead)
   const displayName = lead.name || lead.company

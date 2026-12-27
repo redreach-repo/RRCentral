@@ -282,7 +282,7 @@ export default function SampleDetailSheet({ sample, onClose, onChanged }: Props)
 
       <HandToClientScreen
         open={signing}
-        companyName={settings.companyName || 'Red Reach'}
+        companyName={settings.companyName || settings.accountName || ''}
         logoUrl={settings.logoUrl || undefined}
         reference={`${s.sample_code} return`}
         title="Samples collected. Please check and sign."

@@ -14,6 +14,7 @@ import { loadFitSheet } from '../lib/fitSheetStore'
 import { exportListCsv } from '../lib/listIo'
 import type { Account, AccountContact, CtrmFitSheet } from '../lib/types'
 import styles from './DocumentPage.module.css'
+import { companyNameOf, companyBrandOf } from '../lib/companyIdentity'
 
 const bar = { appearance: 'none' as const, border: 0, borderRadius: 8, padding: '8px 14px', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }
 
@@ -99,9 +100,9 @@ export default function FitSheetPage() {
             <div className={styles.sheet}>
               <div className={styles.top}>
                 <div>
-                  <img src={resolveLogoUrl(settings.logoUrl)} alt={settings.brand || 'RED REACH'} className={styles.logo} />
+                  <img src={resolveLogoUrl(settings.logoUrl, settings.companyName)} alt={companyBrandOf(settings)} className={styles.logo} />
                   <div className={styles.company}>
-                    <div style={{ fontWeight: 700, color: '#111' }}>{settings.companyName || 'Red Reach Middle East FZE'}</div>
+                    <div style={{ fontWeight: 700, color: '#111' }}>{companyNameOf(settings)}</div>
                     {settings.address}
                     <br />
                     {settings.email}

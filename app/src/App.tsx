@@ -121,6 +121,10 @@ const DropOffPage = lazy(() => import('./pages/DropOffPage'))
 const MagicReceiptPage = lazy(() => import('./pages/MagicReceiptPage'))
 const SamplesPage = lazy(() => import('./pages/SamplesPage'))
 const DeliverSignPage = lazy(() => import('./pages/DeliverSignPage'))
+const RegisterInterestPage = lazy(() => import('./pages/onboarding/RegisterInterestPage'))
+const TenantSetupPage = lazy(() => import('./pages/onboarding/TenantSetupPage'))
+const TenantRequestsPage = lazy(() => import('./pages/platform/TenantRequestsPage'))
+const ImportDataPage = lazy(() => import('./pages/import/ImportDataPage'))
 
 /** Staff (VA, freelancers) only work on their accounts, so their home is the account list. */
 function HomeRoute() {
@@ -163,6 +167,9 @@ export default function App() {
             ))}
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/workspace-setup" element={<WorkspaceSetupPage />} />
+            <Route path="/register-interest" element={<RegisterInterestPage />} />
+            <Route path="/request-access" element={<RegisterInterestPage />} />
+            <Route path="/setup/:token" element={<TenantSetupPage />} />
             {/* Clients open this from a private link; no sign in. */}
             <Route path="/portal" element={<ClientPortalPage />} />
             <Route path="/accept" element={<QuoteAcceptPage />} />
@@ -299,6 +306,8 @@ export default function App() {
               <Route path="settings/telegram" element={<TelegramSettingsPage />} />
               <Route path="settings/tax" element={<TaxSettingsPage />} />
               <Route path="settings/integrations" element={<IntegrationsHubPage />} />
+              <Route path="settings/import" element={<ImportDataPage />} />
+              <Route path="platform/tenant-requests" element={<TenantRequestsPage />} />
               <Route path="whatsapp" element={<WhatsAppInboxPage />} />
               <Route path="audit-log" element={<AuditLogPage />} />
               <Route path="deletion-log" element={<DeletionLogPage />} />

@@ -26,6 +26,7 @@ import { documentPdfFilename, sanitizePdfFilename } from "../_shared/documentPdf
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { acceptQuote } from "../_shared/quoteAcceptance.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb, tenantOf } from "../_shared/tenantScope.ts"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -78,17 +79,26 @@ Deno.serve(withErrorLog("quote-accept", async (req) => {
   const token = typeof body.token === "string" ? body.token : ""
   if (!isAcceptToken(token)) return json({ error: NOT_VALID }, 404)
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  const sbAll = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
   const now = new Date()
-  const { data: found } = await sb
+  const { data: found } = await sbAll
     .from("quote_accept_links")
-    .select("id, quotation_id, expires_at, revoked_at, last_opened_at, accepted_at, accepted_name")
+    .select("id, quotation_id, expires_at, revoked_at, last_opened_at, accepted_at, accepted_name, tenant_id")
     .eq("token_hash", await hashAcceptToken(token))
     .maybeSingle()
   const link = found as LinkRow | null
   // An accepted link still opens, so the client can see what they accepted.
   const state = link ? acceptLinkState(link, now) : "revoked"
   if (!link || (state !== "active" && state !== "accepted")) return json({ error: NOT_VALID }, 404)
+  // Everything below reads and writes in the link's own workspace only.
+  const linkTenant = tenantOf(found as { tenant_id?: unknown })
+  const sb = scopedDb(sbAll, linkTenant)
+  // Red Reach shows its division brand; any other workspace shows its own name.
+  let brand = ""
+  if (linkTenant !== platformTenantId()) {
+    const { data: nameRow } = await sb.from("app_settings").select("value").eq("key", "companyName").maybeSingle()
+    brand = String((nameRow as { value?: string } | null)?.value || "") || "HighMast"
+  }
 
   const { data: quoteRow } = await sb
     .from("quotations")
@@ -149,7 +159,7 @@ Deno.serve(withErrorLog("quote-accept", async (req) => {
       now,
     })
     if (!done) return json({ error: "This quote was already accepted." }, 409)
-    return json(acceptView({ ...quote, status: "Accepted" }, { ...link, accepted_at: now.toISOString(), accepted_name: name, has_pdf: true }, now))
+    return json(acceptView({ ...quote, status: "Accepted" }, { ...link, accepted_at: now.toISOString(), accepted_name: name, has_pdf: true }, now, brand))
   }
 
   // Note the visit, at most once an hour.
@@ -157,5 +167,5 @@ Deno.serve(withErrorLog("quote-accept", async (req) => {
     await sb.from("quote_accept_links").update({ last_opened_at: now.toISOString() }).eq("id", link.id)
   }
   const { count } = await sb.from("quote_accept_pdfs").select("link_id", { count: "exact", head: true }).eq("link_id", link.id)
-  return json(acceptView(quote, { ...link, has_pdf: (count ?? 0) > 0 }, now))
+  return json(acceptView(quote, { ...link, has_pdf: (count ?? 0) > 0 }, now, brand))
 }))

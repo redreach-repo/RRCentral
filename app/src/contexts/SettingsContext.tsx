@@ -8,13 +8,17 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { db } from '../lib/db'
+import { db, isSupabaseConfigured as isSupabaseConfiguredNow } from '../lib/db'
 import type { AppSetting } from '../lib/types'
 import { useAuth } from './AuthContext'
 import { getAssuranceLevel } from '../lib/twoStep'
 import { isViewAsBrowser } from '../lib/viewAs'
 import { settingsAccess, type SettingsAccess } from '../lib/settingsAccess'
 import { isPdfRenderPath } from '../lib/pdfRenderSession'
+import { APP_SETTINGS_CONFLICT } from '../lib/settingsKeys'
+import { withTenantLogo } from '../lib/tenantLogo'
+import { applyWorkspaceDivisions } from '../lib/config'
+import { isPlatformTenant } from '../lib/currentTenant'
 
 interface SettingsContextValue {
   settings: Record<string, string>
@@ -39,7 +43,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       for (const row of data as AppSetting[]) {
         map[row.key] = row.value
       }
-      setSettings(map)
+      // Each workspace has its own divisions (Red Reach keeps its six).
+      applyWorkspaceDivisions(map, !isSupabaseConfiguredNow() || isPlatformTenant())
+      // A logo uploaded to the private tenant-branding bucket gets a short signed link.
+      setSettings(await withTenantLogo(map))
     }
   }, [])
 
@@ -100,11 +107,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const updateSetting = useCallback(async (key: string, value: string) => {
     const { error } = await db
       .from('app_settings')
-      .upsert({ key, value }, { onConflict: 'key' })
+      .upsert({ key, value }, { onConflict: APP_SETTINGS_CONFLICT })
 
     if (error) throw error
 
-    setSettings((prev) => ({ ...prev, [key]: value }))
+    setSettings((prev) => {
+      const next = { ...prev, [key]: value }
+      if (key === 'divisions' || key === 'companyName') applyWorkspaceDivisions(next, !isSupabaseConfiguredNow() || isPlatformTenant())
+      return next
+    })
   }, [])
 
   const value = useMemo(

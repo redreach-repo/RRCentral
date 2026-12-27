@@ -49,6 +49,7 @@ import type {
   LegalSignLink,
   NdaTemplate,
 } from '../../lib/types'
+import { companyNameOf, companyAddressOf } from '../../lib/companyIdentity'
 
 const CONTRACTS_VAULT_CSV_COLUMNS: ColumnMap[] = [
   { key: 'title', label: 'title' },
@@ -305,8 +306,8 @@ export default function ContractsVaultPanel({
       const body = approved?.body || templates.find((t) => t.id === doc.template_id)?.body || ''
       const { blocks } = buildNda(body, {
         effectiveDate: new Date().toISOString().slice(0, 10),
-        providerName: settings.companyName || 'Red Reach Middle East FZE',
-        providerAddress: settings.address || 'Umm Al Quwain, UAE',
+        providerName: companyNameOf(settings),
+        providerAddress: companyAddressOf(settings),
         partyCompany: doc.party_company || entry.company_name,
         partyName: doc.party_name,
         partyEmail: doc.party_email,
@@ -315,7 +316,7 @@ export default function ContractsVaultPanel({
       const blob = ndaPdf(blocks, {
         footer: ndaFooter(tplMeta),
         draft: !tplMeta || tplMeta.status !== 'approved',
-        providerName: settings.companyName || 'Red Reach Middle East FZE',
+        providerName: companyNameOf(settings),
         partyCompany: doc.party_company || entry.company_name,
         partyName: doc.party_name,
       })

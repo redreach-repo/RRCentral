@@ -8,6 +8,7 @@
 //
 // Never log the values this returns.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
+import { platformTenantId } from "./tenantScope.ts"
 
 /** Same rule as rr_fle_is_secret_setting() in SQL. */
 export function isSecretSettingKey(key: string): boolean {
@@ -25,22 +26,35 @@ export function isMissingFunction(error: { code?: string; message?: string } | n
 }
 
 /**
- * Read several settings at once. Plain settings come straight from the table;
- * secret ones are filled in from rr_app_secret() when the plain value is empty.
+ * Read several settings of ONE workspace at once (default: the platform
+ * tenant, Red Reach). Plain settings come straight from the table; secret ones
+ * are filled in from rr_app_secret_for() when the plain value is empty.
  * Missing keys come back as "". Values are trimmed.
  */
-export async function readAppSettings(sb: SupabaseClient, keys: readonly string[]): Promise<Record<string, string>> {
+export async function readAppSettings(
+  sb: SupabaseClient,
+  keys: readonly string[],
+  tenantId: string = platformTenantId(),
+): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
   for (const k of keys) out[k] = ""
   if (keys.length === 0) return out
 
-  const { data } = await sb.from("app_settings").select("key, value").in("key", [...keys])
+  const { data } = await sb.from("app_settings").select("key, value").eq("tenant_id", tenantId).in("key", [...keys])
   for (const row of (data || []) as Row[]) out[row.key] = String(row.value ?? "").trim()
 
   let rpcAvailable = true
+  let scopedRpc = true
   for (const key of keys) {
     if (!rpcAvailable || out[key] || !isSecretSettingKey(key)) continue
-    const { data: secret, error } = await sb.rpc("rr_app_secret", { p_key: key })
+    let { data: secret, error } = scopedRpc
+      ? await sb.rpc("rr_app_secret_for", { p_tenant: tenantId, p_key: key })
+      : await sb.rpc("rr_app_secret", { p_key: key })
+    // Before the multi-tenant SQL: the old one-tenant function (platform only).
+    if (error && scopedRpc && isMissingFunction(error) && tenantId === platformTenantId()) {
+      scopedRpc = false
+      ;({ data: secret, error } = await sb.rpc("rr_app_secret", { p_key: key }))
+    }
     if (error) {
       // Before the A1 SQL is applied the function does not exist: keep the plain value.
       if (isMissingFunction(error)) rpcAvailable = false

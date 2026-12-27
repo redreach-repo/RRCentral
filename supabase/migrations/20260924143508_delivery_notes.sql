@@ -6,7 +6,7 @@ create extension if not exists "uuid-ossp";
 
 insert into app_settings (key, value)
 values ('deliveryNotePrefix', 'DN')
-on conflict (key) do nothing;
+on conflict do nothing; -- any key: app_settings is unique per (tenant_id, key) since 20261375090000
 
 create table if not exists delivery_notes (
   id uuid primary key default uuid_generate_v4(),

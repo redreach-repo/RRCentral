@@ -37,7 +37,7 @@ reset role;
 insert into public.user_permissions (user_id, permission)
 select id, 'export.csv' from public.app_users where email = 'mt-sales@redreach.ae';
 insert into public.app_settings (key, value) values ('salesExportDailyCap', '3')
-on conflict (key) do update set value = '3';
+on conflict (tenant_id, key) do update set value = '3';
 
 select pg_temp.login('sales');
 select pg_temp.expect((public.rr_log_export('a.csv', 1) ->> 'allowed')::boolean, 'sales with the switch: export 1 allowed');

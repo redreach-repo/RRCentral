@@ -579,14 +579,26 @@ const PDF_FOLDER: Record<GeneratedPdfKind, string> = { quote: 'quotes', invoice:
 /** Signed links to a generated PDF last this long (1 hour). */
 export const GENERATED_PDF_LINK_SECONDS = 3600
 
+/** The platform (Red Reach) workspace keeps its original, unprefixed PDF paths. */
+const PDF_PLATFORM_TENANT = 'a0000000-0000-4000-8000-000000000001'
+const PDF_TENANT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
 /**
- * Where a document's PDF lives: quotes/RR-01-26007.pdf. Null when the number
- * has characters a file name should not (the database refuses those too).
+ * Where a document's PDF lives: quotes/RR-01-26007.pdf for the platform
+ * workspace, <tenant id>/quotes/Q-0001.pdf for every other company (so two
+ * companies with the same invoice number never share a file). Null when the
+ * number has characters a file name should not (the database refuses those too).
  */
-export function generatedPdfPath(kind: GeneratedPdfKind, number: string | null | undefined): string | null {
+export function generatedPdfPath(
+  kind: GeneratedPdfKind,
+  number: string | null | undefined,
+  tenantId?: string | null,
+): string | null {
   const n = String(number || '').trim()
   if (!/^[A-Za-z0-9._-]{1,80}$/.test(n) || n.startsWith('.')) return null
-  return `${PDF_FOLDER[kind]}/${n}.pdf`
+  const t = String(tenantId || '').trim().toLowerCase()
+  const prefix = t && t !== PDF_PLATFORM_TENANT && PDF_TENANT_RE.test(t) ? `${t}/` : ''
+  return `${prefix}${PDF_FOLDER[kind]}/${n}.pdf`
 }
 
 /** The number a quote's PDF is filed under: its RR reference, or its draft id before that. */

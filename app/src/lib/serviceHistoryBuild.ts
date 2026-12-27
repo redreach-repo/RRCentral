@@ -7,6 +7,7 @@ import { contractCaption, typeLabel, type ServiceContract } from './serviceContr
 import { serviceHistoryRows } from './serviceHistory'
 import { serviceHistoryFilename, serviceHistoryPdf, type ContractAnnexPage } from './serviceHistoryPdf'
 import { loadServiceHistoryData, pdfToAnnexPages } from './serviceHistoryStore'
+import { companyNameOf } from './companyIdentity'
 
 /** The signed contract from Google Drive, as annex pages; throws with the reason when it cannot. */
 export async function contractAnnexFromDrive(contractId: string): Promise<ContractAnnexPage[]> {
@@ -40,7 +41,7 @@ export async function buildServiceHistory(opts: {
   const rows = serviceHistoryRows(person, invoices, lines, payments)
   const pdf = serviceHistoryPdf({
     company: {
-      name: settings.companyName || 'Red Reach Middle East FZE',
+      name: companyNameOf(settings),
       address: settings.address || '',
       trn: settings.trn || '',
       email: settings.email || '',

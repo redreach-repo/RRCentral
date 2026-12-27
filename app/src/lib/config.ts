@@ -1,11 +1,49 @@
-export const DIVISIONS = [
+export type Division = { code: string; brand: string; category: string }
+
+/** Red Reach's own divisions (the platform workspace). */
+export const PLATFORM_DIVISIONS: readonly Division[] = [
   { code: '01', brand: 'RR Threads', category: 'Uniforms' },
   { code: '02', brand: 'RR Wanders', category: 'Tours' },
   { code: '03', brand: 'RR Marketing', category: 'SEO and Marketing' },
   { code: '04', brand: 'RR Connect', category: 'Virtual Assistance' },
   { code: '05', brand: 'RR Care', category: 'Medical Tours / Care' },
   { code: '06', brand: 'RR Trading', category: 'Trading' },
-] as const
+]
+
+/**
+ * The divisions of the signed in workspace. Starts as Red Reach's list (local
+ * mode and the platform workspace); SettingsContext swaps it in place for each
+ * other workspace (app_settings key "divisions", or one division named after
+ * the company), so every screen that reads DIVISIONS follows the workspace.
+ */
+export const DIVISIONS: Division[] = PLATFORM_DIVISIONS.map((d) => ({ ...d }))
+
+/** Parse the "divisions" setting: [{code, brand, category}], codes 2 digits. */
+export function parseDivisionsSetting(raw: string | undefined): Division[] | null {
+  if (!raw) return null
+  try {
+    const list = JSON.parse(raw)
+    if (!Array.isArray(list)) return null
+    const out: Division[] = []
+    for (const d of list) {
+      const code = String(d?.code || '').padStart(2, '0')
+      const brand = String(d?.brand || '').trim()
+      if (!/^\d{2}$/.test(code) || !brand || out.some((x) => x.code === code)) continue
+      out.push({ code, brand: brand.slice(0, 80), category: String(d?.category || '').trim().slice(0, 80) })
+    }
+    return out.length ? out : null
+  } catch {
+    return null
+  }
+}
+
+/** Replace the live division list (in place, so existing imports see it). */
+export function applyWorkspaceDivisions(settings: Record<string, string | undefined>, isPlatform: boolean): void {
+  const custom = parseDivisionsSetting(settings.divisions)
+  const company = String(settings.companyName || settings.accountName || '').trim()
+  const next = custom || (isPlatform ? PLATFORM_DIVISIONS.map((d) => ({ ...d })) : [{ code: '01', brand: company || 'Main', category: 'General' }])
+  DIVISIONS.splice(0, DIVISIONS.length, ...next)
+}
 
 export const QUOTE_STATUSES = [
   'Draft',

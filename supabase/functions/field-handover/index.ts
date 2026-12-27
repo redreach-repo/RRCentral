@@ -89,10 +89,11 @@ type Handover = {
   clientAction: string | null
 }
 
-async function company(sb: SB) {
-  const s = await readAppSettings(sb, ["companyName", "trn", "address", "logoUrl", "brandPrimary"])
+async function company(sb: SB, tenantId: string) {
+  // The handover's own workspace letterhead, never another company's.
+  const s = await readAppSettings(sb, ["companyName", "trn", "address", "logoUrl", "brandPrimary"], tenantId)
   return {
-    name: s.companyName || "Red Reach",
+    name: s.companyName || "HighMast",
     trn: s.trn || "",
     address: s.address || "",
     logoUrl: /^https:\/\//.test(s.logoUrl) ? s.logoUrl : "",
@@ -198,14 +199,14 @@ async function newReceiptLink(sb: SB, tenantId: string, type: string, id: string
   return `${appUrl()}/receipt#t=${token}`
 }
 
-async function sendReceiptEmail(sb: SB, h: Handover, to: string, cc: string, receiptUrl: string) {
-  const mailer = await zohoMailer(sb).catch(() => null)
+async function sendReceiptEmail(sb: SB, h: Handover, to: string, cc: string, receiptUrl: string, tenantId: string) {
+  const mailer = await zohoMailer(sb, tenantId).catch(() => null)
   if (!mailer) return { sent: false, error: "Email is not connected yet (Settings, Zoho Mail)." }
   const [sig] = h.signaturePath ? await signedUrls(sb, [h.signaturePath], 7 * 86400) : []
   const photos = await signedUrls(sb, h.photoPaths.slice(0, 3), 7 * 86400)
   const mail = buildReceiptEmail({
     kind: h.kind,
-    company: await company(sb),
+    company: await company(sb, tenantId),
     reference: h.reference,
     clientName: h.clientName,
     recipientName: h.recipientName,
@@ -315,7 +316,7 @@ Deno.serve(withErrorLog("field-handover", async (req) => {
     if (!mailLimit.allowed && !mailLimit.error) {
       return json({ error: "Too many receipts this hour. Try again later." }, 429)
     }
-    const sent = await sendReceiptEmail(sb, mine, to, ccRaw, url)
+    const sent = await sendReceiptEmail(sb, mine, to, ccRaw, url, caller.tenantId)
     if (!sent.sent) return json({ error: sent.error, url }, 502)
     const stamp = { receipt_emailed_at: new Date().toISOString(), receipt_emailed_to: [to, ccRaw].filter(Boolean).join(", ") }
     await caller.userDb.from(type === "sample_loan" ? "sample_loans" : "delivery_notes").update(stamp).eq("id", id)
@@ -342,7 +343,7 @@ Deno.serve(withErrorLog("field-handover", async (req) => {
   if (action === "view") {
     // Driver view: no prices, no CRM access.
     return json({
-      company: { name: (await company(sb)).name },
+      company: { name: (await company(sb, row.tenant_id)).name },
       reference: h.reference,
       kind: h.kind,
       client: h.clientName,
@@ -399,10 +400,10 @@ Deno.serve(withErrorLog("field-handover", async (req) => {
     const signedNow = await loadHandover(sb, row.target_type, row.target_id, row.tenant_id, row.stage)
     let emailed = false
     try {
-      const auto = (await readAppSettings(sb, ["handoverAutoEmail"])).handoverAutoEmail.toLowerCase() !== "no"
+      const auto = (await readAppSettings(sb, ["handoverAutoEmail"], row.tenant_id)).handoverAutoEmail.toLowerCase() !== "no"
       if (auto && signedNow && EMAIL.test(signedNow.contactEmail)) {
         const url = await newReceiptLink(sb, row.tenant_id, row.target_type, row.target_id, row.stage, null)
-        const r = await sendReceiptEmail(sb, signedNow, signedNow.contactEmail, "", url)
+        const r = await sendReceiptEmail(sb, signedNow, signedNow.contactEmail, "", url, row.tenant_id)
         emailed = r.sent
         if (emailed) {
           await sb.from(row.target_type === "sample_loan" ? "sample_loans" : "delivery_notes")
@@ -421,7 +422,7 @@ Deno.serve(withErrorLog("field-handover", async (req) => {
     const photos = await signedUrls(sb, h.photoPaths.slice(0, 6), 600)
     const active = ["out", "partially_returned", "held_for_order"].includes(h.status)
     return json({
-      company: await company(sb),
+      company: await company(sb, row.tenant_id),
       kind: h.kind,
       reference: h.reference,
       client: h.clientName,

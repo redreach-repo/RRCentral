@@ -51,6 +51,7 @@ import { softDeleteCrmEntry, restoreCrmEntry } from '../lib/crmSoftDelete'
 import { FOLLOWUPS_CSV_COLUMNS } from '../lib/followupsCsv'
 import { csvRowsToObjects, exportListCsv, parseCsv, parseListIoRows } from '../lib/listIo'
 import { isSoftDeleted, withoutSoftDeleted, type SoftDeletable } from '../lib/softDelete'
+import { companyNameOf } from '../lib/companyIdentity'
 
 function daysLabel(dateStr: string, today: Date): string {
   const d = startOfDay(parseISO(dateStr.slice(0, 10)))
@@ -167,7 +168,7 @@ export default function FollowupsPage() {
       const text = buildFollowUpWhatsAppMessage({
         entry,
         contactName: p?.name,
-        companyName: settings.companyName || 'Red Reach Middle East FZE',
+        companyName: companyNameOf(settings),
         doc,
         quoteTemplate: settings.whatsappFollowUpQuoteMessage || DEFAULT_WHATSAPP_FOLLOWUP_QUOTE,
         invoiceTemplate: settings.whatsappFollowUpInvoiceMessage || DEFAULT_WHATSAPP_FOLLOWUP_INVOICE,
@@ -855,12 +856,12 @@ export default function FollowupsPage() {
         contacts={emailTarget ? hydrateContacts(emailTarget) : []}
         defaultSubject={applyMessageTemplate(settings.emailCrmSubject || DEFAULT_EMAIL_CRM_SUBJECT, {
           client: emailTarget?.company_name || '',
-          company: settings.companyName || 'Red Reach Middle East FZE',
+          company: companyNameOf(settings),
           contact: emailTarget ? primaryContact(hydrateContacts(emailTarget))?.name || 'team' : 'team',
         })}
         defaultBody={applyMessageTemplate(settings.emailCrmBody || DEFAULT_EMAIL_CRM_BODY, {
           client: emailTarget?.company_name || '',
-          company: settings.companyName || 'Red Reach Middle East FZE',
+          company: companyNameOf(settings),
           contact: emailTarget ? primaryContact(hydrateContacts(emailTarget))?.name || 'team' : 'team',
         })}
         zohoEnabled={getMailProvider(settings).isEnabled(settings)}

@@ -227,7 +227,7 @@ export default function CalendarSettingsModal({ open, onClose, onSaved }: Props)
       <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.45 }}>
         Choose which Zoho Calendar Central uses for the Schedule board and follow-up sync. This is
         the calendar owned by the Zoho account on the refresh token in Settings (often{' '}
-        <code>info@redreach.ae</code>), not each person’s personal login.
+        <code>info@yourcompany.com</code>), not each person’s personal login.
       </p>
 
       {!configured ? (

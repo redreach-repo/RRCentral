@@ -123,7 +123,7 @@ function roundDecimal(n2, places) {
 }
 
 // src/lib/config.ts
-var DIVISIONS = [
+var PLATFORM_DIVISIONS = [
   { code: "01", brand: "RR Threads", category: "Uniforms" },
   { code: "02", brand: "RR Wanders", category: "Tours" },
   { code: "03", brand: "RR Marketing", category: "SEO and Marketing" },
@@ -131,6 +131,7 @@ var DIVISIONS = [
   { code: "05", brand: "RR Care", category: "Medical Tours / Care" },
   { code: "06", brand: "RR Trading", category: "Trading" }
 ];
+var DIVISIONS = PLATFORM_DIVISIONS.map((d) => ({ ...d }));
 var PIPELINE_STAGES = [
   "Lead",
   "Contacted",
@@ -3447,10 +3448,14 @@ function auditArgs(args) {
 var GENERATED_PDF_BUCKET = "generated-pdfs";
 var PDF_FOLDER = { quote: "quotes", invoice: "invoices", "delivery-note": "delivery-notes" };
 var GENERATED_PDF_LINK_SECONDS = 3600;
-function generatedPdfPath(kind, number) {
+var PDF_PLATFORM_TENANT = "a0000000-0000-4000-8000-000000000001";
+var PDF_TENANT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function generatedPdfPath(kind, number, tenantId) {
   const n2 = String(number || "").trim();
   if (!/^[A-Za-z0-9._-]{1,80}$/.test(n2) || n2.startsWith(".")) return null;
-  return `${PDF_FOLDER[kind]}/${n2}.pdf`;
+  const t = String(tenantId || "").trim().toLowerCase();
+  const prefix = t && t !== PDF_PLATFORM_TENANT && PDF_TENANT_RE.test(t) ? `${t}/` : "";
+  return `${prefix}${PDF_FOLDER[kind]}/${n2}.pdf`;
 }
 function quotePdfNumber(q) {
   return String(q.reference_number || q.quote_id || "").trim();

@@ -53,6 +53,7 @@ import { btn, btnGhost, btnPrimary, colors, input } from '../lib/pageStyles'
 import { pageStyle, pageSubtitleStyle, pageTitleStyle } from '../lib/uiStyles'
 import type { ContractClause, LegalDocument, LegalDocumentComment, LegalSignLink } from '../lib/types'
 import AgreementStatusBadge from '../components/AgreementStatusBadge'
+import { companyNameOf } from '../lib/companyIdentity'
 
 const card: CSSProperties = {
   border: `1px solid ${colors.border}`,
@@ -184,7 +185,7 @@ export default function AgreementDetailPage() {
       title: draft.title,
       agreementNumber: d.agreement_number,
       versionNo: d.version_no,
-      providerName: settings.companyName || 'Red Reach Middle East FZE',
+      providerName: companyNameOf(settings),
       providerAddress: settings.address || '',
       partyCompany: d.party_company || d.company_name,
       partyName: draft.party_name,
@@ -274,7 +275,7 @@ export default function AgreementDetailPage() {
       footer: agreementFooter(d),
       draft: draftPdf,
       draftBanner: DRAFT_BANNER,
-      providerName: settings.companyName || 'Red Reach Middle East FZE',
+      providerName: companyNameOf(settings),
       partyCompany: d.party_company || d.company_name,
       partyName: draft.party_name || d.party_name,
     })

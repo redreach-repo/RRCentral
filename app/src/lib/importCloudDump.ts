@@ -119,7 +119,7 @@ export async function importMigrationDumpToSupabase(
 
   // Settings & users first so the app stays usable if later tables fail mid-import.
   const settings = prepareRows('app_settings', (dump.app_settings as Row[]) || [])
-  counts.app_settings = await upsertTable('app_settings', settings, 'key')
+  counts.app_settings = await upsertTable('app_settings', settings, 'tenant_id,key')
 
   const users = prepareRows('app_users', (dump.app_users as Row[]) || [])
   counts.app_users = await upsertTable('app_users', users, 'email')

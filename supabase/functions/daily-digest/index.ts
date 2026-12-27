@@ -32,6 +32,7 @@ import {
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { zohoMailer } from "../_shared/zohoMail.ts"
 import { serviceRoleKey, publicApiKey } from "../_shared/supabaseKeys.ts"
+import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 // Shapes from app/src/lib/dailyDigest.ts (the bundle is plain JS).
 type Digest = { date: string }
@@ -151,11 +152,14 @@ Deno.serve(withErrorLog("daily-digest", async (req) => {
     })
     const { data: allowed } = await userDb.rpc("rr_is_manager_or_admin")
     if (allowed !== true) return json({ error: "Only managers and admins can send the digest" }, 403)
+    const { data: myTenant } = await userDb.rpc("rr_my_tenant_id")
+    if (myTenant !== platformTenantId()) return json({ error: "This job runs for the Red Reach workspace only" }, 403)
     const { data: who } = await userDb.auth.getUser()
     requestedBy = who?.user?.email || ""
   }
 
-  const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+  // Red Reach's own job: every query is limited to the platform tenant (multi-tenant, 2026-12-27).
+  const sb = scopedDb(createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }), platformTenantId())
   const now = new Date()
 
   let digest: Digest

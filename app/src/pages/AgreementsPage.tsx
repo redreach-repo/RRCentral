@@ -30,6 +30,7 @@ import { btn, btnPrimary, colors, input } from '../lib/pageStyles'
 import AgreementStatusBadge from '../components/AgreementStatusBadge'
 import { pageStyle, pageSubtitleStyle, pageTitleStyle } from '../lib/uiStyles'
 import type { AgreementSettings, ContractClause, LegalDocument } from '../lib/types'
+import { companyNameOf } from '../lib/companyIdentity'
 
 const card: CSSProperties = {
   border: `1px solid ${colors.border}`,
@@ -134,7 +135,7 @@ export default function AgreementsPage() {
       const fill = {
         type: d.docType,
         title,
-        providerName: settings.companyName || 'Red Reach Middle East FZE',
+        providerName: companyNameOf(settings),
         providerAddress: settings.address || '',
         partyCompany: d.companyName,
         partyName: d.partyName,
