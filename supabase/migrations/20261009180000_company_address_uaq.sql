@@ -14,6 +14,6 @@ where key = 'address'
 
 insert into public.app_settings (key, value)
 values ('address', 'P.O. Box 7073, Umm Al Quwain, UAE')
-on conflict (key) do nothing;
+on conflict do nothing; -- any key: app_settings is unique per (tenant_id, key) since 20261375090000
 
 notify pgrst, 'reload schema';

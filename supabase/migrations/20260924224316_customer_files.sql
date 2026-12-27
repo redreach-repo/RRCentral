@@ -47,4 +47,4 @@ values
   ('customerWorkDriveRootUrl', ''),
   ('customerDriveRootUrl', ''),
   ('customerDriveHint', 'Create one Zoho WorkDrive folder per customer. Upload payment slips and signed DNs there, then paste the share link into Customer files in the CRM.')
-on conflict (key) do nothing;
+on conflict do nothing; -- any key: app_settings is unique per (tenant_id, key) since 20261375090000

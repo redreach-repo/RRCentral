@@ -112,7 +112,7 @@ select pg_temp.expect((select (public.rr_ai_proposal_decide('a1000000-0000-4000-
 reset role;
 set local request.jwt.claim.sub = '';
 insert into public.app_settings (key, value) values ('ai.approvals.require_manager', 'true')
-on conflict (key) do update set value = excluded.value;
+on conflict (tenant_id, key) do update set value = excluded.value;
 select pg_temp.login('sales');
 select pg_temp.expect(pg_temp.fails($q$select public.rr_ai_proposal_decide('a1000000-0000-4000-8000-000000000006', 'approve')$q$),
   'require_manager on: sales cannot approve');

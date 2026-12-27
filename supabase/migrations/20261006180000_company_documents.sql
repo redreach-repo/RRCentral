@@ -49,4 +49,4 @@ values
     'companyDocsHint',
     'Upload trade license, VAT certificate, and other company papers to Zoho WorkDrive, then paste the share link here. Files stay on WorkDrive — Central only stores the link.'
   )
-on conflict (key) do nothing;
+on conflict do nothing; -- any key: app_settings is unique per (tenant_id, key) since 20261375090000

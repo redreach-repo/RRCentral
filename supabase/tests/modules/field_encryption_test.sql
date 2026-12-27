@@ -11,7 +11,7 @@ select pg_temp.expect(not public.rr_fle_ready(), 'not ready without a key');
 
 -- Enforcement on without key refuses to save plain salary
 insert into public.app_settings (key, value) values ('fle.enforce.hr', 'true')
-on conflict (key) do update set value = excluded.value;
+on conflict (tenant_id, key) do update set value = excluded.value;
 select pg_temp.expect(pg_temp.fails($q$insert into public.hr_employees (employee_code, full_name, basic_salary_aed) values ('T-3', 'x', 1)$q$), 'enforced + no key: save refused');
 update public.app_settings set value = 'false' where key = 'fle.enforce.hr';
 
@@ -81,7 +81,7 @@ set local request.jwt.claim.sub = '';
 
 -- Rotation to v2
 insert into vault.decrypted_secrets values ('hm_fle_key_v2', 'test-key-v2-fedcba9876543210fedcba9876543210');
-insert into public.app_settings (key, value) values ('fle.key_version', '2') on conflict (key) do update set value = excluded.value;
+insert into public.app_settings (key, value) values ('fle.key_version', '2') on conflict (tenant_id, key) do update set value = excluded.value;
 select public.rr_fle_reencrypt_hr();
 select pg_temp.expect(
   (select bool_and(basic_salary_enc like 'fle:v2:%') from public.hr_employees where id in ('f0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000002')),

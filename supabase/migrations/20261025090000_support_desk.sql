@@ -102,7 +102,7 @@ insert into public.app_settings (key, value) values
   ('supportWorkingDays', '1,2,3,4,5'),
   ('supportDayStart', '09:00'),
   ('supportDayEnd', '18:00')
-on conflict (key) do nothing;
+on conflict do nothing; -- any key: app_settings is unique per (tenant_id, key) since 20261375090000
 
 create or replace function public.rr_is_protected_setting(setting_key text)
 returns boolean

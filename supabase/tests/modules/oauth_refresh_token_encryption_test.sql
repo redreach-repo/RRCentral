@@ -48,7 +48,7 @@ update public.gmail_connection set refresh_token = 'gmail-SECRET-NEW' where id =
 select pg_temp.expect(public.rr_fle_decrypt((select refresh_token_enc from public.gmail_connection)) = 'gmail-SECRET-NEW', 'reconnect re-encrypts the new token');
 
 -- Enforce: the plain column is blanked, the reader still works, other updates keep the token
-insert into public.app_settings (key, value) values ('fle.enforce.oauth', 'true') on conflict (key) do update set value = 'true';
+insert into public.app_settings (key, value) values ('fle.enforce.oauth', 'true') on conflict (tenant_id, key) do update set value = 'true';
 select public.rr_fle_backfill('oauth', false);
 select pg_temp.expect(
   (select string_agg(row_to_json(t)::text, ' ') from (

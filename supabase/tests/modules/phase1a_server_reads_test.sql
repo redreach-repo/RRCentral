@@ -63,7 +63,7 @@ reset role;
 set local request.jwt.claim.sub = '';
 insert into public.hr_employees (id, employee_code, full_name, basic_salary_aed, iban)
 values ('f6000000-0000-4000-8000-000000000e01', 'P1A-1', 'Pay Person', 12345.67, 'AE070331234567890129999');
-insert into public.app_settings (key, value) values ('fle.enforce.hr', 'true') on conflict (key) do update set value = 'true';
+insert into public.app_settings (key, value) values ('fle.enforce.hr', 'true') on conflict (tenant_id, key) do update set value = 'true';
 select public.rr_fle_backfill('hr', false);
 select pg_temp.expect((select basic_salary_aed is null and iban = '' from public.hr_employees where id = 'f6000000-0000-4000-8000-000000000e01'),
   'enforcement blanked the plain salary and IBAN');
@@ -93,7 +93,7 @@ select pg_temp.expect(
   'other company admin never sees this employee');
 
 reset role;
-insert into public.app_settings (key, value) values ('fle.reveal_limit_per_10min', '1') on conflict (key) do update set value = '1';
+insert into public.app_settings (key, value) values ('fle.reveal_limit_per_10min', '1') on conflict (tenant_id, key) do update set value = '1';
 delete from public.rate_limit_buckets;
 select pg_temp.login('admin');
 select pg_temp.expect((select bool_and(outcome = 'revealed') from public.rr_hr_people_pay('first')), 'first export inside the limit');
