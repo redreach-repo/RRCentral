@@ -7,7 +7,7 @@ import { db } from '../../lib/db'
 import { invokeFn } from '../../lib/phase4/invoke'
 import { setupProgress, setupSteps, type SetupStep } from '../../lib/phase4/onboarding'
 import { isSupabaseConfigured } from '../../lib/supabaseConfig'
-import { MODULE_FLAGS_KEY } from '../../modules/registry'
+import { modulesChosen } from '../../lib/phase4/presets'
 import { cardStyle, colors } from '../../lib/uiStyles'
 
 const DISMISS_KEY = 'setupChecklistDismissed'
@@ -41,7 +41,7 @@ export default function SetupChecklist() {
       setSteps(
         setupSteps({
           companyNamed: Boolean(String(settings.companyName || '').trim()),
-          modulesChosen: Boolean(String(settings[MODULE_FLAGS_KEY] || '').trim()),
+          modulesChosen: modulesChosen(settings),
           teamMembers: team,
           clients,
           quotes,
