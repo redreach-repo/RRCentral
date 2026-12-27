@@ -12,6 +12,9 @@ import SavedViewsBar from '../components/SavedViewsBar'
 import {
   AUDIT_FOCUS,
   AUDIT_TABLE_LABELS,
+  COMPLIANCE_FOCUS,
+  verifyAuditChain,
+  type AuditChainCheck,
   auditCsvRows,
   auditFieldChanges,
   auditFieldLabel,
@@ -45,7 +48,13 @@ const OPERATION_LABEL: Record<AuditEntry['operation'], string> = {
   DELETE: 'Deleted',
   MCP_CALL: 'AI tool call',
   MCP_WRITE: 'AI change',
+  SECURITY: 'Security',
+  OFFBOARD: 'Offboarded',
+  ESIGN: 'E-signature',
+  PORTAL: 'Client portal',
 }
+
+const OPERATIONS = Object.keys(OPERATION_LABEL) as AuditEntry['operation'][]
 
 const OPERATION_COLOR: Record<AuditEntry['operation'], string> = {
   INSERT: '#3fb27f',
@@ -53,6 +62,10 @@ const OPERATION_COLOR: Record<AuditEntry['operation'], string> = {
   DELETE: '#e5484d',
   MCP_CALL: '#6e8efb',
   MCP_WRITE: '#b06efb',
+  SECURITY: '#0a84ff',
+  OFFBOARD: '#e5484d',
+  ESIGN: '#30a46c',
+  PORTAL: '#0091ff',
 }
 
 const SINCE_OPTIONS: { value: string; label: string; days: number | null }[] = [
@@ -60,12 +73,20 @@ const SINCE_OPTIONS: { value: string; label: string; days: number | null }[] = [
   { value: '30', label: 'Last 30 days', days: 30 },
   { value: '90', label: 'Last 90 days', days: 90 },
   { value: 'all', label: 'All time', days: null },
+  { value: 'custom', label: 'Dates…', days: null },
 ]
 
 const FOCUS_COLOR: Record<AuditFocus, string> = {
   contracts: '#60a5fa',
   prices: '#f59e0b',
   commission: '#c084fc',
+  quotes: '#0a84ff',
+  approvals: '#ff9f0a',
+  vouchers: '#30a46c',
+  esign: '#34c759',
+  roles: '#bf5af2',
+  messaging: '#25d366',
+  security: '#ff453a',
 }
 
 type Named = { id: string; name?: string; account_id?: string }
@@ -116,6 +137,9 @@ export default function AuditLogPage() {
   const [operation, setOperation] = useState<AuditEntry['operation'] | ''>('')
   const [actor, setActor] = useState('')
   const [expanded, setExpanded] = useState<number | null>(null)
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+  const [chain, setChain] = useState<AuditChainCheck | null | 'checking'>(null)
   const auditViewFilters = useMemo(
     () => ({ focus: focus || 'all', since, operation: operation || 'all', table: table || 'all' }),
     [focus, since, operation, table],
@@ -126,6 +150,10 @@ export default function AuditLogPage() {
     setError('')
     try {
       const days = SINCE_OPTIONS.find((o) => o.value === since)?.days ?? null
+      const custom = since === 'custom'
+      // Whole days in the user's time zone: from 00:00 on the first day to 00:00 after the last.
+      const from = custom && fromDate ? new Date(`${fromDate}T00:00:00`).toISOString() : undefined
+      const until = custom && toDate ? new Date(new Date(`${toDate}T00:00:00`).getTime() + 86_400_000).toISOString() : undefined
       let accountDealIds: string[] = []
       if (accountId) {
         const { data } = await db.from('ctrm_deals').select('id').eq('account_id', accountId)
@@ -138,8 +166,9 @@ export default function AuditLogPage() {
         focus,
         accountId,
         accountDealIds,
-        since: days ? subDays(new Date(), days).toISOString() : undefined,
-        limit: 500,
+        since: custom ? from : days ? subDays(new Date(), days).toISOString() : undefined,
+        until,
+        limit: 1000,
       })
       setEntries(rows)
       const named = await lookupClients(rows, accountId)
@@ -154,7 +183,14 @@ export default function AuditLogPage() {
     } finally {
       setLoading(false)
     }
-  }, [table, operation, actor, focus, accountId, since])
+  }, [table, operation, actor, focus, accountId, since, fromDate, toDate])
+
+  async function checkChain() {
+    setChain('checking')
+    const r = await verifyAuditChain()
+    if (!r) showToast('The tamper check needs the Phase 1A audit SQL (append-only audit log)', 'error')
+    setChain(r)
+  }
 
   const clientOf = useCallback(
     (entry: AuditEntry): string => {
@@ -223,11 +259,7 @@ export default function AuditLogPage() {
           const nextSince = String(f.since || '30')
           if (SINCE_OPTIONS.some((o) => o.value === nextSince)) setSince(nextSince)
           const nextOp = String(f.operation || 'all')
-          setOperation(
-            nextOp === 'INSERT' || nextOp === 'UPDATE' || nextOp === 'DELETE' || nextOp === 'MCP_CALL' || nextOp === 'MCP_WRITE'
-              ? nextOp
-              : '',
-          )
+          setOperation((OPERATIONS as string[]).includes(nextOp) ? (nextOp as AuditEntry['operation']) : '')
           const nextTable = String(f.table || 'all')
           setTable(nextTable === 'all' ? '' : nextTable)
         }}
@@ -241,7 +273,7 @@ export default function AuditLogPage() {
       />
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        {(['', 'contracts', 'prices', 'commission'] as const).map((f) => (
+        {(['', ...COMPLIANCE_FOCUS, 'contracts', 'prices', 'commission'] as const).map((f) => (
           <button
             key={f || 'all'}
             type="button"
@@ -249,10 +281,12 @@ export default function AuditLogPage() {
               setTable('')
               setParam('focus', f)
             }}
+            aria-pressed={focus === f}
             style={{
               ...buttonSecondaryStyle,
               padding: '6px 12px',
               fontSize: 13,
+              minHeight: 44,
               borderColor: focus === f ? colors.accent : undefined,
               background: focus === f ? 'var(--fill-accent)' : undefined,
             }}
@@ -305,9 +339,18 @@ export default function AuditLogPage() {
           <option value="INSERT">Created</option>
           <option value="UPDATE">Updated</option>
           <option value="DELETE">Deleted</option>
-          <option value="MCP_CALL">AI tool call</option>
-          <option value="MCP_WRITE">AI change</option>
+          {OPERATIONS.filter((o) => !['INSERT', 'UPDATE', 'DELETE'].includes(o)).map((o) => (
+            <option key={o} value={o}>
+              {OPERATION_LABEL[o]}
+            </option>
+          ))}
         </select>
+        {since === 'custom' ? (
+          <>
+            <input type="date" style={{ ...inputStyle, maxWidth: 170 }} value={fromDate} onChange={(e) => setFromDate(e.target.value)} aria-label="From date" />
+            <input type="date" style={{ ...inputStyle, maxWidth: 170 }} value={toDate} onChange={(e) => setToDate(e.target.value)} aria-label="To date" />
+          </>
+        ) : null}
         <input
           style={{ ...inputStyle, maxWidth: 260 }}
           placeholder="Filter by user email"
@@ -331,7 +374,20 @@ export default function AuditLogPage() {
         >
           <Download size={14} /> Download CSV
         </button>
+        <button type="button" style={buttonSecondaryStyle} disabled={chain === 'checking'} onClick={() => void checkChain()}>
+          {chain === 'checking' ? 'Checking…' : 'Check nothing was changed'}
+        </button>
       </div>
+      {chain && chain !== 'checking' ? (
+        <p role="status" style={{ fontSize: 13, margin: '0 0 12px', color: chain.ok ? colors.success : colors.danger }}>
+          {chain.ok
+            ? `Tamper check passed: ${chain.rowsChecked} chained row(s), none changed or removed.`
+            : `Tamper check FAILED at row ${chain.firstBadSeq ?? '?'}: ${chain.problem}`}
+        </p>
+      ) : null}
+      <p style={{ color: colors.muted2, fontSize: 12, margin: '0 0 12px' }}>
+        Read-only. Rows are written by the database and can never be edited or deleted, by anyone. Showing up to 1,000 rows; narrow the dates for more.
+      </p>
 
       {error ? (
         <div style={{ ...cardStyle, color: colors.danger }}>{error}</div>
