@@ -210,4 +210,7 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261370090000_whatsapp_multi_account', label: 'WhatsApp: several numbers per workspace, personal numbers, Embedded Signup and phone app sync', table: 'whatsapp_messages', column: 'account_id' },
   { migration: '20261371090000_oauth_refresh_token_encryption', label: 'OAuth refresh tokens (Gmail, Microsoft 365, Google Drive) encrypted on save; plain kept until fle.enforce.oauth', hold: 'Check rr_fle_ready() is true first (docs/REMAINING.md, OAuth rollout checklist).' },
   { migration: '20261372090000_audit_log_append_only', label: 'Audit log append only: no edits or deletes, hash chain per tenant, audit on POs, approvals, GL vouchers, payroll runs and e-signatures', table: 'audit_log', column: 'row_hash' },
+  { migration: '20261373090000_account_trust', label: 'Account trust: which roles need two step sign in, signed-in devices, instant offboarding, audit on WhatsApp and Telegram permissions', table: 'app_users', column: 'offboarded_at' },
+  { migration: '20261373090100_client_links_project_room', label: 'Project room (drawings, BOQ, site photos, updates, milestone links) and signed One-Link client pages with e-sign', table: 'client_portal_links' },
+  { migration: '20261373090200_alert_router', label: 'Alert router: each person picks in-app, WhatsApp, Telegram or email for quote approvals, client messages and overdue invoices', table: 'alert_deliveries' },
 ]

@@ -118,7 +118,7 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'nav.item.settings': 'Settings',
     'nav.item.settings-integrations': 'Integrations',
     'nav.item.settings-account': 'My account',
-    'nav.item.audit-log': 'Audit log',
+    'nav.item.audit-log': 'Audit and compliance',
     'nav.item.deletion-log': 'Deletion log',
     'nav.item.dsr': 'Data requests',
     'nav.item.app-errors': 'App errors',
@@ -824,9 +824,9 @@ const STRINGS: Record<Locale, Record<string, string>> = {
     'page.ctrmSummary.weekRange': 'Week of {start} to {end}',
     'page.ctrmSummary.emptyLead': 'There are no deals yet, so this summary is empty.',
     'page.ctrmSummary.emptyLink': 'Add the first deal on the CTRM stage board.',
-    'page.audit.title': 'Audit log',
+    'page.audit.title': 'Audit and compliance log',
     'page.audit.subtitle':
-      'Every create, change and delete on key records, who did it and what changed. Recorded by the database, so it cannot be edited from the app. Secrets are hidden.',
+      'Every create, change and delete on key records, plus quote approvals, PO approvals, financial vouchers, e-signatures, role changes, WhatsApp and Telegram permission changes and offboarding. Written by the database, append-only and read-only: nobody can edit or delete a row. Secrets are hidden.',
     'page.systemCheck.title': 'System check',
     'page.systemCheck.subtitleLead':
       'Every server function gets a harmless ping (it does not send, import or change anything), next to its last failure. Each row names its test in docs/LIVE_TEST.md. Full error details are on',

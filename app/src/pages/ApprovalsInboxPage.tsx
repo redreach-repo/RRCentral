@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
+import InAppAlertsPanel from '../components/alerts/InAppAlertsPanel'
 import Modal from '../components/Modal'
 import BriefingCard from '../components/phase4/BriefingCard'
 import MyTasksCard from '../components/phase4/MyTasksCard'
@@ -95,6 +96,7 @@ export default function ApprovalsInboxPage() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <PageHeader title="Approvals and tasks" subtitle="Everything waiting on you in one place: leave, claims, quotes, contracts and AI drafts." />
+      <InAppAlertsPanel />
       <BriefingCard />
       <MyTasksCard />
       {kinds.length > 1 ? (

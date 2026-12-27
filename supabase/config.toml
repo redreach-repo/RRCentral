@@ -163,3 +163,9 @@ verify_jwt = false
 
 [functions.telegram-webhook]
 verify_jwt = false
+
+[functions.client-link]
+verify_jwt = false
+
+[functions.alert-router]
+verify_jwt = false

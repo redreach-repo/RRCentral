@@ -59,6 +59,8 @@ export const SYSTEM_FUNCTIONS: SystemFunction[] = [
   { name: 'whatsapp-cloud-send', feature: 'Phase 4: send a WhatsApp reply or template after you press Send', liveTest: '-' },
   { name: 'morning-briefing', feature: 'Phase 4: your morning briefing (expiries, overdue invoices, waiting quotes)', liveTest: '-' },
   { name: 'telegram-webhook', feature: 'Phase 4: Telegram bot (quotes, receipts, notes, briefing, approvals), secret token checked', liveTest: '-' },
+  { name: 'client-link', feature: 'Phase 1B: one-link client portal (signed, expiring links; quote approval and e-sign)', liveTest: '-' },
+  { name: 'alert-router', feature: 'Phase 1B: alerts by WhatsApp, Telegram and email (queued, sent once)', liveTest: '-' },
 ]
 
 export type PingResult = {

@@ -83,6 +83,11 @@ const SetPasswordBody = z.object({
   name: z.string().trim().max(120).optional(),
 })
 
+const SignInBlockBody = z.object({
+  action: z.enum(["block_sign_in", "restore_sign_in"]),
+  email: z.string().trim().toLowerCase().max(254),
+})
+
 const ResetTwoStepBody = z.object({
   action: z.literal("reset_two_step"),
   email: z.string().trim().toLowerCase().max(254),
@@ -161,7 +166,8 @@ Deno.serve(withErrorLog("manage-auth-user", async (req: Request) => {
         removed += 1
       }
       // Sign the person out everywhere so the next sign in asks them to set up a new authenticator.
-      await admin.auth.admin.signOut(targetId, "global").catch(() => undefined)
+      // (auth.admin.signOut takes a session token, not a user id, so delete the sessions in SQL.)
+      await admin.rpc("rr_auth_revoke_sessions", { p_auth_user: targetId }).then(() => undefined, () => undefined)
       await admin.from("audit_log").insert({
         table_name: "auth.mfa_factors",
         operation: "DELETE",
@@ -171,6 +177,49 @@ Deno.serve(withErrorLog("manage-auth-user", async (req: Request) => {
         new_data: { email, removed, reason },
       })
       return json(200, { ok: true, removed, email }, cors)
+    }
+
+    // Offboarding (Phase 1B): the app first calls rr_offboard_member (access off,
+    // WhatsApp/Telegram rights removed, sessions deleted, audit row). This blocks
+    // the sign in itself, so a password or magic link cannot start a new session.
+    if (raw.action === "block_sign_in" || raw.action === "restore_sign_in") {
+      const parsed = SignInBlockBody.safeParse(raw)
+      if (!parsed.success) throw new HttpError(400, "Send the person's email")
+      const { email, action } = parsed.data
+      if (email === callerEmail) throw new HttpError(400, "You cannot block your own sign in")
+      const { data: member } = await admin
+        .from("app_users")
+        .select("active, tenant_id")
+        .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+        .maybeSingle()
+      const { data: me } = await admin
+        .from("app_users")
+        .select("tenant_id")
+        .ilike("email", callerEmail.replace(/[\\%_]/g, "\\$&"))
+        .maybeSingle()
+      if (!member || member.tenant_id !== me?.tenant_id) throw new HttpError(404, "No team member with that email here")
+      if (action === "block_sign_in" && member.active) throw new HttpError(409, "Offboard the person first")
+      const targetId = await findAuthUserId(admin, email)
+      if (!targetId) return json(200, { ok: true, email, blocked: action === "block_sign_in", note: "No sign in existed" }, cors)
+      const { error } = await admin.auth.admin.updateUserById(targetId, {
+        ban_duration: action === "block_sign_in" ? "876000h" : "none",
+      })
+      if (error) throw new HttpError(500, error.message)
+      let revoked = 0
+      if (action === "block_sign_in") {
+        const { data } = await admin.rpc("rr_auth_revoke_sessions", { p_auth_user: targetId })
+        revoked = Number(data) || 0
+      }
+      await admin.from("audit_log").insert({
+        tenant_id: member.tenant_id,
+        table_name: "auth.users",
+        operation: "SECURITY",
+        row_id: targetId,
+        actor_email: callerEmail,
+        changed_fields: [action],
+        new_data: { event: action, email, tenant_id: member.tenant_id, sessions_revoked: revoked },
+      })
+      return json(200, { ok: true, email, blocked: action === "block_sign_in", sessions_revoked: revoked }, cors)
     }
 
     const parsed = SetPasswordBody.safeParse(raw)

@@ -8,7 +8,7 @@ export type AuditEntry = {
    * MCP_CALL: a tool call from the AI connector (highmast-mcp), table 'mcp_tool_call'.
    * MCP_WRITE: a change made by an admin AI key, with the record before (old_data) and after (new_data.after).
    */
-  operation: 'INSERT' | 'UPDATE' | 'DELETE' | 'MCP_CALL' | 'MCP_WRITE'
+  operation: 'INSERT' | 'UPDATE' | 'DELETE' | 'MCP_CALL' | 'MCP_WRITE' | 'SECURITY' | 'OFFBOARD' | 'ESIGN' | 'PORTAL'
   row_id: string
   actor_email: string
   changed_fields: string[]
@@ -31,6 +31,8 @@ export type AuditFilters = {
   accountDealIds?: string[]
   /** Only changes on or after this ISO time. */
   since?: string
+  /** Only changes before this ISO time. */
+  until?: string
   limit?: number
 }
 
@@ -94,12 +96,51 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
   scheduled_departures: 'Departures',
   wanders_partners: 'Wanders partners',
   fx_rates: 'Exchange rates',
+  quote_notes: 'Quote notes',
+  quote_accept_links: 'Quote accept links',
+  quote_acceptances: 'Quote acceptances',
+  purchase_orders: 'Purchase orders',
+  purchase_order_lines: 'Purchase order lines',
+  approval_requests: 'Approvals (POs and payments)',
+  client_purchase_orders: 'Client POs',
+  gl_journals: 'Financial vouchers (journals)',
+  gl_journal_lines: 'Journal lines',
+  expense_claims: 'Expense claims',
+  payroll_runs: 'Payroll runs',
+  legal_documents: 'Agreements',
+  legal_sign_links: 'Signing links',
+  legal_signatures: 'E-signatures',
+  client_portal_links: 'Client portal links (one-link)',
+  client_portal_signatures: 'Client quote signatures',
+  user_permissions: 'User switches',
+  sales_client_access: 'Sales client access',
+  tenant_security_settings: 'Security settings',
+  whatsapp_account_members: 'WhatsApp send permissions',
+  tenant_whatsapp_configs: 'WhatsApp numbers',
+  telegram_user_links: 'Telegram links',
+  tenant_telegram_bots: 'Telegram bot',
+  alert_preferences: 'Alert choices',
+  project_room_files: 'Project room files',
+  project_updates: 'Project updates',
+  'auth.sessions': 'Sign in sessions',
+  'auth.users': 'Sign in accounts',
+  'auth.mfa_factors': 'Two step authenticators',
 }
 
-export type AuditFocus = 'contracts' | 'prices' | 'commission'
+export type AuditFocus =
+  | 'contracts'
+  | 'prices'
+  | 'commission'
+  | 'quotes'
+  | 'approvals'
+  | 'vouchers'
+  | 'esign'
+  | 'roles'
+  | 'messaging'
+  | 'security'
 
 /** The changes Alfred most wants to see: who touched contracts, prices and commission. */
-export const AUDIT_FOCUS: Record<AuditFocus, { label: string; tables: string[] }> = {
+export const AUDIT_FOCUS: Record<AuditFocus, { label: string; tables: string[]; operations?: AuditEntry['operation'][] }> = {
   contracts: { label: 'Contracts', tables: ['contracts', 'contract_invoices', 'sales_deals'] },
   prices: {
     label: 'Prices',
@@ -116,7 +157,32 @@ export const AUDIT_FOCUS: Record<AuditFocus, { label: string; tables: string[] }
     ],
   },
   commission: { label: 'Commission', tables: ['ctrm_deal_commissions'] },
+  // Audit and Compliance (Phase 1B)
+  quotes: { label: 'Quotes', tables: ['quotations', 'quote_notes', 'quote_accept_links', 'quote_acceptances'] },
+  approvals: { label: 'PO approvals', tables: ['purchase_orders', 'purchase_order_lines', 'approval_requests', 'client_purchase_orders'] },
+  vouchers: {
+    label: 'Financial vouchers',
+    tables: ['gl_journals', 'gl_journal_lines', 'expenses', 'expense_claims', 'payment_log', 'customer_payments', 'customer_refunds', 'payroll_runs'],
+  },
+  esign: {
+    label: 'E-signatures',
+    tables: ['legal_signatures', 'legal_sign_links', 'client_portal_signatures', 'client_portal_links', 'quote_acceptances'],
+    operations: ['ESIGN', 'PORTAL'],
+  },
+  roles: { label: 'Roles and access', tables: ['app_users', 'user_permissions', 'sales_client_access', 'tenant_security_settings'] },
+  messaging: {
+    label: 'WhatsApp and Telegram permissions',
+    tables: ['whatsapp_account_members', 'tenant_whatsapp_configs', 'telegram_user_links', 'tenant_telegram_bots'],
+  },
+  security: {
+    label: 'Sign in and offboarding',
+    tables: ['auth.sessions', 'auth.users', 'auth.mfa_factors'],
+    operations: ['SECURITY', 'OFFBOARD'],
+  },
 }
+
+/** The compliance groups, in the order the Audit and Compliance page shows them. */
+export const COMPLIANCE_FOCUS: AuditFocus[] = ['quotes', 'approvals', 'vouchers', 'esign', 'roles', 'messaging', 'security']
 
 /** Settings that set prices or rates (the delivery overage and costing rates, VAT). */
 export function isPriceSetting(key: string): boolean {
@@ -124,12 +190,21 @@ export function isPriceSetting(key: string): boolean {
 }
 
 /** Which focus group an entry belongs to, if any. */
-export function auditFocusOf(entry: Pick<AuditEntry, 'table_name' | 'row_id'>): AuditFocus | null {
+export function auditFocusOf(entry: Pick<AuditEntry, 'table_name' | 'row_id'> & { operation?: AuditEntry['operation'] }): AuditFocus | null {
+  if (entry.operation === 'ESIGN' || entry.operation === 'PORTAL') return 'esign'
+  if (entry.operation === 'SECURITY' || entry.operation === 'OFFBOARD') return 'security'
   if (entry.table_name === 'app_settings') return isPriceSetting(entry.row_id) ? 'prices' : null
   for (const [focus, group] of Object.entries(AUDIT_FOCUS) as [AuditFocus, { tables: string[] }][]) {
     if (group.tables.includes(entry.table_name)) return focus
   }
   return null
+}
+
+/** True when an entry belongs in a focus group (a row can be in more than one, for example a quote acceptance). */
+export function inAuditFocus(entry: Pick<AuditEntry, 'table_name' | 'row_id' | 'operation'>, focus: AuditFocus): boolean {
+  if (entry.table_name === 'app_settings') return focus === 'prices' && isPriceSetting(entry.row_id)
+  const group = AUDIT_FOCUS[focus]
+  return group.tables.includes(entry.table_name) || !!group.operations?.includes(entry.operation)
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -200,7 +275,41 @@ export function auditFieldChanges(entry: Pick<AuditEntry, 'changed_fields' | 'ol
   }))
 }
 
+const EVENT_LABELS: Record<string, string> = {
+  offboarded: 'Offboarded',
+  member_restored: 'Access restored',
+  session_revoked: 'Signed out a device',
+  signed_out_other_devices: 'Signed out all other devices',
+  signed_out_everywhere: 'Signed out everywhere',
+  two_step_enrolled: 'Set up two step sign in',
+  two_step_removed: 'Removed their authenticator',
+  two_step_roles_changed: 'Changed who needs two step',
+  block_sign_in: 'Blocked sign in',
+  restore_sign_in: 'Allowed sign in again',
+  link_created: 'Made a client portal link',
+  link_revoked: 'Turned off a client portal link',
+  quote_signed_by_client: 'Client approved and signed a quote',
+}
+
+/** One line for the special security, offboarding, e-sign and portal rows. */
+export function auditEventSummary(entry: AuditEntry): string | null {
+  if (!['SECURITY', 'OFFBOARD', 'ESIGN', 'PORTAL'].includes(entry.operation)) return null
+  const d = (entry.new_data || {}) as Record<string, unknown>
+  const event = String(d.event || (entry.changed_fields || [])[0] || '')
+  const base = EVENT_LABELS[event] || event.replace(/_/g, ' ') || entry.operation.toLowerCase()
+  if (entry.operation === 'OFFBOARD') {
+    return `${base}: ${String(d.email || entry.row_id)} (${String(d.reason || 'no reason')}; ${Number(d.sessions_revoked) || 0} device(s) signed out, ${Number(d.whatsapp_send_removed) || 0} WhatsApp send right(s) removed${Number(d.telegram_unlinked) ? ', Telegram unlinked' : ''})`
+  }
+  if (entry.operation === 'ESIGN') {
+    return `${base}: ${String(d.quote_reference || entry.row_id)} by ${String(d.signer_name || 'client')} from IP ${String(d.signed_ip || 'unknown')} at ${String(d.signed_at || entry.created_at)}`
+  }
+  if (event === 'member_restored' || event === 'block_sign_in' || event === 'restore_sign_in') return `${base}: ${String(d.email || entry.row_id)}`
+  return base
+}
+
 export function auditSummary(entry: AuditEntry): string {
+  const special = auditEventSummary(entry)
+  if (special) return special
   const what = AUDIT_TABLE_LABELS[entry.table_name] || entry.table_name
   const label = auditRecordLabel(entry)
   if (entry.operation === 'INSERT') return `Created ${what}: ${label}`
@@ -212,14 +321,35 @@ export function auditSummary(entry: AuditEntry): string {
 
 /** The shown entries as CSV, one row per changed field, for keeping or sending to an accountant. */
 export function auditCsvRows(entries: AuditEntry[]): string[][] {
-  const out: string[][] = [['When', 'Who', 'Action', 'Record type', 'Record', 'Field', 'Before', 'After']]
+  const out: string[][] = [['When', 'Who', 'Action', 'Record type', 'Record', 'Field', 'Before', 'After', 'Summary']]
   for (const e of entries) {
     const base = [e.created_at, e.actor_email, e.operation, AUDIT_TABLE_LABELS[e.table_name] || e.table_name, auditRecordLabel(e)]
-    const changes = auditFieldChanges(e)
-    if (!changes.length) out.push([...base, '', '', ''])
-    for (const c of changes) out.push([...base, auditFieldLabel(c.field), c.before, c.after])
+    const summary = auditSummary(e)
+    const changes = auditEventSummary(e) ? [] : auditFieldChanges(e)
+    if (!changes.length) out.push([...base, '', '', '', summary])
+    for (const c of changes) out.push([...base, auditFieldLabel(c.field), c.before, c.after, summary])
   }
   return out
+}
+
+/** A value inside a PostgREST in.(...) list: table names with a dot are quoted. */
+function pgListValue(v: string): string {
+  return /^[a-z_]+$/.test(v) ? v : `"${v.replace(/"/g, '')}"`
+}
+
+export type AuditChainCheck = { ok: boolean; rowsChecked: number; firstBadSeq: number | null; problem: string }
+
+/** Tamper check of the append-only chain (Phase 1A). null when the check is not installed. */
+export async function verifyAuditChain(): Promise<AuditChainCheck | null> {
+  const { data, error } = await db.rpc('rr_audit_log_verify')
+  if (error) return null
+  const r = ((Array.isArray(data) ? data[0] : data) || {}) as Record<string, unknown>
+  return {
+    ok: r.ok === true,
+    rowsChecked: Number(r.rows_checked) || 0,
+    firstBadSeq: r.first_bad_seq == null ? null : Number(r.first_bad_seq),
+    problem: String(r.problem || ''),
+  }
 }
 
 export function isAuditAvailable(): boolean {
@@ -234,8 +364,14 @@ export async function loadAuditLog(filters: AuditFilters = {}): Promise<AuditEnt
     .order('created_at', { ascending: false })
     .limit(Math.min(filters.limit || 200, 1000))
   if (filters.table) query = query.eq('table_name', filters.table)
-  else if (filters.focus) query = query.in('table_name', AUDIT_FOCUS[filters.focus].tables)
+  else if (filters.focus) {
+    const group = AUDIT_FOCUS[filters.focus]
+    query = group.operations?.length
+      ? query.or(`table_name.in.(${group.tables.map(pgListValue).join(',')}),operation.in.(${group.operations.join(',')})`)
+      : query.in('table_name', group.tables)
+  }
   if (filters.since) query = query.gte('created_at', filters.since)
+  if (filters.until) query = query.lt('created_at', filters.until)
   if (filters.accountId) {
     const id = filters.accountId.replace(/[^0-9a-f-]/gi, '')
     // The account itself, its own records, and commission on its CTRM deals (linked by deal).
@@ -250,5 +386,6 @@ export async function loadAuditLog(filters: AuditFilters = {}): Promise<AuditEnt
   if (error) throw error
   const rows = (data || []) as AuditEntry[]
   // Settings other than prices and rates are not part of the Prices view.
-  return filters.focus && !filters.table ? rows.filter((r) => auditFocusOf(r) === filters.focus) : rows
+  const focus = filters.focus
+  return focus && !filters.table ? rows.filter((r) => inAuditFocus(r, focus)) : rows
 }

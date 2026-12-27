@@ -10,7 +10,9 @@ import {
   saveSecuritySettings,
   type SecuritySettings,
 } from '../../lib/securitySettings'
-import { buttonPrimaryStyle, cardStyle, colors, inputStyle, labelStyle, sectionTitleStyle, selectStyle } from '../../lib/uiStyles'
+import { ALL_ROLES, TWO_STEP_ROLE_LABELS, getTwoStepRoles, saveTwoStepRoles, weakerTwoStepWarning } from '../../lib/accountTrust'
+import type { UserRole } from '../../lib/types'
+import { buttonPrimaryStyle, buttonSecondaryStyle, cardStyle, colors, inputStyle, labelStyle, sectionTitleStyle, selectStyle } from '../../lib/uiStyles'
 
 /**
  * Admin card: maker-checker (off by default), credit note limit, who sees
@@ -26,7 +28,43 @@ export default function SecuritySettingsCard() {
   const [scope, setScope] = useState<SensitiveScope>('manager_admin')
   const [requireAal2, setRequireAal2] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [twoStepRoles, setTwoStepRoles] = useState<UserRole[] | null>(null)
+  const [savedRoles, setSavedRoles] = useState<UserRole[]>([])
   const isAdmin = can(userRole, 'settings.manage')
+
+  useEffect(() => {
+    if (!isAdmin || isLocalMode) return
+    let live = true
+    void getTwoStepRoles().then((r) => {
+      if (!live) return
+      setTwoStepRoles(r)
+      setSavedRoles(r)
+    })
+    return () => {
+      live = false
+    }
+  }, [isAdmin, isLocalMode])
+
+  async function saveRoles() {
+    if (!twoStepRoles) return
+    const warn = weakerTwoStepWarning(savedRoles, twoStepRoles)
+    if (warn && !window.confirm(warn)) return
+    setBusy(true)
+    try {
+      const r = await saveTwoStepRoles(twoStepRoles)
+      if (r === null) {
+        showToast('Needs the Phase 1B SQL (account trust) in Supabase first', 'error')
+        return
+      }
+      setTwoStepRoles(r)
+      setSavedRoles(r)
+      showToast('Two step rule saved. It applies at each person\'s next page load.', 'success')
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not save the two step rule'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (!isAdmin || isLocalMode) return
@@ -121,6 +159,37 @@ export default function SecuritySettingsCard() {
       <button type="button" style={{ ...buttonPrimaryStyle, marginTop: 12 }} disabled={busy} onClick={() => void save()}>
         {busy ? 'Saving…' : 'Save security settings'}
       </button>
+
+      {twoStepRoles ? (
+        <fieldset style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '10px 14px', marginTop: 16 }} id="two-step-roles">
+          <legend style={{ fontSize: 14, fontWeight: 600, padding: '0 6px' }}>Who must use two step sign in</legend>
+          <p style={{ color: colors.muted, fontSize: 12, margin: '0 0 8px', lineHeight: 1.5 }}>
+            Admins and Finance (managers) are on by default and should stay on. Everyone ticked here must enter a code from an
+            authenticator app at each sign in, and the database blocks their sensitive data until they do.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+            {ALL_ROLES.map((r) => (
+              <label key={r} style={{ ...labelStyle, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+                <input
+                  type="checkbox"
+                  checked={twoStepRoles.includes(r)}
+                  disabled={busy}
+                  onChange={(e) =>
+                    setTwoStepRoles((cur) => {
+                      const list = cur || []
+                      return e.target.checked ? [...list, r] : list.filter((x) => x !== r)
+                    })
+                  }
+                />
+                {TWO_STEP_ROLE_LABELS[r]}
+              </label>
+            ))}
+          </div>
+          <button type="button" style={{ ...buttonSecondaryStyle, marginTop: 8 }} disabled={busy} onClick={() => void saveRoles()}>
+            Save two step rule
+          </button>
+        </fieldset>
+      ) : null}
     </div>
   )
 }

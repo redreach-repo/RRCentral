@@ -6,6 +6,7 @@ import { useToast } from '../contexts/ToastContext'
 import EmptyState from '../components/EmptyState'
 import SavedViewsBar from '../components/SavedViewsBar'
 import ProjectMembersPanel from '../components/projects/ProjectMembersPanel'
+import ProjectRoom from '../components/projects/ProjectRoom'
 import SalesProjectsView from '../components/projects/SalesProjectsView'
 import { errorMessage } from '../lib/errors'
 import { computeWipAed, projectCostTotal, projectHealth } from '../lib/projectAccounting'
@@ -253,7 +254,7 @@ export default function ProjectsPage() {
             }}
           >
             <h2 style={{ marginTop: 0, fontSize: 16 }}>New project</h2>
-            <div style={{ display: 'grid', gap: 8, gridTemplateColumns: '1fr 1fr 1fr 1fr' }}>
+            <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))' }}>
               <label style={labelStyle}>
                 Code
                 <input style={inputStyle} value={code} onChange={(e) => setCode(e.target.value)} />
@@ -333,7 +334,7 @@ export default function ProjectsPage() {
                   AED
                 </h3>
                 <ProjectMembersPanel projectId={selected.id} canManage={canManageMembers} />
-                <div style={{ display: 'grid', gap: 8, gridTemplateColumns: '1fr 1fr auto', marginTop: 8, alignItems: 'end' }}>
+                <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', marginTop: 8, alignItems: 'end' }}>
                   <label style={labelStyle}>
                     Billed to date (AED)
                     <input style={inputStyle} type="number" min={0} step="0.01" value={billed} onChange={(e) => setBilled(e.target.value)} placeholder={String(selected.billed_to_date_aed)} />
@@ -377,7 +378,7 @@ export default function ProjectsPage() {
                 >
                   Refresh WIP
                 </button>
-                <div style={{ display: 'grid', gap: 8, gridTemplateColumns: '1fr 2fr 1fr', marginTop: 8 }}>
+                <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', marginTop: 8 }}>
                   <select style={selectStyle} value={category} onChange={(e) => setCategory(e.target.value)}>
                     {['labour', 'materials', 'subcontractor', 'expense', 'other'].map((c) => (
                       <option key={c} value={c}>
@@ -418,7 +419,7 @@ export default function ProjectsPage() {
                   ))}
                 </ul>
                 <h4 style={{ fontSize: 13, marginTop: 16 }}>Billing schedule</h4>
-                <div style={{ display: 'grid', gap: 8, gridTemplateColumns: '2fr 1fr 1fr auto', marginTop: 8 }}>
+                <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', marginTop: 8 }}>
                   <input style={inputStyle} placeholder="Milestone" value={mileLabel} onChange={(e) => setMileLabel(e.target.value)} />
                   <input style={inputStyle} type="number" placeholder="%" value={milePct} onChange={(e) => setMilePct(e.target.value)} />
                   <input style={inputStyle} type="number" placeholder="AED" value={mileAmount} onChange={(e) => setMileAmount(e.target.value)} />
@@ -469,6 +470,13 @@ export default function ProjectsPage() {
                     </li>
                   ))}
                 </ul>
+                <ProjectRoom
+                  key={selected.id}
+                  projectId={selected.id}
+                  projectName={selected.name}
+                  canShare={userRole === 'admin' || userRole === 'manager' || userRole === 'sales'}
+                  canEdit={userRole !== 'viewer'}
+                />
               </div>
             ) : null}
           </section>

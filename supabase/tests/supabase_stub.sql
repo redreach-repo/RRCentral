@@ -10,6 +10,9 @@ create schema auth;
 create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
 -- Supabase keeps two step sign in (TOTP) factors here.
 create table auth.mfa_factors (id uuid primary key default uuid_generate_v4(), user_id uuid not null, factor_type text not null default 'totp', status text not null default 'unverified', created_at timestamptz not null default now());
+-- Signed-in devices (Supabase keeps one row per sign in; the refresh token goes with it).
+create table auth.sessions (id uuid primary key default uuid_generate_v4(), user_id uuid not null, created_at timestamptz default now(),
+  updated_at timestamptz default now(), factor_id uuid, aal text, not_after timestamptz, refreshed_at timestamp, user_agent text, ip inet, tag text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 create function auth.role() returns text language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claim.role', true),''), current_user) $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
