@@ -211,7 +211,14 @@ begin
     join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
     where n.nspname = 'public' and c.relkind = 'r' and a.attname = 'tenant_id'
       and pg_get_expr(d.adbin, d.adrelid) like '%a0000000-0000-4000-8000-000000000001%'
-      and not has_table_privilege('anon', c.oid, 'INSERT')
+      -- Supabase grants anon INSERT on every table (RLS decides), so look at the
+      -- policies: keep the literal only where a policy lets visitors insert.
+      and not exists (
+        select 1 from pg_policies p
+        where p.schemaname = 'public' and p.tablename = c.relname
+          and p.permissive = 'PERMISSIVE' and p.cmd in ('INSERT', 'ALL')
+          and ('anon' = any (p.roles) or 'public' = any (p.roles))
+      )
   loop
     execute format('alter table public.%I alter column tenant_id set default public.rr_default_tenant_id()', r.relname);
   end loop;

@@ -216,4 +216,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261374090000_field_handover', label: 'Field Handover: samples tracker, signed deliveries, drop-off and receipt links, private photo storage', table: 'sample_loans', column: 'sample_code' },
   { migration: '20261375090000_multi_tenant_hardening', label: 'Multi-tenant hardening: platform admin flag, per-workspace settings, per-workspace PDFs and logos', table: 'tenants', column: 'is_platform_admin' },
   { migration: '20261375090100_tenant_signup_and_invites', label: 'Company signup requests, Red Reach approval and single-use workspace setup links', table: 'tenant_signup_requests' },
+  { migration: '20261375090200_tenant_default_fix', label: 'Multi-tenant fix: new rows in pipelines, HR, payroll, numbering, approvals and webhooks go to the right company', table: 'tenants', column: 'is_platform_admin' },
 ]
