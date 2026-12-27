@@ -3,9 +3,15 @@ import { useI18n } from '../../contexts/I18nContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useToast } from '../../contexts/ToastContext'
 import { errorMessage } from '../../lib/errors'
-import { INDUSTRY_PRESETS, presetFlags } from '../../lib/phase4/presets'
 import {
-  MODULE_FLAGS_KEY,
+  INDUSTRY_PRESETS,
+  persistModuleChoice,
+  presetFlags,
+  presetValueToSave,
+  savedPresetId,
+  type PresetId,
+} from '../../lib/phase4/presets'
+import {
   SETTINGS_MODULE_FLAGS,
   isModuleFlagEnabled,
   parseModuleFlags,
@@ -39,6 +45,8 @@ export default function ModuleFlagsCard() {
   const [enabled, setEnabled] = useState<FlagState>(() =>
     Object.fromEntries(SETTINGS_MODULE_FLAGS.map((row) => [row.flag, true])),
   )
+  /** Preset clicked (or saved earlier); only written to app_settings on Save. */
+  const [selectedPreset, setSelectedPreset] = useState<PresetId | null>(() => savedPresetId(settings))
   const [saving, setSaving] = useState(false)
   const [importing, setImporting] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
@@ -50,6 +58,7 @@ export default function ModuleFlagsCard() {
         SETTINGS_MODULE_FLAGS.map((row) => [row.flag, isModuleFlagEnabled(flags, row.flag)]),
       ),
     )
+    setSelectedPreset(savedPresetId(settings))
   }, [settings])
 
   async function save() {
@@ -59,7 +68,7 @@ export default function ModuleFlagsCard() {
       for (const row of SETTINGS_MODULE_FLAGS) {
         next = withModuleFlag(next, row.flag, enabled[row.flag] !== false)
       }
-      await updateSetting(MODULE_FLAGS_KEY, serializeModuleFlags(next))
+      await persistModuleChoice(updateSetting, serializeModuleFlags(next), presetValueToSave(selectedPreset, settings))
       const hidden = SETTINGS_MODULE_FLAGS.filter((row) => enabled[row.flag] === false).map(
         (row) => row.flag,
       )
@@ -104,7 +113,8 @@ export default function ModuleFlagsCard() {
       for (const row of SETTINGS_MODULE_FLAGS) {
         next = withModuleFlag(next, row.flag, nextEnabled[row.flag] !== false)
       }
-      await updateSetting(MODULE_FLAGS_KEY, serializeModuleFlags(next))
+      // An import is a manual choice: keep a preset that is already saved, else 'manual'.
+      await persistModuleChoice(updateSetting, serializeModuleFlags(next), presetValueToSave(null, settings))
       const skipNote = skipped ? ` · ${skipped} row(s) skipped` : ''
       showToast(`Imported ${applied} module flag(s)${skipNote}`, 'success')
     } catch (e) {
@@ -169,20 +179,25 @@ export default function ModuleFlagsCard() {
       <div style={{ display: 'grid', gap: 8, marginBlockEnd: 16 }} aria-label="Industry presets">
         <span style={{ fontSize: 13, fontWeight: 600 }}>Start from an industry preset</span>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {INDUSTRY_PRESETS.map((p) => (
+          {INDUSTRY_PRESETS.map((p) => {
+            const pressed = selectedPreset === p.id
+            return (
             <button
               key={p.id}
               type="button"
               title={p.description}
-              style={buttonSecondaryStyle}
+              aria-pressed={pressed}
+              style={pressed ? buttonPrimaryStyle : buttonSecondaryStyle}
               onClick={() => {
+                setSelectedPreset(p.id)
                 setEnabled(presetFlags(p.id))
                 showToast(`${p.label}: switches set. Nothing is hidden until you press Save, and you can switch any module back on later.`, 'info')
               }}
             >
               {p.label}
             </button>
-          ))}
+            )
+          })}
         </div>
       </div>
       {SETTINGS_MODULE_FLAGS.map((row) => (
