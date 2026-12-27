@@ -35,12 +35,6 @@
     font-size: max(16px, 1em) !important;
   }
 
-  .hm-app-main button,
-  .hm-app-main [role='button'],
-  .hm-app-main a[role='tab'],
-  .hm-app-main [role='tab'] {
-    min-block-size: 44px;
-  }
 
   /* Wide tables become cards (labels come from lib/mobileCards.ts). */
   .hm-app-main table[data-hm-cards='on'] {
@@ -188,18 +182,40 @@
     font-size: max(16px, 1em) !important;
   }
 
-  .hm-app-main button,
-  .hm-app-main select,
-  .hm-app-main input:not([type='checkbox']):not([type='radio']):not([type='range']),
-  .hm-app-main [role='button'],
-  .hm-app-main [role='tab'] {
-    min-block-size: 40px;
-  }
-
   .hm-app-main input[type='checkbox'],
   .hm-app-main input[type='radio'] {
     inline-size: 20px;
     block-size: 20px;
+  }
+}
+
+/*
+ * 44 px tap targets (Apple HIG, WCAG 2.5.5) on every phone width and on any
+ * touch screen (iPad, Android tablets, a Capacitor shell). !important because
+ * many pages set a compact minHeight inline (36 or 40 px) for the mouse.
+ * Icon-only buttons (aria-label, no text) also get 44 px of width.
+ * Checkboxes and radios keep their size; their label is the target.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  .hm-app-main :is(button, [role='button'], [role='tab'], select, summary),
+  .hm-app-main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
+  .hm-sheet :is(button, [role='button'], [role='tab'], select, summary),
+  [role='dialog'] :is(button, [role='button'], [role='tab'], select, summary),
+  :is([role='status'], [role='alert']) button {
+    min-block-size: 44px !important;
+  }
+
+  :is([role='status'], [role='alert']) button[aria-label],
+  .hm-app-main button[aria-label],
+  .hm-sheet button[aria-label],
+  [role='dialog'] button[aria-label] {
+    min-inline-size: 44px !important;
+  }
+
+  /* Table header sort buttons stay compact: on phones the header is hidden (cards), on tablets a 44 px header row only wastes space. */
+  .hm-app-main thead :is(button, [role='button']) {
+    min-block-size: 0 !important;
+    min-inline-size: 0 !important;
   }
 }
 

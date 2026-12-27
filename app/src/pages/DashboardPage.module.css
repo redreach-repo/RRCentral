@@ -170,6 +170,21 @@
   text-decoration: underline;
 }
 
+/* Fingers: the "See all" style links get a 44 px tall hit area. */
+@media (pointer: coarse) {
+  .sectionLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .stageChip {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
 /* Money strip */
 .moneyRow {
   display: grid;

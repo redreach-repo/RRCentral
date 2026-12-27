@@ -28,6 +28,17 @@ describe('installable PWA (Phase 4A)', () => {
     expect(html).toContain('rel="manifest"')
   })
 
+  it('is ready to wrap in a native shell (Capacitor) later', () => {
+    expect(manifest.id).toBe('/')
+    expect(manifest.scope).toBe('/')
+    expect(manifest.start_url.startsWith('/')).toBe(true)
+    expect(manifest.prefer_related_applications).toBe(false)
+    expect(manifest.icons.some((i: { sizes: string; purpose?: string }) => i.sizes === '192x192' && i.purpose === 'maskable')).toBe(true)
+    const html = read('index.html')
+    // No zoom lock: people can still pinch to zoom (accessibility).
+    expect(html).not.toMatch(/maximum-scale|user-scalable=no/)
+  })
+
   it('never caches API or Supabase responses in the service worker', () => {
     const sw = read('public/sw.js')
     expect(sw).toContain("if (url.origin !== self.location.origin) return")

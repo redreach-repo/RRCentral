@@ -40,6 +40,13 @@
     "standalone",
     "minimal-ui"
   ],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
   "categories": [
     "business",
     "productivity",
