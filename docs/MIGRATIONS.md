@@ -337,3 +337,18 @@ No database migrations. Documentation and `brand-assets/` only.
 **Rollback:** reverse with enforcement off, then drop the trigger on each table and the `refresh_token_enc` columns (commands at the top of the file).
 
 **Tests:** `supabase/tests/modules/oauth_refresh_token_encryption_test.sql` (34 checks), `supabase/tests/functions/oauth_tokens_test.ts` (5 tests).
+
+## Phase 1A security: `20261372090000_audit_log_append_only.sql`
+
+**What**
+- `audit_log` is append only: BEFORE UPDATE/DELETE and BEFORE TRUNCATE triggers refuse every change, for the table owner and the service role too. `update, delete, truncate` are revoked from anon, authenticated and service_role.
+- Tamper evidence: `chain_seq`, `prev_hash`, `row_hash` (sha256 of the previous hash and the row). `select * from rr_audit_log_verify();` (admins: own tenant; service role: pass a tenant id) reports the first missing or changed row.
+- New rows take the tenant of the record they describe (before this every row got the Red Reach default tenant, so another tenant's changes landed in Red Reach's log).
+- `rr_audit_prune` still deletes rows older than the keep window (now at least 1 year), flagged for its own transaction.
+- Audit triggers added on purchase_orders, purchase_order_lines, approval_requests, gl_journals, gl_journal_lines, client_purchase_orders, payroll_runs, legal_documents, legal_sign_links, legal_signatures (only those that exist). Signature images, signed PDFs and sign link token hashes are left out of the log.
+
+**Apply:** no dependencies beyond the audit log itself. Safe to re-run; no data changes (old rows keep a null chain).
+
+**Rollback:** drop the three triggers and the functions (commands at the top of the file).
+
+**Tests:** `supabase/tests/modules/audit_log_append_only_test.sql` (13 checks), `supabase/tests/modules/rls_catalog_guard_test.sql` (8 checks on every table, policy, grant and function).

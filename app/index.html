@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
+      // Clickjacking guard. GitHub Pages cannot send X-Frame-Options or a CSP
+      // frame-ancestors header, so if another site frames HighMast the page
+      // stays blank. Pages on this same site may still frame it.
+      (function () {
+        if (window.top === window.self) return
+        try {
+          if (window.top.location.origin === window.location.origin) return
+        } catch (e) {}
+        document.documentElement.style.display = 'none'
+      })()
+    </script>
+    <script>
       // Apply colour mode before first paint (no flash).
       (function () {
         try {

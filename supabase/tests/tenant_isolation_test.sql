@@ -1186,8 +1186,21 @@ end $$;
 
 reset role;
 
--- Clean the append-only probe row (superuser / migration role).
-delete from public.audit_log where table_name = 'tenant_isolation_test' and row_id in ('ci-append-only', 'forged');
+-- Since 20261372090000 not even the table owner can delete it (the probe row stays).
+do $$
+declare
+  failed boolean := false;
+begin
+  begin
+    delete from public.audit_log where table_name = 'tenant_isolation_test' and row_id = 'ci-append-only';
+  exception when others then
+    failed := true;
+  end;
+  if not failed then
+    raise exception 'TENANT TEST FAILED: the table owner deleted an audit_log row';
+  end if;
+  raise notice 'ok - not even the table owner can delete audit_log rows';
+end $$;
 
 -- Leave no active non-@redreach.ae logins behind (catch_up_check_test expects OK).
 update public.app_users

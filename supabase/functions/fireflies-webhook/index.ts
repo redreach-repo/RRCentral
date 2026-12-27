@@ -1,6 +1,9 @@
 /**
  * M10: Fireflies webhook ingest.
- * Auth: shared secret header x-fireflies-secret === FIREFLIES_WEBHOOK_SECRET.
+ * Auth (either, both checked in constant time against FIREFLIES_WEBHOOK_SECRET):
+ *   - x-hub-signature: HMAC-SHA256 of the raw body (what Fireflies sends when a
+ *     secret is set on the webhook), hex, with or without a "sha256=" prefix;
+ *   - x-fireflies-secret: the secret itself (older setups and manual tests).
  * Matches meeting title/organizer to fireflies_webhook_maps and inserts account_activities.
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
@@ -10,7 +13,7 @@ import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-fireflies-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-fireflies-secret, x-hub-signature",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 }
 
@@ -19,6 +22,29 @@ function json(body: unknown, status = 200) {
     status,
     headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
   })
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+async function hmacSha256Hex(secret: string, body: string): Promise<string> {
+  const enc = new TextEncoder()
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(body)))
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("")
+}
+
+/** True when the request carries a valid HMAC signature or the shared secret. */
+async function firefliesAuthorized(secret: string, rawBody: string, headers: Headers): Promise<boolean> {
+  if (!secret) return false
+  const sig = (headers.get("x-hub-signature") || "").trim().toLowerCase().replace(/^sha256=/, "")
+  if (/^[0-9a-f]{64}$/.test(sig) && safeEqual(sig, await hmacSha256Hex(secret, rawBody))) return true
+  const provided = headers.get("x-fireflies-secret") || ""
+  return provided !== "" && safeEqual(provided, secret)
 }
 
 function normalize(raw: Record<string, unknown>) {
@@ -41,15 +67,20 @@ Deno.serve(withErrorLog("fireflies-webhook", async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405)
 
   const expected = Deno.env.get("FIREFLIES_WEBHOOK_SECRET") || ""
-  const provided = req.headers.get("x-fireflies-secret") || ""
-  if (!expected || provided !== expected) return json({ error: "forbidden" }, 403)
+  const rawBody = await req.text()
+  if (!(await firefliesAuthorized(expected, rawBody, req.headers))) return json({ error: "forbidden" }, 403)
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || ""
   const serviceKey = serviceRoleKey() || ""
   if (!supabaseUrl || !serviceKey) return json({ error: "server_misconfigured" }, 500)
   const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
 
-  const raw = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  let raw: Record<string, unknown> = {}
+  try {
+    raw = JSON.parse(rawBody) as Record<string, unknown>
+  } catch {
+    raw = {}
+  }
   const payload = normalize(raw)
   if (!payload) {
     await sb.from("fireflies_webhook_events").insert({
