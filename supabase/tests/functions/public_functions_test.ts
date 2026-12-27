@@ -47,7 +47,7 @@ const GUARDS: Record<string, { kind: string; pattern: RegExp }> = {
   "public-api": { kind: "hashed api key (x-api-key)", pattern: /x-api-key[\s\S]*apiKey\.startsWith\("hm_"\)[\s\S]*key_hash !== hash/ },
   "webhook-retry": { kind: "cron secret", pattern: /x-cron-secret[\s\S]*providedSecret !== cronSecret/ },
   "hm-ai-gateway": { kind: "signed in staff JWT", pattern: /auth\.getUser\(jwt\)[\s\S]*if \(!who\?\.user\)[\s\S]*rr_is_staff/ },
-  "fireflies-webhook": { kind: "shared secret", pattern: /FIREFLIES_WEBHOOK_SECRET[\s\S]*x-fireflies-secret[\s\S]*provided !== expected/ },
+  "fireflies-webhook": { kind: "HMAC-SHA256 x-hub-signature or shared secret", pattern: /if \(!secret\) return false[\s\S]*x-hub-signature[\s\S]*hmacSha256Hex\(secret, rawBody\)[\s\S]*FIREFLIES_WEBHOOK_SECRET[\s\S]*if \(!\(await firefliesAuthorized\(expected, rawBody, req\.headers\)\)\) return json\(\{ error: "forbidden" \}, 403\)/ },
   "highmast-mcp": { kind: "hashed AI connector key (Authorization: Bearer hmk_...)", pattern: /bearerToken\(req\.headers\.get\("Authorization"\)\)[\s\S]*isMcpKeyShape\(apiKey\)[\s\S]*resolveKey\(apiKey\)[\s\S]*if \(!who\.ok\)/ },
   "apple-shortcuts": { kind: "hashed AI connector key (Authorization: Bearer hmk_...), GET reads + POST propose/confirm", pattern: /bearerToken\(req\.headers\.get\("Authorization"\)\)[\s\S]*isMcpKeyShape\(apiKey\)[\s\S]*resolveKey\(apiKey\)[\s\S]*if \(!who\.ok\)[\s\S]*\/actions\/propose/ },
   "hm-ai-propose": { kind: "signed in user (JWT read in code)", pattern: /auth\.getUser\(jwt\)[\s\S]*if \(!who\?\.user\)/ },
