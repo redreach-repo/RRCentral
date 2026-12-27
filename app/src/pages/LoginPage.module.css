@@ -3,6 +3,7 @@
   min-height: 100dvh;
   display: grid;
   place-items: center;
+  align-content: center;
   padding: 24px;
   background: var(--bg, #141414);
   color: var(--text, #f7f4f1);
@@ -213,4 +214,42 @@
   margin: 0;
   font-size: 0.9rem;
   text-align: center;
+}
+
+/* Public legal links under the sign in card (privacy, terms, data deletion). */
+.legalFooter {
+  position: relative;
+  width: min(400px, 100%);
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted, #b8b2ac);
+}
+
+.legalLinks {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 18px;
+  margin: 0;
+  padding: 0;
+}
+
+.legalLinks a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 12px 0;
+  line-height: 20px;
+  color: var(--text-muted, #b8b2ac);
+  text-underline-offset: 2px;
+}
+
+.legalLinks a:hover,
+.legalLinks a:focus-visible {
+  color: var(--text, #f7f4f1);
+}
+
+.legalOwner {
+  margin: 0;
 }
