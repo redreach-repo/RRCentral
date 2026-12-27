@@ -1,7 +1,7 @@
 /**
  * M11: idempotent workspace provision scaffold.
  * Auth: shared secret x-provision-secret === WORKSPACE_PROVISION_SECRET
- *   OR signed-in platform admin JWT (rr_is_admin) for internal retries.
+ *   OR signed-in platform admin JWT (rr_is_platform_admin) for internal retries.
  * Does not create auth users yet — records the request and links pack mapping.
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
@@ -58,7 +58,7 @@ Deno.serve(withErrorLog("hm-provision-workspace", async (req) => {
     })
     const { data: who } = await userDb.auth.getUser(jwt)
     if (!who?.user) return json({ error: "Sign in first" }, 401)
-    const { data: isAdmin } = await userDb.rpc("rr_is_admin")
+    const { data: isAdmin } = await userDb.rpc("rr_is_platform_admin")
     authorized = isAdmin === true
   }
   if (!authorized) return json({ error: "Forbidden" }, 403)

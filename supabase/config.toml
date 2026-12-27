@@ -172,3 +172,9 @@ verify_jwt = false
 
 [functions.field-handover]
 verify_jwt = false
+
+[functions.tenant-signup]
+verify_jwt = false
+
+[functions.tenant-admin]
+verify_jwt = false
