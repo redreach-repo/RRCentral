@@ -89,7 +89,29 @@ describe('audit focus', () => {
       entry({ operation: 'INSERT', table_name: 'crm', new_data: { company_name: 'Lead Co' } }),
     ])
     expect(rows).toHaveLength(4)
-    expect(rows[1].slice(3)).toEqual(['Contracts', '9b2f1c3e', 'Monthly fee', '4500', '4200'])
+    expect(rows[1].slice(3, 8)).toEqual(['Contracts', '9b2f1c3e', 'Monthly fee', '4500', '4200'])
+    expect(rows[0][8]).toBe('Summary')
     expect(rows[3].slice(2, 5)).toEqual(['INSERT', 'CRM', 'Lead Co'])
+  })
+
+  it('groups compliance rows and summarises offboarding and e-sign rows', async () => {
+    const { inAuditFocus, auditSummary, auditFocusOf } = await import('./auditLog')
+    expect(inAuditFocus({ table_name: 'quote_acceptances', row_id: 'x', operation: 'INSERT' }, 'quotes')).toBe(true)
+    expect(inAuditFocus({ table_name: 'quote_acceptances', row_id: 'x', operation: 'INSERT' }, 'esign')).toBe(true)
+    expect(inAuditFocus({ table_name: 'whatsapp_account_members', row_id: 'x', operation: 'UPDATE' }, 'messaging')).toBe(true)
+    expect(inAuditFocus({ table_name: 'app_users', row_id: 'x', operation: 'OFFBOARD' }, 'security')).toBe(true)
+    expect(inAuditFocus({ table_name: 'gl_journals', row_id: 'x', operation: 'INSERT' }, 'vouchers')).toBe(true)
+    expect(inAuditFocus({ table_name: 'app_settings', row_id: 'vatRate', operation: 'UPDATE' }, 'roles')).toBe(false)
+    expect(auditFocusOf({ table_name: 'quotations', row_id: 'x', operation: 'ESIGN' })).toBe('esign')
+    const off = auditSummary(entry({
+      table_name: 'app_users', operation: 'OFFBOARD',
+      new_data: { event: 'offboarded', email: 'x@redreach.ae', reason: 'Left', sessions_revoked: 2, whatsapp_send_removed: 1, telegram_unlinked: 1 },
+    }))
+    expect(off).toBe('Offboarded: x@redreach.ae (Left; 2 device(s) signed out, 1 WhatsApp send right(s) removed, Telegram unlinked)')
+    const sig = auditSummary(entry({
+      table_name: 'quotations', operation: 'ESIGN',
+      new_data: { event: 'quote_signed_by_client', quote_reference: 'Q-9', signer_name: 'Sara', signed_ip: '1.2.3.4', signed_at: '2026-12-27T08:00:00Z' },
+    }))
+    expect(sig).toBe('Client approved and signed a quote: Q-9 by Sara from IP 1.2.3.4 at 2026-12-27T08:00:00Z')
   })
 })

@@ -321,12 +321,13 @@ export function auditSummary(entry: AuditEntry): string {
 
 /** The shown entries as CSV, one row per changed field, for keeping or sending to an accountant. */
 export function auditCsvRows(entries: AuditEntry[]): string[][] {
-  const out: string[][] = [['When', 'Who', 'Action', 'Record type', 'Record', 'Summary', 'Field', 'Before', 'After']]
+  const out: string[][] = [['When', 'Who', 'Action', 'Record type', 'Record', 'Field', 'Before', 'After', 'Summary']]
   for (const e of entries) {
-    const base = [e.created_at, e.actor_email, e.operation, AUDIT_TABLE_LABELS[e.table_name] || e.table_name, auditRecordLabel(e), auditSummary(e)]
+    const base = [e.created_at, e.actor_email, e.operation, AUDIT_TABLE_LABELS[e.table_name] || e.table_name, auditRecordLabel(e)]
+    const summary = auditSummary(e)
     const changes = auditEventSummary(e) ? [] : auditFieldChanges(e)
-    if (!changes.length) out.push([...base, '', '', ''])
-    for (const c of changes) out.push([...base, auditFieldLabel(c.field), c.before, c.after])
+    if (!changes.length) out.push([...base, '', '', '', summary])
+    for (const c of changes) out.push([...base, auditFieldLabel(c.field), c.before, c.after, summary])
   }
   return out
 }
