@@ -11,6 +11,8 @@ import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import LegalPage from './pages/LegalPage'
+import { LEGAL_PAGES } from './legal/legalContent'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ShopLayout from './shop/ShopLayout'
 import ShopHomePage from './shop/pages/ShopHomePage'
@@ -150,6 +152,10 @@ export default function App() {
             </Route>
             <Route path="teetribe" element={<Navigate to="/shop" replace />} />
             <Route path="/login" element={<LoginPage />} />
+            {/* Public legal pages, no sign-in (static copies are built too, see vite.config.ts). */}
+            {LEGAL_PAGES.map((pg) => (
+              <Route key={pg.path} path={`/${pg.path}`} element={<LegalPage page={pg} />} />
+            ))}
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/workspace-setup" element={<WorkspaceSetupPage />} />
             {/* Clients open this from a private link; no sign in. */}

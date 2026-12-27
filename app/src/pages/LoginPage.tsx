@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth, LOGIN_DOMAIN_REJECT_KEY } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { isAllowedLoginEmail, normalizeEmail } from '../lib/allowedLoginEmail'
@@ -9,6 +9,7 @@ import styles from './LoginPage.module.css'
 import { errorMessage } from '../lib/errors'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../lib/listIo'
 import { PRODUCT, productAssetUrls } from '../lib/product'
+import { LEGAL_COMPANY, LEGAL_PAGES } from '../legal/legalContent'
 
 const highmastAssets = productAssetUrls(import.meta.env.BASE_URL)
 
@@ -288,6 +289,20 @@ export default function LoginPage() {
           ) : null}
         </form>
       </div>
+      <footer className={styles.legalFooter}>
+        <nav aria-label="Legal">
+          <ul className={styles.legalLinks}>
+            {LEGAL_PAGES.map((pg) => (
+              <li key={pg.path}>
+                <Link to={`/${pg.path}`}>{pg.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className={styles.legalOwner}>
+          © {new Date().getFullYear()} {LEGAL_COMPANY.name}
+        </p>
+      </footer>
     </div>
   )
 }

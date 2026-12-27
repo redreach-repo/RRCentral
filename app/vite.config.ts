@@ -6,6 +6,8 @@ import { join, resolve } from 'node:path'
 import { stripeCheckoutPlugin } from './vite-plugin-stripe-checkout.ts'
 import { SHOP_PAGES, type StaticPage } from './src/shop/staticPages.ts'
 import { buildSitemap, pageUrl } from './src/shop/sitemap.ts'
+import { LEGAL_PAGES } from './src/legal/legalContent.ts'
+import { renderLegalHtml } from './src/legal/renderLegalHtml.ts'
 
 const ORIGIN = 'https://highmast.redreach.ae'
 
@@ -116,6 +118,15 @@ function spaFallback404(): Plugin {
         const destDir = join(outDir, page.path)
         mkdirSync(destDir, { recursive: true })
         writeFileSync(join(destDir, 'index.html'), shopHtml(shell, staging ? { ...page, index: false } : page))
+      }
+      // Public legal pages (privacy, terms, data deletion): full text, no
+      // JavaScript, no sign-in. <path>.html answers /privacy with 200 and
+      // <path>/index.html answers /privacy/ with 200 on GitHub Pages.
+      for (const legal of LEGAL_PAGES) {
+        const html = renderLegalHtml(legal, ORIGIN)
+        writeFileSync(join(outDir, `${legal.path}.html`), html)
+        mkdirSync(join(outDir, legal.path), { recursive: true })
+        writeFileSync(join(outDir, legal.path, 'index.html'), html)
       }
       // sitemap.xml from the same list: indexable pages only, addresses that answer 200
       // (trailing slash). The staging copy lists nothing.
