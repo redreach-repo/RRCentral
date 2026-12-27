@@ -272,7 +272,7 @@ begin
     n := n + public.rr_alert_emit(r.tenant_id, 'invoice_overdue', 'invoice:' || r.id || ':overdue',
       'Invoice ' || coalesce(nullif(r.reference_number, ''), 'without a number') || ' is overdue',
       coalesce(nullif(r.client, ''), 'A client') || ' has not paid. It was due ' || to_char(r.due, 'DD Mon YYYY') || '.',
-      '/ar-aging', null);
+      '/receivables', null);
   end loop;
   return n;
 end;
