@@ -101,4 +101,13 @@ select public.rr_restore_member((select id from public.app_users where email = '
 reset role;
 select pg_temp.expect((select active and offboarded_at is null from public.app_users where email = 'mt-sales@redreach.ae'), 'admin can restore a member');
 
+-- With a hand over: the leaver steps run too.
+select pg_temp.login('admin');
+create temp table off2 on commit drop as
+  select public.rr_offboard_member((select id from public.app_users where email = 'mt-viewer@redreach.ae'), 'Contract ended',
+    (select id from public.app_users where email = 'mt-manager@redreach.ae')) as r;
+select pg_temp.expect((select r->'handover'->>'handed_to' = 'MT Manager' from off2), 'hand over to a colleague is included');
+reset role;
+select pg_temp.expect((select not active from public.app_users where email = 'mt-viewer@redreach.ae'), 'viewer is off after hand over');
+
 rollback;

@@ -13,8 +13,9 @@
 --      an offboarded member at once.
 --   3. rr_security_event(): the app records two step set up / removal and
 --      "signed out other devices" in the audit log (operation SECURITY).
---   4. rr_offboard_member(): instant offboarding. In one transaction it turns
---      the member off (every RLS policy stops matching them at once), takes
+--   4. rr_offboard_member(): instant offboarding. In one transaction it
+--      optionally hands their clients over (the existing leaver steps,
+--      rr_offboard_user), revokes their AI keys, turns the member off (every RLS policy stops matching them at once), takes
 --      away WhatsApp send rights on every company number, turns off their
 --      personal WhatsApp numbers, unlinks their Telegram account, deletes
 --      their signed-in sessions, and writes one OFFBOARD audit row.
@@ -29,7 +30,7 @@
 -- Safe to re-run. No existing data changes.
 --
 -- To reverse:
---   drop function if exists public.rr_offboard_member(uuid, text), public.rr_restore_member(uuid),
+--   drop function if exists public.rr_offboard_member(uuid, text, uuid), public.rr_restore_member(uuid),
 --     public.rr_my_sessions(), public.rr_revoke_my_session(uuid), public.rr_security_event(text, jsonb),
 --     public.rr_auth_revoke_sessions(uuid, uuid), public.rr_two_step_roles(uuid), public.rr_two_step_roles_update(text[]);
 --   alter table public.tenant_security_settings drop column if exists two_step_roles;
@@ -317,7 +318,8 @@ alter table public.app_users add column if not exists offboarded_at timestamptz;
 alter table public.app_users add column if not exists offboarded_by uuid references public.app_users (id) on delete set null;
 alter table public.app_users add column if not exists offboard_reason text not null default '';
 
-create or replace function public.rr_offboard_member(p_user uuid, p_reason text)
+drop function if exists public.rr_offboard_member(uuid, text);
+create or replace function public.rr_offboard_member(p_user uuid, p_reason text, p_hand_to uuid default null)
 returns jsonb
 language plpgsql
 security definer
@@ -335,6 +337,8 @@ declare
   admins int;
   reason text := left(trim(coalesce(p_reason, '')), 300);
   result jsonb;
+  handover jsonb := '{}'::jsonb;
+  n_keys int := 0;
 begin
   if not public.rr_is_admin() then
     raise exception 'Only admins can offboard a team member' using errcode = '42501';
@@ -358,6 +362,15 @@ begin
     if admins < 1 then
       raise exception 'This is the last admin. Make someone else an admin first.' using errcode = '22023';
     end if;
+  end if;
+
+  -- 0. Optional hand over (the Sales lockdown leaver steps: clients, leads,
+  --    switches, project places, AI keys). Done first, while they are still on.
+  if p_hand_to is not null then
+    handover := public.rr_offboard_user(target.id, p_hand_to);
+  elsif to_regclass('public.mcp_keys') is not null then
+    execute 'update public.mcp_keys set revoked_at = now() where acts_as_user_id = $1 and revoked_at is null' using target.id;
+    get diagnostics n_keys = row_count;
   end if;
 
   -- 1. Off: rr_current_role() only reads active members, so every policy stops matching now.
@@ -393,7 +406,9 @@ begin
     'whatsapp_send_removed', n_wa,
     'whatsapp_personal_numbers_off', n_wa_personal,
     'telegram_unlinked', n_tg,
-    'sessions_revoked', n_sessions,
+    'sessions_revoked', greatest(n_sessions, 0) + coalesce((handover->>'sessions')::int, 0),
+    'ai_keys_revoked', n_keys + coalesce((handover->>'ai_keys')::int, 0),
+    'handover', handover,
     'auth_user_id', auth_id
   );
   insert into public.audit_log (tenant_id, table_name, operation, row_id, actor_email, changed_fields, old_data, new_data)
@@ -403,8 +418,8 @@ begin
   return result;
 end;
 $$;
-revoke all on function public.rr_offboard_member(uuid, text) from public, anon;
-grant execute on function public.rr_offboard_member(uuid, text) to authenticated;
+revoke all on function public.rr_offboard_member(uuid, text, uuid) from public, anon;
+grant execute on function public.rr_offboard_member(uuid, text, uuid) to authenticated;
 
 create or replace function public.rr_restore_member(p_user uuid)
 returns void

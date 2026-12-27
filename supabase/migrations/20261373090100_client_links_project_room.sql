@@ -45,7 +45,7 @@ begin
   if to_regprocedure('public.rr_sales_project_ids()') is null then
     raise exception 'Run 20261332090000_sales_own_clients.sql first.';
   end if;
-  if to_regprocedure('public.rr_offboard_member(uuid, text)') is null then
+  if to_regprocedure('public.rr_offboard_member(uuid, text, uuid)') is null then
     raise exception 'Run 20261373090000_account_trust.sql first.';
   end if;
 end $$;
