@@ -79,6 +79,7 @@ function spaFallback404(): Plugin {
     'portal',
     'accept',
     'sign',
+    'share',
     'workspace-setup',
   ]
   const iosAssets = [
