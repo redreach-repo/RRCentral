@@ -17,6 +17,8 @@ import type { AppUser, CompanyDocument, CompanyDocumentCategory, UserRole } from
 import TwoStepCard from '../components/security/TwoStepCard'
 import SecuritySettingsCard from '../components/security/SecuritySettingsCard'
 import PasskeyStubCard from '../components/security/PasskeyStubCard'
+import SessionsCard from '../components/security/SessionsCard'
+import AlertSettingsCard from '../components/alerts/AlertSettingsCard'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useSettings } from '../contexts/SettingsContext'
@@ -757,7 +759,9 @@ export default function SettingsPage() {
         <h1 style={pageTitleStyle}>{t('page.account.title')}</h1>
         <p style={pageSubtitleStyle}>{t('page.account.subtitle')}</p>
         <TwoStepCard />
+        <SessionsCard />
         <PasskeyStubCard />
+        <AlertSettingsCard />
         <div style={cardStyle}>
           <h2 style={sectionTitleStyle}>{t('page.settings.section.myPassword')}</h2>
           <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.5 }}>
@@ -1810,8 +1814,13 @@ export default function SettingsPage() {
 
       <div id="two-step" style={{ scrollMarginTop: 72 }}>
         <TwoStepCard />
+        <SessionsCard />
         <SecuritySettingsCard />
         <PasskeyStubCard />
+      </div>
+
+      <div id="alerts" style={{ scrollMarginTop: 72 }}>
+        <AlertSettingsCard />
       </div>
 
       <div style={{ ...cardStyle, marginBottom: 20, scrollMarginTop: 72 }} id="account">

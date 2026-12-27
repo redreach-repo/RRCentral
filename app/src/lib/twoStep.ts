@@ -25,8 +25,14 @@ export type TwoStepState = 'not_needed' | 'set_up' | 'enter_code' | 'done'
  * `currentLevel` aal1 means an authenticator is set up but this session has
  * not entered a code yet.
  */
-export function twoStepState(role: UserRole, level: AssuranceLevel, cloud: boolean): TwoStepState {
-  if (!cloud || !TWO_STEP_ROLES.includes(role)) return 'not_needed'
+export function twoStepState(
+  role: UserRole,
+  level: AssuranceLevel,
+  cloud: boolean,
+  /** The company's list (Settings, Security; Phase 1B). Defaults to admin, manager, Sales. */
+  roles: readonly UserRole[] = TWO_STEP_ROLES,
+): TwoStepState {
+  if (!cloud || !roles.includes(role)) return 'not_needed'
   if (level.currentLevel === 'aal2') return 'done'
   if (level.nextLevel === 'aal2') return 'enter_code'
   return 'set_up'
@@ -52,6 +58,12 @@ async function verifiedTotpId(): Promise<string | null> {
   const { data, error } = await getSupabaseClient().auth.mfa.listFactors()
   if (error) throw error
   return data.totp.find((f) => f.status === 'verified')?.id ?? null
+}
+
+/** True when this account has a working authenticator (any role may set one up). */
+export async function myAuthenticatorSetUp(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false
+  return (await verifiedTotpId()) !== null
 }
 
 export type Enrollment = { factorId: string; qrCode: string; secret: string }

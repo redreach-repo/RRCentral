@@ -12,6 +12,8 @@ import {
   type SignInRow,
 } from '../../lib/securityLogStore'
 import type { AppUser } from '../../lib/types'
+import { offboardMember, offboardMemberSummary, restoreMember } from '../../lib/accountTrust'
+import { isMissingFunctionError } from '../../lib/errors'
 import { listViewAsHistory, startViewAs, type ViewAsHistoryRow } from '../../lib/viewAs'
 import { PRODUCT } from '../../lib/product'
 import { buttonSecondaryStyle, colors, inputStyle, labelStyle, selectStyle } from '../../lib/uiStyles'
@@ -44,6 +46,7 @@ export default function UserSecurityPanel({
   const [reason, setReason] = useState('')
   const [viewing, setViewing] = useState(false)
   const [viewHistory, setViewHistory] = useState<ViewAsHistoryRow[]>([])
+  const [leaveReason, setLeaveReason] = useState('')
 
   useEffect(() => {
     let live = true
@@ -84,19 +87,44 @@ export default function UserSecurityPanel({
   }
 
   async function offboard() {
-    if (!handTo) return
+    const why = leaveReason.trim()
+    if (why.length < 3) {
+      showToast('Give a short reason for the audit log (for example: Left the company)', 'error')
+      return
+    }
     const heir = team.find((m) => m.id === handTo)
     const ok = window.confirm(
-      `${user.name || user.email} is leaving?\n\nThis switches them off, hands their accounts and leads to ${heir?.name || heir?.email}, removes their switches and project places, revokes their AI keys and signs them out everywhere.`,
+      `Offboard ${user.name || user.email} now?\n\nThis turns off their access at once, removes their WhatsApp send rights and Telegram link, signs out every device, blocks their sign in and revokes their AI keys.${heir ? ` Their clients and leads go to ${heir.name || heir.email}.` : ''}`,
     )
     if (!ok) return
     setBusy(true)
     try {
-      const r = await offboardUser(user.id, handTo)
-      showToast(offboardSummary(r), 'success')
+      try {
+        const r = await offboardMember(user.id, why, handTo || null)
+        showToast(offboardMemberSummary(r), 'success')
+      } catch (err) {
+        // Database without the Phase 1B SQL: the older leaver steps (needs a hand over).
+        if (!isMissingFunctionError(err) || !handTo) throw err
+        const r = await offboardUser(user.id, handTo)
+        showToast(offboardSummary(r), 'success')
+      }
       onOffboarded()
     } catch (err) {
-      showToast(errorMessage(err, 'Could not complete the leaver steps'), 'error')
+      showToast(errorMessage(err, 'Could not offboard this person'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function restore() {
+    if (!window.confirm(`Give ${user.name || user.email} access again? WhatsApp sending stays off until you add it back.`)) return
+    setBusy(true)
+    try {
+      await restoreMember(user.id, user.email)
+      showToast('Access restored', 'success')
+      onOffboarded()
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not restore access'), 'error')
     } finally {
       setBusy(false)
     }
@@ -178,16 +206,26 @@ export default function UserSecurityPanel({
 
       {user.active && !isSelf ? (
         <div style={{ marginTop: 12 }}>
-          <h4 style={{ fontSize: 13, margin: '0 0 4px' }}>Leaving the company</h4>
+          <h4 style={{ fontSize: 13, margin: '0 0 4px' }}>Instant offboarding / revoke access</h4>
           <p style={{ fontSize: 12, color: colors.muted, margin: '0 0 6px' }}>
-            Switches them off, hands their clients to someone else, removes their switches and project places,
-            revokes their AI keys and signs them out everywhere.
+            Turns off their access at once, removes WhatsApp send rights and the Telegram link, signs out every device,
+            blocks the sign in, revokes AI keys and writes one entry in the audit log. Hand their clients to someone if needed.
           </p>
           <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+            <label style={{ ...labelStyle, minWidth: 200, flex: 1 }}>
+              Reason (kept in the audit log)
+              <input
+                style={inputStyle}
+                value={leaveReason}
+                maxLength={300}
+                placeholder="e.g. Left the company"
+                onChange={(e) => setLeaveReason(e.target.value)}
+              />
+            </label>
             <label style={{ ...labelStyle, minWidth: 200 }}>
-              Hand their clients to
+              Hand their clients to (optional)
               <select style={selectStyle} value={handTo} onChange={(e) => setHandTo(e.target.value)}>
-                <option value="">Choose…</option>
+                <option value="">Nobody</option>
                 {team.map((m) => (
                   <option key={m.id} value={m.id}>
                     {(m.name || m.email) + (m.role ? ` (${m.role})` : '')}
@@ -198,12 +236,20 @@ export default function UserSecurityPanel({
             <button
               type="button"
               style={{ ...buttonSecondaryStyle, color: colors.warn }}
-              disabled={busy || !handTo}
+              disabled={busy || leaveReason.trim().length < 3}
               onClick={() => void offboard()}
             >
-              {busy ? 'Working…' : 'Leaver: switch off and hand over'}
+              {busy ? 'Working…' : 'Revoke access now'}
             </button>
           </div>
+        </div>
+      ) : null}
+      {!user.active && !isSelf ? (
+        <div style={{ marginTop: 12 }}>
+          <h4 style={{ fontSize: 13, margin: '0 0 4px' }}>Access is off</h4>
+          <button type="button" style={buttonSecondaryStyle} disabled={busy} onClick={() => void restore()}>
+            Restore access
+          </button>
         </div>
       ) : null}
     </section>

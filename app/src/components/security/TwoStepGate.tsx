@@ -14,6 +14,8 @@ import {
   type TwoStepState,
 } from '../../lib/twoStep'
 import { isViewAsBrowser, settleViewAs, type ViewAsInfo } from '../../lib/viewAs'
+import { getTwoStepRoles, recordSecurityEvent } from '../../lib/accountTrust'
+import type { UserRole } from '../../lib/types'
 import ViewAsBanner from './ViewAsBanner'
 
 const screen: CSSProperties = {
@@ -93,9 +95,11 @@ export default function TwoStepGate({ children }: { children: ReactNode }) {
         setState('done')
         return
       }
-      setState(twoStepState(userRole, await getAssuranceLevel(), !isLocalMode))
+      const roles: UserRole[] = isLocalMode ? [] : await getTwoStepRoles()
+      setState(twoStepState(userRole, await getAssuranceLevel(), !isLocalMode, roles))
     } catch (e) {
       setError(errorMessage(e, 'Could not check two step sign in'))
+      // Fail closed: the default list (admin, manager, Sales) when anything goes wrong.
       setState(twoStepState(userRole, { currentLevel: null, nextLevel: null }, !isLocalMode))
     }
   }, [userRole, isLocalMode, user?.email])
@@ -125,8 +129,10 @@ export default function TwoStepGate({ children }: { children: ReactNode }) {
     setBusy(true)
     setError('')
     try {
-      if (enrollment) await verifyCode(enrollment.factorId, code)
-      else await verifyExisting(code)
+      if (enrollment) {
+        await verifyCode(enrollment.factorId, code)
+        void recordSecurityEvent('two_step_enrolled')
+      } else await verifyExisting(code)
       setCode('')
       setEnrollment(null)
       await check()

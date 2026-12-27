@@ -5,9 +5,21 @@ import { useI18n } from '../../contexts/I18nContext'
 import { useToast } from '../../contexts/ToastContext'
 import { can } from '../../lib/permissions'
 import { errorMessage } from '../../lib/errors'
-import { TWO_STEP_ROLES, removeAuthenticator, resetTeamMemberTwoStep, teamTwoStep, type TeamTwoStep } from '../../lib/twoStep'
+import {
+  TWO_STEP_ROLES,
+  isCodeShaped,
+  myAuthenticatorSetUp,
+  removeAuthenticator,
+  resetTeamMemberTwoStep,
+  startEnrollment,
+  teamTwoStep,
+  verifyCode,
+  type Enrollment,
+  type TeamTwoStep,
+} from '../../lib/twoStep'
+import { TWO_STEP_ROLE_LABELS, getTwoStepRoles, recordSecurityEvent } from '../../lib/accountTrust'
 import { csvRowsToObjects, exportListCsv, parseCsv } from '../../lib/listIo'
-import { buttonSecondaryStyle, cardStyle, colors, sectionTitleStyle } from '../../lib/uiStyles'
+import { buttonPrimaryStyle, buttonSecondaryStyle, cardStyle, colors, inputStyle, labelStyle, sectionTitleStyle } from '../../lib/uiStyles'
 import type { UserRole } from '../../lib/types'
 
 const EXPORT_COLUMNS = ['email', 'role', 'has_two_step'] as const
@@ -32,8 +44,24 @@ export default function TwoStepCard() {
   const [csvFiltered, setCsvFiltered] = useState(false)
   const [importedRows, setImportedRows] = useState<TeamTwoStep[] | null>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
-  const required = TWO_STEP_ROLES.includes(userRole)
+  const [roles, setRoles] = useState<UserRole[]>([...TWO_STEP_ROLES])
+  const [setUp, setSetUp] = useState<boolean | null>(null)
+  const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
+  const [code, setCode] = useState('')
+  const required = roles.includes(userRole)
   const isAdmin = can(userRole, 'users.manage')
+
+  useEffect(() => {
+    if (isLocalMode) return
+    let live = true
+    void getTwoStepRoles().then((r) => live && setRoles(r))
+    myAuthenticatorSetUp()
+      .then((v) => live && setSetUp(v))
+      .catch(() => live && setSetUp(null))
+    return () => {
+      live = false
+    }
+  }, [isLocalMode, user?.id])
 
   useEffect(() => {
     if (!isAdmin || isLocalMode) return
@@ -48,7 +76,40 @@ export default function TwoStepCard() {
 
   if (isLocalMode) return null
 
-  const liveEligible = (team || []).filter((row) => row.active && TWO_STEP_ROLES.includes(row.role as UserRole))
+  const liveEligible = (team || []).filter((row) => row.active && roles.includes(row.role as UserRole))
+
+  async function beginEnrollment() {
+    setBusy(true)
+    try {
+      setEnrollment(await startEnrollment())
+      setCode('')
+    } catch (e) {
+      showToast(errorMessage(e, 'Could not start set up. Check that TOTP is on in Supabase Auth.'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function finishEnrollment() {
+    if (!enrollment) return
+    if (!isCodeShaped(code)) {
+      showToast('Enter the 6 digit code from your authenticator app', 'error')
+      return
+    }
+    setBusy(true)
+    try {
+      await verifyCode(enrollment.factorId, code)
+      void recordSecurityEvent('two_step_enrolled')
+      setEnrollment(null)
+      setCode('')
+      setSetUp(true)
+      showToast('Authenticator set up. You will be asked for a code at each sign in.', 'success')
+    } catch (e) {
+      showToast(errorMessage(e, 'That code did not work. Check the time on your phone and try the newest code.'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
   const shown = csvFiltered && importedRows ? importedRows : liveEligible
 
   /** Lost phone: remove a team member's authenticator (admin with two step done; not yourself). */
@@ -72,6 +133,8 @@ export default function TwoStepCard() {
     setBusy(true)
     try {
       await removeAuthenticator()
+      void recordSecurityEvent('two_step_removed')
+      setSetUp(false)
       showToast('Authenticator removed. Sign out and in again to set up the new one.', 'success')
     } catch (e) {
       showToast(errorMessage(e, 'Could not remove the authenticator'), 'error')
@@ -206,15 +269,55 @@ export default function TwoStepCard() {
       <p style={{ color: colors.muted, fontSize: 13, marginTop: 12, lineHeight: 1.5 }}>
         {required
           ? 'Your role needs a code from an authenticator app at each sign in. New phone? Remove the old authenticator here, then sign in again to set up the new one.'
-          : 'Required for admins, managers and Sales. Your role signs in with a password only.'}
+          : `Required for ${roles.map((r) => TWO_STEP_ROLE_LABELS[r].toLowerCase()).join(', ') || 'nobody'}. You can still turn it on for your own account.`}
       </p>
+      {setUp !== null ? (
+        <p role="status" style={{ fontSize: 13, margin: '0 0 10px', color: setUp ? colors.success : colors.warn }}>
+          {setUp ? 'Your authenticator is set up.' : 'No authenticator is set up on your account yet.'}
+        </p>
+      ) : null}
+      {!required && setUp === false && !enrollment ? (
+        <button type="button" style={buttonPrimaryStyle} disabled={busy} onClick={() => void beginEnrollment()}>
+          Set up an authenticator app
+        </button>
+      ) : null}
+      {enrollment ? (
+        <div style={{ display: 'grid', gap: 10, maxWidth: 360, marginBottom: 10 }}>
+          <p style={{ fontSize: 13, color: colors.muted, margin: 0, lineHeight: 1.5 }}>
+            Scan the code with Google Authenticator, Microsoft Authenticator or 1Password, then type the 6 digit code it shows.
+          </p>
+          <img src={enrollment.qrCode} alt="QR code for your authenticator app" width={180} height={180} style={{ background: '#fff', borderRadius: 12, padding: 8 }} />
+          <p style={{ fontSize: 12, color: colors.muted2, margin: 0, wordBreak: 'break-all' }}>
+            Or enter this key by hand: <code>{enrollment.secret}</code>
+          </p>
+          <label style={labelStyle}>
+            6 digit code
+            <input
+              style={inputStyle}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              maxLength={7}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" style={buttonPrimaryStyle} disabled={busy} onClick={() => void finishEnrollment()}>
+              {busy ? 'Checking…' : 'Turn on'}
+            </button>
+            <button type="button" style={buttonSecondaryStyle} disabled={busy} onClick={() => setEnrollment(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
       {csvFiltered ? (
         <p style={{ color: colors.muted, fontSize: 13, margin: '0 0 8px', lineHeight: 1.45 }}>
           Showing {shown.length} team row{shown.length === 1 ? '' : 's'} from CSV (session only - Clear CSV filter
           resets).
         </p>
       ) : null}
-      {required ? (
+      {setUp || (required && setUp === null) ? (
         <button type="button" style={buttonSecondaryStyle} disabled={busy} onClick={() => void reset()}>
           Remove my authenticator
         </button>
