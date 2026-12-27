@@ -206,7 +206,7 @@ export default function ScheduleMeetingModal({
     <Modal open={open} title="Schedule team meeting" onClose={onClose} width={640}>
       <p style={{ color: colors.muted, fontSize: 13, marginTop: 0, lineHeight: 1.45 }}>
         Creates an event on Zoho Calendar and emails invites to selected team members. They can
-        accept on phone or desktop calendar apps linked to their @redreach.ae email.
+        accept on phone or desktop calendar apps linked to their work email.
       </p>
       <div style={formGridStyle}>
         <div style={{ ...fieldStyle, gridColumn: '1 / -1' }}>

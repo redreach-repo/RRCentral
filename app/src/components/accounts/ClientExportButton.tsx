@@ -34,7 +34,7 @@ export default function ClientExportButton({
       const when = new Date()
       const data = await collectClientData(account.id, mode)
       const { zip, counts } = buildExportZip(account, mode, data, {
-        companyName: settings.companyName || 'Red Reach',
+        companyName: settings.companyName || settings.accountName || '',
         madeBy: author.email,
         when,
       })

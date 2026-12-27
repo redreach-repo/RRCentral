@@ -46,6 +46,7 @@ import ReceivablesCard from '../components/invoices/ReceivablesCard'
 import QuoteFollowUpCard from '../components/quotations/QuoteFollowUpCard'
 import SalesDocumentsCard from '../components/dashboard/SalesDocumentsCard'
 import WhosAwayCard from '../components/dashboard/WhosAwayCard'
+import TenantRequestsCard from '../components/dashboard/TenantRequestsCard'
 import { domainAlertLabel, domainRenewalAlerts } from '../lib/domainAlerts'
 import { syncUnansweredQuoteFollowUps } from '../lib/quoteFollowUpSync'
 import { useSettings } from '../contexts/SettingsContext'
@@ -499,6 +500,7 @@ export default function DashboardPage() {
 
       {userRole === 'staff' || salesLocked ? null : <ReceivablesCard canWork={roleAtLeast(userRole, 'sales')} />}
       {userRole === 'staff' ? null : <QuoteFollowUpCard canWork={roleAtLeast(userRole, 'sales')} />}
+      {userRole === 'admin' ? <TenantRequestsCard /> : null}
       <WhosAwayCard />
       {roleAtLeast(userRole, 'manager') ? <SalesDocumentsCard /> : null}
 

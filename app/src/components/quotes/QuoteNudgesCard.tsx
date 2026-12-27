@@ -92,7 +92,7 @@ export default function QuoteNudgesCard() {
         quote_number: n.quote_number,
         amount: n.amount,
         link: '',
-        company: settings.companyName || 'Red Reach',
+        company: settings.companyName || settings.accountName || '',
       })
       if (channel === 'whatsapp') {
         if (!contact.phone) throw new Error('No WhatsApp or phone number for this client')

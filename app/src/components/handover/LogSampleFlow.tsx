@@ -419,7 +419,7 @@ export default function LogSampleFlow({ open, onClose, onSaved, recentClients, r
 
       <HandToClientScreen
         open={signing}
-        companyName={settings.companyName || 'Red Reach'}
+        companyName={settings.companyName || settings.accountName || ''}
         logoUrl={settings.logoUrl || undefined}
         reference={reference === 'New sample' ? `Samples for ${clientLabel}` : reference}
         title="Samples received. Please check and sign."

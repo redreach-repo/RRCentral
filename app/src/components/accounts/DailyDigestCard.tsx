@@ -329,7 +329,7 @@ export default function DailyDigestCard() {
             </div>
             <div>
               <label style={labelStyle} htmlFor="digest-email">Email</label>
-              <input id="digest-email" style={inputStyle} type="email" value={draft.email} placeholder="name@redreach.ae"
+              <input id="digest-email" style={inputStyle} type="email" value={draft.email} placeholder="name@yourcompany.com"
                 onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))} />
             </div>
             <div>

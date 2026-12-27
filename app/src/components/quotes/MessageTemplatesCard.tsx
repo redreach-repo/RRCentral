@@ -60,7 +60,7 @@ const SAMPLE = {
   quote_number: 'RR-03-26014',
   amount: 'AED 4,500.00',
   link: 'https://…/accept#…',
-  company: 'Red Reach',
+  company: 'Your company',
 }
 
 /** WhatsApp and email follow up wording, per division, with merge fields. */

@@ -1824,7 +1824,7 @@ async function hashPortalToken(token) {
 var PORTAL_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 // src/lib/config.ts
-var DIVISIONS = [
+var PLATFORM_DIVISIONS = [
   { code: "01", brand: "RR Threads", category: "Uniforms" },
   { code: "02", brand: "RR Wanders", category: "Tours" },
   { code: "03", brand: "RR Marketing", category: "SEO and Marketing" },
@@ -1832,6 +1832,7 @@ var DIVISIONS = [
   { code: "05", brand: "RR Care", category: "Medical Tours / Care" },
   { code: "06", brand: "RR Trading", category: "Trading" }
 ];
+var DIVISIONS = PLATFORM_DIVISIONS.map((d) => ({ ...d }));
 
 // src/lib/salesPipeline.ts
 function defaultStartDate(now = /* @__PURE__ */ new Date()) {
@@ -1889,14 +1890,14 @@ var ACCEPT_STATE_LABELS = {
   expired: "Expired",
   active: "Working"
 };
-function acceptView(quote, link, now = /* @__PURE__ */ new Date()) {
+function acceptView(quote, link, now = /* @__PURE__ */ new Date(), brandOverride = "") {
   const state = acceptLinkState(link, now);
   return {
     // A quote that was revised, lost or expired in the app cannot be accepted any more.
     state: state === "active" && !acceptableStatus(quote.status) ? "closed" : state,
     reference: quote.reference_number,
     client: quote.client,
-    brand: DIVISIONS.find((d) => d.code === quote.division_code)?.brand ?? "Red Reach",
+    brand: brandOverride || (DIVISIONS.find((d) => d.code === quote.division_code)?.brand ?? "Red Reach"),
     date: quote.date || "",
     validUntil: quote.valid_until || "",
     amount: Number(quote.amount) || 0,

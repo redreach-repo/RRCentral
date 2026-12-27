@@ -1900,7 +1900,7 @@ function subMonths(date, amount, options) {
 }
 
 // src/lib/config.ts
-var DIVISIONS = [
+var PLATFORM_DIVISIONS = [
   { code: "01", brand: "RR Threads", category: "Uniforms" },
   { code: "02", brand: "RR Wanders", category: "Tours" },
   { code: "03", brand: "RR Marketing", category: "SEO and Marketing" },
@@ -1908,6 +1908,7 @@ var DIVISIONS = [
   { code: "05", brand: "RR Care", category: "Medical Tours / Care" },
   { code: "06", brand: "RR Trading", category: "Trading" }
 ];
+var DIVISIONS = PLATFORM_DIVISIONS.map((d) => ({ ...d }));
 
 // src/lib/delivery.ts
 var VAT_RATE = 0.05;

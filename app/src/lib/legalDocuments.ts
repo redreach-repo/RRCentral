@@ -30,7 +30,7 @@ export const LEGAL_SIGN_ASSENT_BLURB =
   'Read the PDF, draw your signature, type your full name and date. We keep your name, signature, date, time and internet address as an electronic signing record of your assent. This is not a UAE Qualified Electronic Signature (QES).'
 
 export const LEGAL_SIGN_DONE_BLURB =
-  'A copy of this signing record is kept in Red Reach’s files. It is an assent capture, not a UAE Qualified Electronic Signature.'
+  'A copy of this signing record is kept in the sender’s files. It is an assent capture, not a UAE Qualified Electronic Signature.'
 
 export type LegalDocType =
   | 'nda'

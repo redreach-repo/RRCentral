@@ -2,6 +2,7 @@
  * App sidebar module manifests (M1). Layout renders these; edit here, not in Layout.tsx.
  */
 import {
+  FileUp,
   Activity,
   Plug,
   MessageCircle,
@@ -221,6 +222,7 @@ const CORE_MODULES: ModuleManifest[] = [
       },
       { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin', section: 'Company' },
       { to: '/settings/integrations', label: 'Integrations', icon: Plug, minRole: 'admin', section: 'Company' },
+      { to: '/settings/import', label: 'Import data', icon: FileUp, minRole: 'manager', section: 'Company' },
       { to: '/approvals', label: 'Approvals', icon: ShieldCheck, minRole: 'manager', section: 'Company' },
       // AI approvals joins Company from modules/extensions/ai-approvals.
       { to: '/theme-studio', label: 'Theme studio', icon: Palette, minRole: 'admin', section: 'Company' },

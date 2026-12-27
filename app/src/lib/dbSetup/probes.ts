@@ -214,4 +214,6 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261373090100_client_links_project_room', label: 'Project room (drawings, BOQ, site photos, updates, milestone links) and signed One-Link client pages with e-sign', table: 'client_portal_links' },
   { migration: '20261373090200_alert_router', label: 'Alert router: each person picks in-app, WhatsApp, Telegram or email for quote approvals, client messages and overdue invoices', table: 'alert_deliveries' },
   { migration: '20261374090000_field_handover', label: 'Field Handover: samples tracker, signed deliveries, drop-off and receipt links, private photo storage', table: 'sample_loans', column: 'sample_code' },
+  { migration: '20261375090000_multi_tenant_hardening', label: 'Multi-tenant hardening: platform admin flag, per-workspace settings, per-workspace PDFs and logos', table: 'tenants', column: 'is_platform_admin' },
+  { migration: '20261375090100_tenant_signup_and_invites', label: 'Company signup requests, Red Reach approval and single-use workspace setup links', table: 'tenant_signup_requests' },
 ]

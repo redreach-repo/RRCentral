@@ -2052,6 +2052,17 @@ function invoiceDueDate(inv) {
   return format(addDays(parseISO(String(inv.date).slice(0, 10)), paymentTermDays(inv.payment_terms)), "yyyy-MM-dd");
 }
 
+// src/lib/config.ts
+var PLATFORM_DIVISIONS = [
+  { code: "01", brand: "RR Threads", category: "Uniforms" },
+  { code: "02", brand: "RR Wanders", category: "Tours" },
+  { code: "03", brand: "RR Marketing", category: "SEO and Marketing" },
+  { code: "04", brand: "RR Connect", category: "Virtual Assistance" },
+  { code: "05", brand: "RR Care", category: "Medical Tours / Care" },
+  { code: "06", brand: "RR Trading", category: "Trading" }
+];
+var DIVISIONS = PLATFORM_DIVISIONS.map((d) => ({ ...d }));
+
 // src/lib/quoteAccept.ts
 function acceptableStatus(status) {
   return status === "Finalized" || status === "Sent";

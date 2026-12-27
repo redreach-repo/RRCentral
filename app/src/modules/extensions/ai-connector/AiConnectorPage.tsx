@@ -299,8 +299,8 @@ export default function AiConnectorPage() {
             </label>
             <p style={{ color: colors.muted, fontSize: 13, margin: 0 }}>
               {scope === 'admin'
-                ? "A key with departments acts as an AI admin member, but only reaches the departments ticked above. Add one under Settings, Users (e.g. AI Assistant, ai-assistant@redreach.ae, role admin); several keys can share it, and the Audit log shows each key and assistant. Never pick yourself."
-                : "Tip: add a team member such as grokbot@redreach.ae with the role sales under Settings, Users, and pick it here, so the AI's changes show under its own name. Admin and manager members cannot be picked."}
+                ? "A key with departments acts as an AI admin member, but only reaches the departments ticked above. Add one under Settings, Users (e.g. AI Assistant, ai-assistant@yourcompany.com, role admin); several keys can share it, and the Audit log shows each key and assistant. Never pick yourself."
+                : "Tip: add a team member such as grokbot@yourcompany.com with the role sales under Settings, Users, and pick it here, so the AI's changes show under its own name. Admin and manager members cannot be picked."}
             </p>
             <div>
               <button

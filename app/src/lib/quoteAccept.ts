@@ -107,6 +107,8 @@ export function acceptView(
   },
   link: Pick<AcceptLinkRow, 'accepted_at' | 'accepted_name' | 'revoked_at' | 'expires_at'> & { has_pdf: boolean },
   now: Date = new Date(),
+  /** Other workspaces: their company name (Red Reach divisions are only for the platform). */
+  brandOverride = '',
 ): AcceptView {
   const state = acceptLinkState(link, now)
   return {
@@ -114,7 +116,7 @@ export function acceptView(
     state: state === 'active' && !acceptableStatus(quote.status) ? 'closed' : state,
     reference: quote.reference_number,
     client: quote.client,
-    brand: DIVISIONS.find((d) => d.code === quote.division_code)?.brand ?? 'Red Reach',
+    brand: brandOverride || (DIVISIONS.find((d) => d.code === quote.division_code)?.brand ?? 'Red Reach'),
     date: quote.date || '',
     validUntil: quote.valid_until || '',
     amount: Number(quote.amount) || 0,

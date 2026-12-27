@@ -52,7 +52,7 @@ export default function SignedReceiptSheet({ open, onClose, targetType, targetId
     receiptLink(targetType, targetId, stage).then(setUrl).catch(() => setUrl(''))
   }, [open, email, targetType, targetId, stage])
 
-  const company = settings.companyName || 'Red Reach'
+  const company = settings.companyName || settings.accountName || ''
   const message = receiptWhatsAppMessage({ name: recipientName, company, reference, url: url || '(link loading)', kind })
   const hasPhone = Boolean(sanitizeWaPhone(phone))
 
