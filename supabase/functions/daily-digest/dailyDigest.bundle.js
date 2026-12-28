@@ -2355,6 +2355,7 @@ var LEAD_CHANNEL_LABELS = {
   landing_page: "AI CRM landing page"
 };
 var FORM_TOKEN_MAX_MS = 2 * 60 * 60 * 1e3;
+var CLAIM_LEASE_MS = 2 * 60 * 1e3;
 function newLeads(rows, since) {
   return rows.filter((r) => r.created_at >= since.toISOString() && (r.status === "converted" || r.status === "new")).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({
     id: r.id,
