@@ -61,6 +61,15 @@ Email setup checklist (DKIM, DMARC, warm-up): `docs/outreach-setup.md`.
 - Known limit: matching ignores spaces and punctuation, so a phrase split across
   two sentences ("...CTRM. Next week...") is also caught. Rewrite the sentence.
 
+## Outreach fields on deals (migration `20261376090100_outreach_deal_fields.sql`)
+
+The CTRM deal form (Notes tab) has an **Outreach** box: **Why write to them
+now** (`ctrm_deals.outreach_trigger`, up to 1,000 characters) and **Notes for
+the email writer** (`outreach_notes`, up to 4,000). Relationship facts only,
+never trade data. They follow the deal's own access rules. Queuing outreach
+from deals (next step) copies the trigger into the email's signal. The box is
+hidden until the SQL is run.
+
 ## What a send records
 
 - `outreach_events` (sent, with the Zoho message id)
@@ -83,6 +92,8 @@ header; the link in the footer is the opt-out.
 2. Actions, Deploy Edge Functions: `mail-inbox`, then `outreach-unsubscribe`.
 3. Settings tab: legal name, postal address, signature, lists.
 4. Copy guard: `supabase/migrations/20261376090000_outreach_copy_guard.sql`
+   (no function deploy needed).
+5. Outreach fields on deals: `supabase/migrations/20261376090100_outreach_deal_fields.sql`
    (no function deploy needed).
 
 No new secrets. Sending uses the person's existing Mail connection.

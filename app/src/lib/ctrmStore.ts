@@ -204,6 +204,10 @@ export async function saveDealForm(
     lost_reason: values.stage === 'lost' ? values.lost_reason.trim() : '',
     ...(values.stage === 'lost' ? { lost_reason_code: values.lost_reason_code } : {}),
     notes: values.notes,
+    // Only sent when the form showed them, so saving still works before the
+    // outreach fields SQL (20261376090100) is run.
+    ...(values.outreach_trigger === undefined ? {} : { outreach_trigger: values.outreach_trigger.trim() }),
+    ...(values.outreach_notes === undefined ? {} : { outreach_notes: values.outreach_notes.trim() }),
   }
   let dealId = deal?.id ?? ''
   if (deal) await updateDeal(deal, input, author)

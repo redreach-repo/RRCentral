@@ -7,7 +7,7 @@ import EditorSectionTabs, {
 } from '../EditorSectionTabs'
 import LostReasonFields from '../deals/LostReasonFields'
 import { CTRM_COMPANY_TYPES, CTRM_REGIONS, CTRM_STAGES } from '../../lib/ctrm'
-import { parseCtrmDealForm } from '../../lib/schemas/ctrmDeal'
+import { OUTREACH_NOTES_MAX, OUTREACH_TRIGGER_MAX, parseCtrmDealForm } from '../../lib/schemas/ctrmDeal'
 import type {
   Account,
   AccountContact,
@@ -47,6 +47,9 @@ export type DealFormValues = {
   lost_reason: string
   lost_reason_code: string
   notes: string
+  /** Undefined when the outreach fields SQL (20261376090100) is not run yet: the box is hidden and nothing is sent. */
+  outreach_trigger?: string
+  outreach_notes?: string
   /** Null when the person cannot see commission. */
   commission: { expected: number; received: number } | null
 }
@@ -63,6 +66,8 @@ type Props = {
   lockedAccountId?: string
   defaultOwnerId: string | null
   showCommission: boolean
+  /** For a new deal: true when the database has the outreach fields (any listed deal carries them). */
+  outreachFields?: boolean
   saving: boolean
   onSave: (values: DealFormValues) => void
 }
@@ -108,6 +113,7 @@ export default function DealFormModal({
   lockedAccountId,
   defaultOwnerId,
   showCommission,
+  outreachFields = false,
   saving,
   onSave,
 }: Props) {
@@ -136,11 +142,14 @@ export default function DealFormModal({
       lost_reason: deal?.lost_reason ?? '',
       lost_reason_code: deal?.lost_reason_code ?? '',
       notes: deal?.notes ?? '',
+      ...((deal ? deal.outreach_trigger !== undefined : outreachFields)
+        ? { outreach_trigger: deal?.outreach_trigger ?? '', outreach_notes: deal?.outreach_notes ?? '' }
+        : {}),
       commission: showCommission
         ? { expected: Number(commission?.expected_commission ?? 0), received: Number(commission?.commission_received ?? 0) }
         : null,
     })
-  }, [open, deal, commission, lockedAccountId, defaultOwnerId, showCommission])
+  }, [open, deal, commission, lockedAccountId, defaultOwnerId, showCommission, outreachFields])
 
   if (!v) return null
   const set = (patch: Partial<DealFormValues>) => setV((cur) => (cur ? { ...cur, ...patch } : cur))
@@ -190,6 +199,7 @@ export default function DealFormModal({
         lost_reason: v.lost_reason,
         lost_reason_code: v.lost_reason_code,
         notes: v.notes,
+        ...(v.outreach_trigger === undefined ? {} : { outreach_trigger: v.outreach_trigger, outreach_notes: v.outreach_notes ?? '' }),
         commission: v.commission
           ? { expected: v.commission.expected, received: v.commission.received }
           : null,
@@ -508,6 +518,39 @@ export default function DealFormModal({
             onChange={(e) => set({ notes: e.target.value })}
           />
         </div>
+        {v.outreach_trigger !== undefined ? (
+          <fieldset style={{ border: `1px solid ${colors.border}`, borderRadius: 10, padding: '10px 12px 4px', margin: '0 0 12px', minWidth: 0 }}>
+            <legend style={{ fontSize: 13, fontWeight: 600, padding: '0 4px' }}>Outreach</legend>
+            <div style={{ fontSize: 12, color: colors.muted2, marginBottom: 8 }}>
+              Used when an outreach email is drafted from this deal. Relationship facts only, never trade data.
+            </div>
+            <div style={{ ...fieldStyle, marginBottom: 10 }}>
+              <label style={labelStyle} htmlFor="deal-outreach-trigger">
+                Why write to them now
+              </label>
+              <input
+                id="deal-outreach-trigger"
+                style={inputStyle}
+                maxLength={OUTREACH_TRIGGER_MAX}
+                placeholder="For example: opened a new trading desk, hiring a risk lead"
+                value={v.outreach_trigger}
+                onChange={(e) => set({ outreach_trigger: e.target.value })}
+              />
+            </div>
+            <div style={{ ...fieldStyle, marginBottom: 8 }}>
+              <label style={labelStyle} htmlFor="deal-outreach-notes">
+                Notes for the email writer
+              </label>
+              <textarea
+                id="deal-outreach-notes"
+                style={{ ...inputStyle, minHeight: 70, resize: 'vertical' }}
+                maxLength={OUTREACH_NOTES_MAX}
+                value={v.outreach_notes ?? ''}
+                onChange={(e) => set({ outreach_notes: e.target.value })}
+              />
+            </div>
+          </fieldset>
+        ) : null}
         </div>
 
         {error ? <p style={{ color: colors.danger, margin: '0 0 10px', fontSize: 13 }}>{error}</p> : null}

@@ -807,6 +807,7 @@ export default function CtrmPage() {
         team={team}
         defaultOwnerId={appUserId}
         showCommission={showCommission}
+        outreachFields={deals.some((d) => d.outreach_trigger !== undefined)}
         saving={saving}
         onSave={(v) => void handleSave(v)}
       />
