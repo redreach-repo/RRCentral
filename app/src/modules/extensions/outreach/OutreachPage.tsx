@@ -33,19 +33,23 @@ import {
   companyAddressFromSettings,
   decideOutreach,
   editOutreach,
+  getCopyRules,
   getOutreachSettings,
+  listCopyProblems,
   listImportRows,
   listOutreachMessages,
   loadBlocklist,
   myOutreachSender,
   outreachToday,
   releaseStuckSend,
+  saveCopyRules,
   saveOutreachSender,
   saveOutreachSettings,
   sendOutreach,
   stageImport,
   suppressAddress,
 } from '../../../lib/outreach/outreachStore'
+import { checkCopy, linesToList, type CopyProblem, type CopyRules } from '../../../lib/outreach/copyGuard'
 import {
   buttonDangerStyle,
   buttonPrimaryStyle,
@@ -109,12 +113,14 @@ export default function OutreachPage() {
   const [settings, setSettings] = useState<OutreachSettings | null>(null)
   const [sender, setSender] = useState<OutreachSender | null>(null)
   const [today, setToday] = useState<{ sent_today: number; daily_cap: number } | null>(null)
+  const [rules, setRules] = useState<CopyRules | null>(null)
 
   const loadBasics = useCallback(async () => {
     if (localMode) return
-    const [s, t] = await Promise.all([getOutreachSettings(), outreachToday()])
+    const [s, t, r] = await Promise.all([getOutreachSettings(), outreachToday(), getCopyRules()])
     setSettings(s)
     setToday(t)
+    setRules(r)
     try {
       setSender(await myOutreachSender())
     } catch {
@@ -154,12 +160,21 @@ export default function OutreachPage() {
               myUserId={appUserId}
               settings={settings}
               sender={sender}
+              rules={rules}
               onMissing={() => setMissing(true)}
               onSent={() => void loadBasics()}
             />
           )}
           {tab === 'import' && <ImportPanel onImported={() => setTab('review')} />}
-          {tab === 'settings' && <SettingsPanel key={`${settings?.id || ''}-${sender?.id || ''}`} settings={settings} sender={sender} onSaved={() => void loadBasics()} />}
+          {tab === 'settings' && (
+            <SettingsPanel
+              key={`${settings?.id || ''}-${sender?.id || ''}-${rules ? 'r' : ''}`}
+              settings={settings}
+              sender={sender}
+              rules={rules}
+              onSaved={() => void loadBasics()}
+            />
+          )}
         </>
       )}
     </div>
@@ -174,12 +189,14 @@ function ReviewPanel({
   myUserId,
   settings,
   sender,
+  rules,
   onMissing,
   onSent,
 }: {
   myUserId: string | null
   settings: OutreachSettings | null
   sender: OutreachSender | null
+  rules: CopyRules | null
   onMissing: () => void
   onSent: () => void
 }) {
@@ -189,10 +206,12 @@ function ReviewPanel({
   const [error, setError] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const [q, setQ] = useState('')
+  const [problems, setProblems] = useState<CopyProblem[]>([])
 
   const load = useCallback(async () => {
-    const r = await listOutreachMessages(filterStatuses(filter))
+    const [r, p] = await Promise.all([listOutreachMessages(filterStatuses(filter)), listCopyProblems()])
     if (r.missing) onMissing()
+    setProblems(p)
     setRows(r.rows)
     setError(r.missing ? '' : r.error)
     setSelectedId((id) => (r.rows.some((m) => m.id === id) ? id : r.rows[0]?.id || ''))
@@ -210,75 +229,120 @@ function ReviewPanel({
   const selected = shown.find((m) => m.id === selectedId) || null
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16, alignItems: 'start' }}>
-      <section style={cardStyle} aria-label="Outreach emails">
-        <div style={{ ...row, marginBottom: 10 }}>
-          <label style={{ ...labelStyle, margin: 0 }} htmlFor="outreach-filter">
-            Show
-          </label>
-          <select id="outreach-filter" style={{ ...selectStyle, width: 'auto' }} value={filter} onChange={(e) => setFilter(e.target.value as ReviewFilter)}>
-            {REVIEW_FILTERS.map((f) => (
-              <option key={f} value={f}>
-                {REVIEW_FILTER_LABEL[f]}
-              </option>
+    <>
+      <CopyProblemsNotice
+        problems={problems}
+        onOpen={(id) => {
+          setFilter('all')
+          setQ('')
+          setSelectedId(id)
+        }}
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16, alignItems: 'start' }}>
+        <section style={cardStyle} aria-label="Outreach emails">
+          <div style={{ ...row, marginBottom: 10 }}>
+            <label style={{ ...labelStyle, margin: 0 }} htmlFor="outreach-filter">
+              Show
+            </label>
+            <select id="outreach-filter" style={{ ...selectStyle, width: 'auto' }} value={filter} onChange={(e) => setFilter(e.target.value as ReviewFilter)}>
+              {REVIEW_FILTERS.map((f) => (
+                <option key={f} value={f}>
+                  {REVIEW_FILTER_LABEL[f]}
+                </option>
+              ))}
+            </select>
+            <input aria-label="Search" placeholder="Search company, person, subject" style={{ ...inputStyle, flex: '1 1 160px', width: 'auto' }} value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          {error && <p style={{ color: colors.danger }}>{error}</p>}
+          {!shown.length && !error && <p style={{ color: colors.muted }}>Nothing here. Import a sheet of prospects to start.</p>}
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+            {shown.map((m) => (
+              <li key={m.id}>
+                <button
+                  onClick={() => setSelectedId(m.id)}
+                  aria-current={m.id === selectedId}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    background: m.id === selectedId ? 'var(--surface-2, var(--bg))' : 'transparent',
+                    border: `1px solid ${m.id === selectedId ? colors.accent : colors.border}`,
+                    borderRadius: 8,
+                    padding: '8px 10px',
+                    color: colors.text,
+                    cursor: 'pointer',
+                    display: 'grid',
+                    gap: 2,
+                  }}
+                >
+                  <span style={{ ...row, justifyContent: 'space-between' }}>
+                    <strong>{m.company}</strong>
+                    <Pill text={STATUS_LABEL[m.status]} color={toneColor[statusTone(m.status)]} />
+                  </span>
+                  <span style={{ fontSize: 13, color: colors.muted }}>
+                    {m.to_name || 'No name'} · {m.to_email || 'no email'}
+                    {m.needs_enrichment ? ' · needs enrichment' : ''}
+                  </span>
+                  <span style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.subject || '(no subject)'}</span>
+                </button>
+              </li>
             ))}
-          </select>
-          <input aria-label="Search" placeholder="Search company, person, subject" style={{ ...inputStyle, flex: '1 1 160px', width: 'auto' }} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        {error && <p style={{ color: colors.danger }}>{error}</p>}
-        {!shown.length && !error && <p style={{ color: colors.muted }}>Nothing here. Import a sheet of prospects to start.</p>}
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
-          {shown.map((m) => (
-            <li key={m.id}>
-              <button
-                onClick={() => setSelectedId(m.id)}
-                aria-current={m.id === selectedId}
-                style={{
-                  width: '100%',
-                  textAlign: 'left',
-                  background: m.id === selectedId ? 'var(--surface-2, var(--bg))' : 'transparent',
-                  border: `1px solid ${m.id === selectedId ? colors.accent : colors.border}`,
-                  borderRadius: 8,
-                  padding: '8px 10px',
-                  color: colors.text,
-                  cursor: 'pointer',
-                  display: 'grid',
-                  gap: 2,
-                }}
-              >
-                <span style={{ ...row, justifyContent: 'space-between' }}>
-                  <strong>{m.company}</strong>
-                  <Pill text={STATUS_LABEL[m.status]} color={toneColor[statusTone(m.status)]} />
-                </span>
-                <span style={{ fontSize: 13, color: colors.muted }}>
-                  {m.to_name || 'No name'} · {m.to_email || 'no email'}
-                  {m.needs_enrichment ? ' · needs enrichment' : ''}
-                </span>
-                <span style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.subject || '(no subject)'}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {selected ? (
-        <MessageDetail
-          key={selected.id + selected.updated_at}
-          m={selected}
-          myUserId={myUserId}
-          settings={settings}
-          sender={sender}
-          onChanged={async (msg) => {
-            if (msg) showToast(msg)
-            await load()
-          }}
-          onSent={onSent}
-        />
-      ) : (
-        <section style={cardStyle}>
-          <p style={{ color: colors.muted, margin: 0 }}>Pick an email to review it.</p>
+          </ul>
         </section>
+        {selected ? (
+          <MessageDetail
+            key={selected.id + selected.updated_at}
+            m={selected}
+            myUserId={myUserId}
+            settings={settings}
+            sender={sender}
+            rules={rules}
+            onChanged={async (msg) => {
+              if (msg) showToast(msg)
+              await load()
+            }}
+            onSent={onSent}
+          />
+        ) : (
+          <section style={cardStyle}>
+            <p style={{ color: colors.muted, margin: 0 }}>Pick an email to review it.</p>
+          </section>
+        )}
+      </div>
+    </>
+  )
+}
+
+/** Emails, signatures and the footer that a blocked phrase stops (the copy guard); fixed by rewriting them. */
+function CopyProblemsNotice({ problems, onOpen }: { problems: CopyProblem[]; onOpen: (id: string) => void }) {
+  if (!problems.length) return null
+  const emails = problems.filter((p) => p.kind === 'message')
+  const others = problems.filter((p) => p.kind !== 'message')
+  return (
+    <section role="status" aria-label="Copy to fix" style={{ ...cardStyle, borderColor: colors.danger, marginBottom: 16, display: 'grid', gap: 8 }}>
+      <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Copy to fix before anything can be approved or sent</h2>
+      {others.map((p) => (
+        <p key={p.kind + p.id} style={{ margin: 0, fontSize: 13 }}>
+          <strong>{p.kind === 'sender' ? `Signature of ${p.label}` : p.label}:</strong> {p.problems.join(' ')} Fix it on the Settings tab.
+        </p>
+      ))}
+      {emails.length > 0 && (
+        <>
+          <p style={{ margin: 0, fontSize: 13 }}>
+            {emails.length === 1 ? '1 email mentions' : `${emails.length} emails mention`} a blocked phrase. Open each one and rewrite it.
+          </p>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {emails.slice(0, 20).map((p) => (
+              <li key={p.id}>
+                <button style={{ ...buttonSecondaryStyle, minHeight: 44 }} onClick={() => onOpen(p.id)}>
+                  {p.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {emails.length > 20 && <p style={{ margin: 0, fontSize: 13, color: colors.muted }}>And {emails.length - 20} more.</p>}
+        </>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -287,6 +351,7 @@ function MessageDetail({
   myUserId,
   settings,
   sender,
+  rules,
   onChanged,
   onSent,
 }: {
@@ -294,6 +359,7 @@ function MessageDetail({
   myUserId: string | null
   settings: OutreachSettings | null
   sender: OutreachSender | null
+  rules: CopyRules | null
   onChanged: (toast?: string) => Promise<void>
   onSent: () => void
 }) {
@@ -303,8 +369,29 @@ function MessageDetail({
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
+  const [ack, setAck] = useState(false)
   const dirty = toEmail.trim().toLowerCase() !== m.to_email || subject !== m.subject || body !== m.body
   const can = allowedActions(m, myUserId)
+  // Same check the database makes on Approve and on Send. The signature is
+  // only known here when the email goes from my own sender.
+  const copy = useMemo(
+    () =>
+      rules
+        ? checkCopy(
+            {
+              subject,
+              body,
+              signature: sender && m.sender_id === sender.id ? sender.signature : '',
+              footer: [settings?.company_legal_name, settings?.company_address, settings?.opt_out_text].filter(Boolean).join('\n'),
+            },
+            rules.banned,
+            rules.claim_patterns,
+          )
+        : { blocks: [], warnings: [] },
+    [rules, subject, body, sender, m.sender_id, settings],
+  )
+  const blocked = copy.blocks.length > 0
+  const needsAck = copy.warnings.length > 0 && !ack
   const signal = safeHttpUrl(m.signal_url)
   const footer = footerPreview(sender?.signature || '', settings)
   const stuck = m.status === 'sending' && m.updated_at && Date.now() - new Date(m.updated_at).getTime() > 10 * 60_000
@@ -389,6 +476,28 @@ function MessageDetail({
         {footer.missing.length > 0 && <p style={{ color: colors.danger, fontSize: 13 }}>Missing: {footer.missing.join(', ')} (Settings tab).</p>}
       </details>
 
+      {blocked && (
+        <div role="alert" style={{ border: `1px solid ${colors.danger}`, borderRadius: 8, padding: '8px 10px', color: colors.danger, fontSize: 13, display: 'grid', gap: 4 }}>
+          {copy.blocks.map((b) => (
+            <span key={b}>{b}</span>
+          ))}
+        </div>
+      )}
+      {!blocked && copy.warnings.length > 0 && can.approve && (
+        <div style={{ border: `1px solid ${colors.warn}`, borderRadius: 8, padding: '8px 10px', fontSize: 13, display: 'grid', gap: 6 }}>
+          <span style={{ color: colors.warn, fontWeight: 600 }}>Check these claims before approving</span>
+          {copy.warnings.map((w) => (
+            <span key={w}>{w}</span>
+          ))}
+          <span style={{ color: colors.muted }}>
+            Only keep a claim you can back up. Never say Red Reach owns, builds or resells trading software, and never name a client, partner or result that is not real.
+          </span>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, cursor: 'pointer' }}>
+            <input type="checkbox" checked={ack} disabled={dirty} onChange={(e) => setAck(e.target.checked)} style={{ width: 20, height: 20 }} />
+            I have checked these claims
+          </label>
+        </div>
+      )}
       {err && (
         <p role="alert" style={{ margin: 0, color: colors.danger }}>
           {err}
@@ -406,7 +515,12 @@ function MessageDetail({
           </button>
         )}
         {can.approve && (
-          <button style={buttonPrimaryStyle} disabled={dirty || Boolean(busy)} title={dirty ? 'Save your changes first' : ''} onClick={() => void run('approve', () => decideOutreach(m.id, 'approve'), 'Approved')}>
+          <button
+            style={buttonPrimaryStyle}
+            disabled={dirty || Boolean(busy) || blocked || needsAck}
+            title={dirty ? 'Save your changes first' : blocked ? 'Remove the blocked phrase first' : needsAck ? 'Tick "I have checked these claims" first' : ''}
+            onClick={() => void run('approve', () => decideOutreach(m.id, 'approve', '', copy.warnings.length > 0 && ack), 'Approved')}
+          >
             {busy === 'approve' ? 'Approving…' : 'Approve'}
           </button>
         )}
@@ -606,8 +720,23 @@ function ImportPanel({ onImported }: { onImported: () => void }) {
 /* Settings                                                            */
 /* ------------------------------------------------------------------ */
 
-function SettingsPanel({ settings, sender, onSaved }: { settings: OutreachSettings | null; sender: OutreachSender | null; onSaved: () => void }) {
+function SettingsPanel({
+  settings,
+  sender,
+  rules,
+  onSaved,
+}: {
+  settings: OutreachSettings | null
+  sender: OutreachSender | null
+  rules: CopyRules | null
+  onSaved: () => void
+}) {
   const { showToast } = useToast()
+  const { userRole } = useAuth()
+  const isAdmin = userRole === 'admin'
+  const [ownPhrases, setOwnPhrases] = useState((rules?.own || []).join('\n'))
+  const [claimPatterns, setClaimPatterns] = useState((rules?.claim_patterns || []).join('\n'))
+  const [positioning, setPositioning] = useState(rules?.positioning || '')
   const [cap, setCap] = useState(String(settings?.daily_cap ?? 10))
   const [legal, setLegal] = useState(settings?.company_legal_name || '')
   const [address, setAddress] = useState(settings?.company_address || '')
@@ -714,6 +843,57 @@ function SettingsPanel({ settings, sender, onSaved }: { settings: OutreachSettin
           </button>
         </div>
       </section>
+
+      {rules && (
+        <section style={{ ...cardStyle, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10, minWidth: 0 }} aria-label="Copy rules">
+          <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Copy rules</h2>
+          <p style={{ margin: 0, fontSize: 13, color: colors.muted }}>
+            An email, signature or footer with a blocked phrase cannot be approved or sent. A claim warning needs a tick before approving.
+          </p>
+          {rules.built_in.length > 0 && (
+            <p style={{ margin: 0, fontSize: 13 }}>
+              <strong>Always blocked:</strong> {rules.built_in.join(', ')}
+            </p>
+          )}
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="o-banned">
+              Also blocked (one phrase per line)
+            </label>
+            <textarea id="o-banned" style={{ ...inputStyle, minHeight: 70, fontFamily: 'inherit' }} value={ownPhrases} disabled={!isAdmin} onChange={(e) => setOwnPhrases(e.target.value)} />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="o-claims">
+              Claim warnings (one pattern per line)
+            </label>
+            <textarea
+              id="o-claims"
+              style={{ ...inputStyle, minHeight: 110, fontFamily: 'ui-monospace, monospace', fontSize: 12 }}
+              value={claimPatterns}
+              disabled={!isAdmin}
+              onChange={(e) => setClaimPatterns(e.target.value)}
+            />
+          </div>
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="o-positioning">
+              How we describe ourselves
+            </label>
+            <textarea id="o-positioning" style={{ ...inputStyle, minHeight: 90, fontFamily: 'inherit' }} value={positioning} disabled={!isAdmin} onChange={(e) => setPositioning(e.target.value)} />
+          </div>
+          {isAdmin ? (
+            <div>
+              <button
+                style={buttonPrimaryStyle}
+                disabled={busy}
+                onClick={() => void act(() => saveCopyRules(linesToList(ownPhrases), linesToList(claimPatterns), positioning), 'Copy rules saved')}
+              >
+                Save copy rules
+              </button>
+            </div>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, color: colors.muted }}>Only an admin can change the copy rules.</p>
+          )}
+        </section>
+      )}
 
       <section style={{ ...cardStyle, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10, minWidth: 0 }} aria-label="Lists">
         <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Known companies and do not email</h2>

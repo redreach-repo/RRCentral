@@ -38,6 +38,29 @@ Email setup checklist (DKIM, DMARC, warm-up): `docs/outreach-setup.md`.
   postal address, and an opt-out line with an unsubscribe link.
 - The audit log and function logs never hold the email subject or body.
 
+## Copy guard (migration `20261376090000_outreach_copy_guard.sql`)
+
+- **Blocked phrases**: an email (subject or body), the sender's signature or
+  the company footer that mentions a blocked phrase cannot be approved, and an
+  approved one is not sent (`rr_outreach_blocker`, checked again at claim).
+  Matching ignores case, spaces, punctuation and hidden characters, so
+  "C.T.R.M - Next" counts. For Red Reach (the platform company,
+  `tenants.is_platform_admin`) "CTRM Next" is built in and cannot be removed.
+  Admins add their own phrases on Settings, **Copy rules**.
+- **Claim warnings**: patterns (PostgreSQL regular expressions) for claims such
+  as "our CTRM platform", "we resell ETRM", "our clients include", "certified",
+  "official partner", "guaranteed" or a percentage. A match does not block, but
+  Approve needs the **I have checked these claims** tick; the warnings are
+  stored on the email and cleared by any edit.
+- **How we describe ourselves**: a positioning text kept with the copy rules,
+  for the templates and AI drafting steps that follow.
+- The Review tab lists emails, signatures and the footer that are blocked
+  (`rr_outreach_copy_problems`) so they can be rewritten. The default signature
+  no longer adds an "On behalf of" line, and saving a signature or footer with
+  a blocked phrase is refused.
+- Known limit: matching ignores spaces and punctuation, so a phrase split across
+  two sentences ("...CTRM. Next week...") is also caught. Rewrite the sentence.
+
 ## What a send records
 
 - `outreach_events` (sent, with the Zoho message id)
@@ -59,6 +82,8 @@ header; the link in the footer is the opt-out.
 1. SQL copy page: `supabase-sql/outreach-pipeline.sql`.
 2. Actions, Deploy Edge Functions: `mail-inbox`, then `outreach-unsubscribe`.
 3. Settings tab: legal name, postal address, signature, lists.
+4. Copy guard: `supabase/migrations/20261376090000_outreach_copy_guard.sql`
+   (no function deploy needed).
 
 No new secrets. Sending uses the person's existing Mail connection.
 
