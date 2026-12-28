@@ -4,6 +4,7 @@
  * through the mail-inbox function, from the person's own Zoho mailbox.
  */
 import { getSupabaseClient } from '../supabaseConfig'
+import type { CopyProblem, CopyRules } from './copyGuard'
 import type {
   ImportBatch,
   ImportRow,
@@ -134,10 +135,43 @@ export async function editOutreach(id: string, toEmail: string, subject: string,
   return data as OutreachMessage
 }
 
-export async function decideOutreach(id: string, decision: 'approve' | 'reject' | 'pass' | 'reopen', reason = ''): Promise<OutreachMessage> {
-  const { data, error } = await getSupabaseClient().rpc('rr_outreach_decide', { p_id: id, p_decision: decision, p_reason: reason })
+/**
+ * Approve, reject, pass or reopen. ackWarnings is the "I have checked these
+ * claims" tick: the database refuses to approve an email with claim warnings
+ * without it, and refuses one with a blocked phrase either way. It is only
+ * sent when ticked, so the call still works before the copy guard SQL is run.
+ */
+export async function decideOutreach(id: string, decision: 'approve' | 'reject' | 'pass' | 'reopen', reason = '', ackWarnings = false): Promise<OutreachMessage> {
+  const args: Record<string, unknown> = { p_id: id, p_decision: decision, p_reason: reason }
+  if (ackWarnings) args.p_ack_warnings = true
+  const { data, error } = await getSupabaseClient().rpc('rr_outreach_decide', args)
   if (error) fail(error)
   return data as OutreachMessage
+}
+
+/** Blocked phrases, claim patterns and positioning for this company. Null before the copy guard SQL is run. */
+export async function getCopyRules(): Promise<CopyRules | null> {
+  const { data, error } = await getSupabaseClient().rpc('rr_outreach_copy_rules')
+  if (error || !data) return null
+  return data as CopyRules
+}
+
+/** Admin only. The built in phrases stay whatever is saved here. */
+export async function saveCopyRules(banned: string[], claimPatterns: string[], positioning: string): Promise<CopyRules> {
+  const { data, error } = await getSupabaseClient().rpc('rr_outreach_save_copy_rules', {
+    p_banned: banned,
+    p_claim_patterns: claimPatterns,
+    p_positioning: positioning,
+  })
+  if (error) fail(error)
+  return data as CopyRules
+}
+
+/** Emails, sender signatures and the footer that a blocked phrase stops from being approved or sent. */
+export async function listCopyProblems(): Promise<CopyProblem[]> {
+  const { data, error } = await getSupabaseClient().rpc('rr_outreach_copy_problems')
+  if (error || !Array.isArray(data)) return []
+  return data as CopyProblem[]
 }
 
 export async function releaseStuckSend(id: string): Promise<void> {

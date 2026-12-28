@@ -49,15 +49,16 @@ select pg_temp.expect(
   (public.rr_outreach_blocklist_load('compman', '[{"company":"Blocked Energy Co","domain":"https://www.blocked-energy.example/"},{"company":"","domain":"someone@ctrm-client.example"}]'::jsonb) ->> 'added')::int = 3,
   'blocklist loads company names and domains');
 select pg_temp.expect(
-  (select signature from public.rr_outreach_my_sender()) like '%On behalf of CTRM Next%mt-admin@redreach.ae',
-  'my sender gets the default signature');
+  (select signature from public.rr_outreach_my_sender()) like '%mt-admin@redreach.ae'
+    and (select signature from public.rr_outreach_my_sender()) not ilike '%ctrm next%',
+  'my sender gets the default signature, without CTRM Next');
 
 ------------------------------------------------------------
 -- Import: stage, dedupe, flag enrichment
 ------------------------------------------------------------
 create temp table b as
 select public.rr_outreach_import_stage('prospects-test.xlsx', '[
-  {"company":"Falcon Bay Trading FZE","contact_name":"Layla Test","title":"Head of Trading","email":"Layla@falconbay.example","country":"UAE","signal_used":"Hiring a risk analyst","signal_url":"https://jobs.example/1","subject":"Trading risk at Falcon Bay","body":"Hi Layla,\nShort note about CTRM Next.","send_from":"mt-admin@redreach.ae"},
+  {"company":"Falcon Bay Trading FZE","contact_name":"Layla Test","title":"Head of Trading","email":"Layla@falconbay.example","country":"UAE","signal_used":"Hiring a risk analyst","signal_url":"https://jobs.example/1","subject":"Trading risk at Falcon Bay","body":"Hi Layla,\nShort note about how your team handles trade capture.","send_from":"mt-admin@redreach.ae"},
   {"company":"Falcon Bay Trading","contact_name":"Omar Test","email":"omar@falconbay.example"},
   {"company":"Dune Metals","contact_name":"Ravi Test","email":"ravi@falconbay.example"},
   {"company":"Existing Oil Trading","email":"a@existing-oil.example"},
