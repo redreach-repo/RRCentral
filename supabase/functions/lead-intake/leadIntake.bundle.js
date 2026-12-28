@@ -267,6 +267,50 @@ async function turnstileProblem(token, secret, remoteIp, fetchFn) {
 async function senderHash(ip, secret) {
   return (await hmac(secret, `lead-ip:${ip || "unknown"}`)).slice(0, 32);
 }
+var CLAIM_LEASE_MS = 2 * 60 * 1e3;
+function parseClientRef(v) {
+  if (v === void 0 || v === null || v === "") return "";
+  if (typeof v !== "string") return null;
+  const ref = v.trim();
+  return /^[A-Za-z0-9_-]{16,80}$/.test(ref) ? ref : null;
+}
+function claimVerdict(row, now = /* @__PURE__ */ new Date()) {
+  if (!row) return "none";
+  if (row.status !== "pending") return "done";
+  const at = row.claimed_at ? Date.parse(row.claimed_at) : NaN;
+  return Number.isFinite(at) && now.getTime() - at < CLAIM_LEASE_MS ? "busy" : "stale";
+}
+function claimCutoff(now = /* @__PURE__ */ new Date()) {
+  return new Date(now.getTime() - CLAIM_LEASE_MS).toISOString();
+}
+function leadFromClaim(row) {
+  const s = (k, max) => typeof row[k] === "string" ? row[k].slice(0, max) : "";
+  const channel = s("channel", 30);
+  const pipeline = s("pipeline", 20);
+  return {
+    name: s("name", LEAD_LIMITS.name),
+    company: s("company", LEAD_LIMITS.company),
+    email: s("email", LEAD_LIMITS.email).toLowerCase(),
+    phone: s("phone", LEAD_LIMITS.phone),
+    message: s("message", LEAD_LIMITS.message),
+    vertical: s("vertical", LEAD_LIMITS.vertical),
+    channel: channel === "whatsapp" || channel === "landing_page" ? channel : "website_form",
+    pipeline: pipeline === "ai_crm" ? "ai_crm" : "crm",
+    utm: {
+      source: s("utm_source", LEAD_LIMITS.utm),
+      medium: s("utm_medium", LEAD_LIMITS.utm),
+      campaign: s("utm_campaign", LEAD_LIMITS.utm),
+      term: s("utm_term", LEAD_LIMITS.utm),
+      content: s("utm_content", LEAD_LIMITS.utm)
+    },
+    page_url: s("page_url", LEAD_LIMITS.page)
+  };
+}
+function claimMatchesEmail(row, email) {
+  const a = typeof row?.email === "string" ? row.email.trim().toLowerCase() : "";
+  const b = typeof email === "string" ? email.trim().toLowerCase() : "";
+  return a !== "" && a === b;
+}
 function newLeads(rows, since) {
   return rows.filter((r) => r.created_at >= since.toISOString() && (r.status === "converted" || r.status === "new")).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({
     id: r.id,
@@ -283,6 +327,7 @@ function canSetLeadOwners(role) {
   return role === "admin" || role === "manager";
 }
 export {
+  CLAIM_LEASE_MS,
   DEFAULT_LEAD_WHATSAPP,
   FORM_TOKEN_MAX_MS,
   FORM_TOKEN_MIN_MS,
@@ -296,13 +341,18 @@ export {
   canSetLeadOwners,
   captchaConfig,
   checkLeadLimits,
+  claimCutoff,
+  claimMatchesEmail,
+  claimVerdict,
   formTokenProblem,
+  leadFromClaim,
   leadSourceLabel,
   makeFormToken,
   matchContact,
   matchCrm,
   newLeads,
   nextAccountReference,
+  parseClientRef,
   parseLead,
   phoneKey,
   pickLeadOwner,

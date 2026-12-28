@@ -325,6 +325,86 @@ export async function senderHash(ip: string, secret: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
+// Claims: one website enquiry is one lead, however often it is sent
+// ---------------------------------------------------------------------------
+
+/**
+ * A website form sends its own random id (the WordPress idempotency_key) as
+ * client_ref. lead-intake keeps it on the website_inquiries row, unique per
+ * tenant, and writes that row as "pending" right after the form token,
+ * CAPTCHA and limits pass and before anything goes into the CRM. So:
+ *  - the same enquiry sent again (a browser retry, a double click, WordPress
+ *    asking) never makes a second CRM record;
+ *  - a run that stopped half way is finished later from the stored row,
+ *    re-using the crm_id it saved before the CRM insert;
+ *  - the server "confirm" call (shared secret, from WordPress) can only report
+ *    or finish an enquiry that already passed the CAPTCHA and limits. It never
+ *    creates one, so WordPress cannot go round them.
+ */
+export const CLAIM_LEASE_MS = 2 * 60 * 1000
+
+/** A usable client_ref: '' when none was given, null when it is not acceptable. */
+export function parseClientRef(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return ''
+  if (typeof v !== 'string') return null
+  const ref = v.trim()
+  return /^[A-Za-z0-9_-]{16,80}$/.test(ref) ? ref : null
+}
+
+export type ClaimRow = { status: string; claimed_at: string | null }
+
+/**
+ * What to do with an enquiry already claimed under the same client_ref:
+ *  - none:  nothing is claimed (the browser never got through)
+ *  - done:  it is in the CRM already (or staff have handled it), do nothing
+ *  - busy:  another run holds it right now, ask again later
+ *  - stale: a run stopped half way, take it over and finish it
+ */
+export function claimVerdict(row: ClaimRow | null | undefined, now: Date = new Date()): 'none' | 'done' | 'busy' | 'stale' {
+  if (!row) return 'none'
+  if (row.status !== 'pending') return 'done'
+  const at = row.claimed_at ? Date.parse(row.claimed_at) : NaN
+  return Number.isFinite(at) && now.getTime() - at < CLAIM_LEASE_MS ? 'busy' : 'stale'
+}
+
+/** The cutoff for a takeover: a claim older than this may be taken over. */
+export function claimCutoff(now: Date = new Date()): string {
+  return new Date(now.getTime() - CLAIM_LEASE_MS).toISOString()
+}
+
+/** The lead as it was stored on the claim, so a takeover finishes exactly what passed the checks. */
+export function leadFromClaim(row: Record<string, unknown>): Lead {
+  const s = (k: string, max: number) => (typeof row[k] === 'string' ? (row[k] as string).slice(0, max) : '')
+  const channel = s('channel', 30)
+  const pipeline = s('pipeline', 20)
+  return {
+    name: s('name', LEAD_LIMITS.name),
+    company: s('company', LEAD_LIMITS.company),
+    email: s('email', LEAD_LIMITS.email).toLowerCase(),
+    phone: s('phone', LEAD_LIMITS.phone),
+    message: s('message', LEAD_LIMITS.message),
+    vertical: s('vertical', LEAD_LIMITS.vertical),
+    channel: channel === 'whatsapp' || channel === 'landing_page' ? channel : 'website_form',
+    pipeline: pipeline === 'ai_crm' ? 'ai_crm' : 'crm',
+    utm: {
+      source: s('utm_source', LEAD_LIMITS.utm),
+      medium: s('utm_medium', LEAD_LIMITS.utm),
+      campaign: s('utm_campaign', LEAD_LIMITS.utm),
+      term: s('utm_term', LEAD_LIMITS.utm),
+      content: s('utm_content', LEAD_LIMITS.utm),
+    },
+    page_url: s('page_url', LEAD_LIMITS.page),
+  }
+}
+
+/** Whether a confirm call names the same enquiry: same client_ref (looked up) and same email. */
+export function claimMatchesEmail(row: { email?: unknown } | null | undefined, email: unknown): boolean {
+  const a = typeof row?.email === 'string' ? row.email.trim().toLowerCase() : ''
+  const b = typeof email === 'string' ? email.trim().toLowerCase() : ''
+  return a !== '' && a === b
+}
+
+// ---------------------------------------------------------------------------
 // New leads: dashboard and digest
 // ---------------------------------------------------------------------------
 

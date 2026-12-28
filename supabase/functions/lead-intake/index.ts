@@ -5,7 +5,15 @@
 //                             the CAPTCHA site key when Turnstile is on
 //   GET  ?wa=1&text=..&utm_*  counts a WhatsApp click, then sends it to wa.me
 //   POST {name, email, phone, company, message, channel, pipeline, utm_*, page_url,
-//         form_token, captcha_token}
+//         form_token, captcha_token, client_ref}
+//   POST {action: "confirm", client_ref, email}   with x-lead-secret only (WordPress)
+//
+// client_ref is the website form's own random id. With it, the enquiry is
+// claimed (a "pending" website_inquiries row, unique per tenant) right after
+// the form token, CAPTCHA and limits pass and before any CRM write, so a
+// retry never makes a second CRM record and a half-finished run is finished
+// later. "confirm" only reports or finishes such a claim; it never creates a
+// lead, so the server path cannot go round the CAPTCHA or the limits.
 //
 // A POST needs the shared LEAD_INTAKE_SECRET in x-lead-secret (for servers,
 // such as the landing page) or a form token plus CAPTCHA (for browsers).
@@ -22,14 +30,19 @@ import { createClient } from "jsr:@supabase/supabase-js@2"
 import {
   captchaConfig,
   checkLeadLimits,
+  claimCutoff,
+  claimMatchesEmail,
+  claimVerdict,
   formTokenProblem,
   LEAD_OWNER_KEYS,
   LEAD_WHATSAPP_KEY,
+  leadFromClaim,
   leadSourceLabel,
   makeFormToken,
   matchContact,
   matchCrm,
   nextAccountReference,
+  parseClientRef,
   parseLead,
   pickLeadOwner,
   senderHash,
@@ -42,6 +55,18 @@ import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
 import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
 
 // The bundle is plain JS; these mirror app/src/lib/leadIntake.ts.
+type IntakeLead = {
+  name: string
+  company: string
+  email: string
+  phone: string
+  message: string
+  vertical: string
+  channel: string
+  pipeline: string
+  utm: { source: string; medium: string; campaign: string; term: string; content: string }
+  page_url: string
+}
 type LeadLimitKind = "lead" | "click"
 type LeadLimitResult = "ok" | "sender" | "global"
 
@@ -65,6 +90,11 @@ function corsHeadersFor(req: Request): Record<string, string> {
     "Vary": "Origin",
   }
 }
+
+/** What a claim (a website_inquiries row with a client_ref) carries between runs. */
+const CLAIM_COLUMNS =
+  "id, status, claimed_at, client_ref, name, company, email, phone, vertical, message, channel, pipeline, " +
+  "utm_source, utm_medium, utm_campaign, utm_term, utm_content, page_url, crm_id, account_id, deal_id, owner_user_id, matched"
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -165,6 +195,278 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
   const raw = (await req.json().catch(() => null)) as Record<string, unknown> | null
   if (!raw) return json({ error: "Send the lead as JSON" }, 400)
   const bySecret = (req.headers.get("x-lead-secret") || "") === secret
+  const clientRef = parseClientRef(raw.client_ref)
+  if (clientRef === null) return json({ error: "That form id is not valid, reload the page" }, 400)
+
+  /** The claim row for this client_ref, if one exists. */
+  const findClaim = async (ref: string): Promise<Record<string, unknown> | null> => {
+    const { data, error } = await sb.from("website_inquiries").select(CLAIM_COLUMNS).eq("client_ref", ref).limit(1).maybeSingle()
+    if (error) throw new Error(`Could not read the enquiry: ${error.message}`)
+    return (data as unknown as Record<string, unknown> | null) || null
+  }
+  /** Take over a claim whose run stopped half way. Atomic: only one caller gets the row back. */
+  const takeOver = async (id: string): Promise<Record<string, unknown> | null> => {
+    const { data, error } = await sb
+      .from("website_inquiries")
+      .update({ claimed_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("status", "pending")
+      .or(`claimed_at.is.null,claimed_at.lt.${q(claimCutoff())}`)
+      .select(CLAIM_COLUMNS)
+    if (error) throw new Error(`Could not take over the enquiry: ${error.message}`)
+    return ((data || []) as unknown as Record<string, unknown>[])[0] || null
+  }
+  /** Answer for an enquiry already claimed under the same client_ref. */
+  const settleExisting = async (row: Record<string, unknown>): Promise<Response> => {
+    const verdict = claimVerdict(row as { status: string; claimed_at: string | null })
+    if (verdict === "done") return json({ ok: true, accepted: true, duplicate: true, matched: row.matched === true })
+    if (verdict === "busy") return json({ error: "This enquiry is being saved. Try again in a few minutes." }, 409)
+    const mine = await takeOver(String(row.id))
+    if (!mine) return json({ error: "This enquiry is being saved. Try again in a few minutes." }, 409)
+    return await finish(mine)
+  }
+
+  /** The website_inquiries fields of a lead. */
+  const inquiryFields = (l: IntakeLead) => ({
+    name: l.name || l.company,
+    company: l.company,
+    email: l.email,
+    phone: l.phone,
+    vertical: l.vertical,
+    message: l.message,
+    channel: l.channel,
+    pipeline: l.pipeline,
+    source: leadSourceLabel(l),
+    utm_source: l.utm.source,
+    utm_medium: l.utm.medium,
+    utm_campaign: l.utm.campaign,
+    utm_term: l.utm.term,
+    utm_content: l.utm.content,
+    page_url: l.page_url,
+  })
+
+  /** Save progress on the claim, so a run that stops half way never repeats a CRM insert. */
+  const checkpoint = async (claimId: string, patch: Record<string, unknown>) => {
+    const { error } = await sb.from("website_inquiries").update(patch).eq("id", claimId)
+    if (error) throw new Error(`Could not save the enquiry: ${error.message}`)
+  }
+
+  /** Put the lead into the CRM (or the AI CRM) and keep the enquiry. With a claim, every step is safe to repeat. */
+  async function intake(l: IntakeLead, claim: Record<string, unknown> | null): Promise<Response> {
+    const claimId = claim ? String(claim.id) : ""
+    const done = {
+      crm: claim && typeof claim.crm_id === "string" ? claim.crm_id : "",
+      account: claim && typeof claim.account_id === "string" ? claim.account_id : "",
+      deal: claim && typeof claim.deal_id === "string" ? claim.deal_id : "",
+      owner: claim && typeof claim.owner_user_id === "string" ? claim.owner_user_id : "",
+    }
+    const settings = await loadSettings()
+    const cc = settings.whatsappCountryCode || "971"
+    const { data: users } = await sb.from("app_users").select("id, name, email, active")
+    const activeUsers = ((users || []) as { id: string; name: string; email: string; active: boolean | null }[]).filter(
+      (u) => u.active !== false,
+    )
+    let ownerId: string | null = done.owner || null
+    if (!ownerId) {
+      const owner = pickLeadOwner(settings, activeUsers.map((u) => u.id))
+      if (owner.last) await sb.from("app_settings").upsert({ key: LEAD_OWNER_KEYS.last, value: owner.last }, { onConflict: "tenant_id,key" })
+      ownerId = owner.ownerId
+      if (claimId && ownerId) await checkpoint(claimId, { owner_user_id: ownerId })
+    }
+    const ownerUser = activeUsers.find((u) => u.id === ownerId)
+    const source = leadSourceLabel(l)
+    const note = [
+      `New lead from ${source}`,
+      l.vertical ? `Desk: ${l.vertical}` : "",
+      l.page_url ? `Page: ${l.page_url}` : "",
+      l.message,
+    ].filter(Boolean).join("\n")
+
+    let accountId: string | null = done.account || null
+    let crmId = done.crm
+    let dealId = done.deal
+    let matched = claim ? claim.matched === true : false
+
+    if (l.pipeline === "ai_crm") {
+      if (!accountId) {
+        // Phone first, then email, across AI CRM account contacts.
+        const filters = matchFilters(l, ["email"], ["phone", "whatsapp"])
+        const { data: candidates } = await sb
+          .from("account_contacts")
+          .select("id, account_id, name, email, phone, whatsapp, accounts!inner(type)")
+          .eq("accounts.type", "ai_crm_client")
+          .or(filters)
+          .limit(50)
+        const contact = matchContact((candidates || []) as { id: string; account_id: string; email: string; phone: string; whatsapp: string }[], l, cc)
+        if (contact) {
+          accountId = contact.account_id
+          matched = true
+          if (claimId) await checkpoint(claimId, { account_id: accountId, matched: true })
+        } else {
+          const { data: refRows } = await sb.from("accounts").select("reference").eq("type", "ai_crm_client")
+          const refs = ((refRows || []) as { reference: string }[]).map((r) => r.reference)
+          for (let attempt = 0; attempt < 5 && !accountId; attempt++) {
+            const reference = nextAccountReference("ai_crm_client", refs)
+            const { data, error } = await sb
+              .from("accounts")
+              .insert({
+                type: "ai_crm_client",
+                name: l.company || l.name,
+                reference,
+                status: "prospect",
+                owner_user_id: ownerId,
+                source,
+                notes: note,
+                created_by: "lead-intake",
+              })
+              .select("id")
+              .single()
+            if (!error && data) accountId = (data as { id: string }).id
+            else if (error && error.code === "23505") refs.push(reference)
+            else if (error) throw new Error(`Could not add the account: ${error.message}`)
+          }
+          if (!accountId) throw new Error("Could not find a free account reference")
+          if (claimId) await checkpoint(claimId, { account_id: accountId })
+          await sb.from("account_contacts").insert({
+            account_id: accountId,
+            name: l.name,
+            email: l.email,
+            phone: l.phone,
+            whatsapp: l.channel === "whatsapp" ? l.phone : "",
+            is_primary: true,
+          })
+        }
+      }
+      if (!dealId) {
+        // One open deal per account: a known contact with an open deal gets a note, not a second deal.
+        const { data: open } = await sb
+          .from("sales_deals")
+          .select("id")
+          .eq("account_id", accountId)
+          .not("stage", "in", "(signed,lost)")
+          .limit(1)
+          .maybeSingle()
+        if (open) {
+          dealId = (open as { id: string }).id
+        } else {
+          const { data: deal, error } = await sb
+            .from("sales_deals")
+            .insert({
+              account_id: accountId,
+              stage: "lead",
+              source,
+              owner_user_id: ownerId,
+              next_action: "Call the new lead",
+              next_action_date: today(),
+              notes: note,
+              created_by: "lead-intake",
+            })
+            .select("id")
+            .single()
+          if (error) throw new Error(`Could not add the deal: ${error.message}`)
+          dealId = (deal as { id: string }).id
+        }
+        if (claimId) await checkpoint(claimId, { deal_id: dealId })
+        await sb.from("account_activities").insert({
+          account_id: accountId,
+          kind: "system",
+          body: note,
+          user_email: "lead-intake",
+        })
+      }
+    } else {
+      // A claim that already names its CRM row is finished only if that row exists.
+      let crmDone = false
+      if (crmId) {
+        const { data: existing } = await sb.from("crm").select("id").eq("id", crmId).limit(1).maybeSingle()
+        crmDone = !!existing
+      }
+      if (!crmDone) {
+        // Contacts kept inside a CRM row are checked on the rows found by the row's own fields.
+        const filters = matchFilters(l, ["email_phone"], ["mobile_number", "office_number", "email_phone"])
+        const { data: rows } = await sb
+          .from("crm")
+          .select("id, pipeline_stage, mobile_number, office_number, email_phone, contacts, notes")
+          .or(filters)
+          .limit(50)
+        const hit = matchCrm((rows || []) as { id: string; pipeline_stage: string; mobile_number: string; office_number: string; email_phone: string; contacts: { phone?: string; email?: string }[]; notes: string }[], l, cc)
+        const stamp = new Date().toISOString()
+        if (hit) {
+          matched = true
+          crmId = hit.id
+          await sb
+            .from("crm")
+            .update({ notes: [note, hit.notes].filter(Boolean).join("\n\n").slice(0, 20000), updated_at: stamp, updated_by: "lead-intake" })
+            .eq("id", hit.id)
+          if (claimId) await checkpoint(claimId, { crm_id: crmId, matched: true })
+        } else {
+          crmId = crmId || crypto.randomUUID()
+          // Saved before the insert: a retry re-uses this id, so it can never add a second row.
+          if (claimId) await checkpoint(claimId, { crm_id: crmId })
+          const { error } = await sb.from("crm").insert({
+            id: crmId,
+            company_name: l.company || l.name,
+            primary_contact: l.name,
+            email_phone: l.email,
+            mobile_number: l.phone,
+            office_number: "",
+            notes: note,
+            follow_up_date: today(),
+            next_action: "Call the new lead",
+            owner: ownerUser?.name || "",
+            company_owner: "",
+            address: "",
+            website: "",
+            trn: "",
+            pipeline_stage: "Lead",
+            quote_ref: "",
+            outcome_reason: "",
+            calendar_event_id: "",
+            contacts: [{ id: crypto.randomUUID(), name: l.name, email: l.email, phone: l.phone, role: "Primary" }],
+            created_by: "lead-intake",
+            updated_by: "lead-intake",
+            created_at: stamp,
+            updated_at: stamp,
+          })
+          // 23505: the same id is already there (a parallel run), which is the row we want.
+          if (error && error.code !== "23505") throw new Error(`Could not add the CRM lead: ${error.message}`)
+        }
+      }
+    }
+
+    const result = {
+      status: "converted",
+      crm_id: crmId,
+      account_id: accountId,
+      deal_id: dealId,
+      owner_user_id: ownerId,
+      matched,
+    }
+    if (claimId) {
+      await checkpoint(claimId, result)
+    } else {
+      const { error: logError } = await sb.from("website_inquiries").insert({ ...inquiryFields(l), ...result, ip_hash: ipHash })
+      if (logError) console.error("lead-intake: could not log the lead", logError.message)
+    }
+    return json({ ok: true, accepted: true, matched })
+  }
+
+  /** Finish a claim from what was stored on it (the lead that passed the checks). */
+  async function finish(row: Record<string, unknown>): Promise<Response> {
+    return await intake(leadFromClaim(row), row)
+  }
+
+  // WordPress asks, with the shared secret, whether lead-intake took a form
+  // enquiry. It can only report or finish a claim that already passed the
+  // CAPTCHA and limits in the visitor's browser: it never creates one.
+  if (raw.action === "confirm") {
+    if (!bySecret) return json({ error: "Not allowed" }, 401)
+    if (!clientRef) return json({ error: "Give the form id" }, 400)
+    const row = await findClaim(clientRef)
+    if (!row || !claimMatchesEmail(row, raw.email)) return json({ ok: false, accepted: false }, 404)
+    return await settleExisting(row)
+  }
+
   if (!bySecret) {
     const problem = await formTokenProblem(String(raw.form_token || ""), secret)
     if (problem) return json({ error: problem }, 401)
@@ -173,7 +475,7 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
   // A bot filled the hidden field: say thanks and keep nothing.
   if ("spam" in parsed && parsed.spam) return json({ ok: true })
   if ("error" in parsed) return json({ error: parsed.error }, 400)
-  const lead = parsed.lead
+  const lead = parsed.lead as IntakeLead
   if (!bySecret) {
     // CAPTCHA before the limiter, so bots without a pass cannot use up the buckets.
     if (captcha.mode === "misconfigured") return json({ error: "The website form is not set up yet. Email us instead." }, 503)
@@ -185,182 +487,22 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
     if (verdict !== "ok") return json({ error: "Too many messages. Try again in a few minutes." }, 429)
   }
 
-  const settings = await loadSettings()
-  const cc = settings.whatsappCountryCode || "971"
-  const { data: users } = await sb.from("app_users").select("id, name, email, active")
-  const activeUsers = ((users || []) as { id: string; name: string; email: string; active: boolean | null }[]).filter(
-    (u) => u.active !== false,
-  )
-  const owner = pickLeadOwner(settings, activeUsers.map((u) => u.id))
-  if (owner.last) await sb.from("app_settings").upsert({ key: LEAD_OWNER_KEYS.last, value: owner.last }, { onConflict: "tenant_id,key" })
-  const ownerUser = activeUsers.find((u) => u.id === owner.ownerId)
-  const source = leadSourceLabel(lead)
-  const displayName = lead.name || lead.company
-  const note = [
-    `New lead from ${source}`,
-    lead.vertical ? `Desk: ${lead.vertical}` : "",
-    lead.page_url ? `Page: ${lead.page_url}` : "",
-    lead.message,
-  ].filter(Boolean).join("\n")
+  // Without a form id (the landing page, older website versions) the lead is
+  // kept once it is in the CRM, as before.
+  if (!clientRef) return await intake(lead, null)
 
-  let accountId: string | null = null
-  let crmId = ""
-  let dealId = ""
-  let matched = false
-
-  if (lead.pipeline === "ai_crm") {
-    // Phone first, then email, across AI CRM account contacts.
-    const filters = matchFilters(lead, ["email"], ["phone", "whatsapp"])
-    const { data: candidates } = await sb
-      .from("account_contacts")
-      .select("id, account_id, name, email, phone, whatsapp, accounts!inner(type)")
-      .eq("accounts.type", "ai_crm_client")
-      .or(filters)
-      .limit(50)
-    const contact = matchContact((candidates || []) as { id: string; account_id: string; email: string; phone: string; whatsapp: string }[], lead, cc)
-    if (contact) {
-      accountId = contact.account_id
-      matched = true
-    } else {
-      const { data: refRows } = await sb.from("accounts").select("reference").eq("type", "ai_crm_client")
-      const refs = ((refRows || []) as { reference: string }[]).map((r) => r.reference)
-      for (let attempt = 0; attempt < 5 && !accountId; attempt++) {
-        const reference = nextAccountReference("ai_crm_client", refs)
-        const { data, error } = await sb
-          .from("accounts")
-          .insert({
-            type: "ai_crm_client",
-            name: lead.company || lead.name,
-            reference,
-            status: "prospect",
-            owner_user_id: owner.ownerId,
-            source,
-            notes: note,
-            created_by: "lead-intake",
-          })
-          .select("id")
-          .single()
-        if (!error && data) accountId = (data as { id: string }).id
-        else if (error && error.code === "23505") refs.push(reference)
-        else if (error) throw new Error(`Could not add the account: ${error.message}`)
-      }
-      if (!accountId) throw new Error("Could not find a free account reference")
-      await sb.from("account_contacts").insert({
-        account_id: accountId,
-        name: lead.name,
-        email: lead.email,
-        phone: lead.phone,
-        whatsapp: lead.channel === "whatsapp" ? lead.phone : "",
-        is_primary: true,
-      })
-    }
-    // One open deal per account: a known contact with an open deal gets a note, not a second deal.
-    const { data: open } = await sb
-      .from("sales_deals")
-      .select("id")
-      .eq("account_id", accountId)
-      .not("stage", "in", "(signed,lost)")
-      .limit(1)
-      .maybeSingle()
-    if (open) {
-      dealId = (open as { id: string }).id
-    } else {
-      const { data: deal, error } = await sb
-        .from("sales_deals")
-        .insert({
-          account_id: accountId,
-          stage: "lead",
-          source,
-          owner_user_id: owner.ownerId,
-          next_action: "Call the new lead",
-          next_action_date: today(),
-          notes: note,
-          created_by: "lead-intake",
-        })
-        .select("id")
-        .single()
-      if (error) throw new Error(`Could not add the deal: ${error.message}`)
-      dealId = (deal as { id: string }).id
-    }
-    await sb.from("account_activities").insert({
-      account_id: accountId,
-      kind: "system",
-      body: note,
-      user_email: "lead-intake",
-    })
-  } else {
-    // Contacts kept inside a CRM row are checked on the rows found by the row's own fields.
-    const filters = matchFilters(lead, ["email_phone"], ["mobile_number", "office_number", "email_phone"])
-    const { data: rows } = await sb
-      .from("crm")
-      .select("id, pipeline_stage, mobile_number, office_number, email_phone, contacts, notes")
-      .or(filters)
-      .limit(50)
-    const hit = matchCrm((rows || []) as { id: string; pipeline_stage: string; mobile_number: string; office_number: string; email_phone: string; contacts: { phone?: string; email?: string }[]; notes: string }[], lead, cc)
-    const stamp = new Date().toISOString()
-    if (hit) {
-      matched = true
-      crmId = hit.id
-      await sb
-        .from("crm")
-        .update({ notes: [note, hit.notes].filter(Boolean).join("\n\n").slice(0, 20000), updated_at: stamp, updated_by: "lead-intake" })
-        .eq("id", hit.id)
-    } else {
-      crmId = crypto.randomUUID()
-      const { error } = await sb.from("crm").insert({
-        id: crmId,
-        company_name: lead.company || lead.name,
-        primary_contact: lead.name,
-        email_phone: lead.email,
-        mobile_number: lead.phone,
-        office_number: "",
-        notes: note,
-        follow_up_date: today(),
-        next_action: "Call the new lead",
-        owner: ownerUser?.name || "",
-        company_owner: "",
-        address: "",
-        website: "",
-        trn: "",
-        pipeline_stage: "Lead",
-        quote_ref: "",
-        outcome_reason: "",
-        calendar_event_id: "",
-        contacts: [{ id: crypto.randomUUID(), name: lead.name, email: lead.email, phone: lead.phone, role: "Primary" }],
-        created_by: "lead-intake",
-        updated_by: "lead-intake",
-        created_at: stamp,
-        updated_at: stamp,
-      })
-      if (error) throw new Error(`Could not add the CRM lead: ${error.message}`)
-    }
+  // Claim the form id first: only one run can hold it, and it is kept before any CRM write.
+  const { data: claimed, error: claimError } = await sb
+    .from("website_inquiries")
+    .insert({ ...inquiryFields(lead), status: "pending", client_ref: clientRef, claimed_at: new Date().toISOString(), ip_hash: ipHash })
+    .select(CLAIM_COLUMNS)
+    .single()
+  if (claimError) {
+    if (claimError.code !== "23505") throw new Error(`Could not save the enquiry: ${claimError.message}`)
+    const row = await findClaim(clientRef)
+    if (!row) return json({ error: "This enquiry is being saved. Try again in a few minutes." }, 409)
+    return await settleExisting(row)
   }
-
-  const { error: logError } = await sb.from("website_inquiries").insert({
-    name: displayName,
-    company: lead.company,
-    email: lead.email,
-    phone: lead.phone,
-    vertical: lead.vertical,
-    message: lead.message,
-    status: "converted",
-    crm_id: crmId,
-    channel: lead.channel,
-    pipeline: lead.pipeline,
-    source,
-    utm_source: lead.utm.source,
-    utm_medium: lead.utm.medium,
-    utm_campaign: lead.utm.campaign,
-    utm_term: lead.utm.term,
-    utm_content: lead.utm.content,
-    page_url: lead.page_url,
-    account_id: accountId,
-    deal_id: dealId,
-    owner_user_id: owner.ownerId,
-    matched,
-    ip_hash: ipHash,
-  })
-  if (logError) console.error("lead-intake: could not log the lead", logError.message)
-
-  return json({ ok: true, matched })
+  // A fresh claim: carry on with the lead exactly as it was posted.
+  return await intake(lead, claimed as unknown as Record<string, unknown>)
 }, { secrets: ["LEAD_INTAKE_SECRET"] }))

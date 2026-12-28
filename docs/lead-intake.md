@@ -40,6 +40,48 @@ function).
    values, and shows under **New leads** on the dashboard (7 days) and in the
    daily digest (last day).
 
+## Website enquiries: one claim per form (client_ref)
+
+Added 2026-12-28 after the independent audit of PR #791 and RedReach2027
+PR #139 found that WordPress (1) trusted a browser-set `rr_lead_intake=sent`
+field and (2) forwarded with the shared secret when Turnstile or lead-intake
+failed, going round Turnstile and the limits. The evidence now lives here:
+
+- The website form sends its own random id (the WordPress `idempotency_key`)
+  as `client_ref` (16 to 80 letters, digits, `-` or `_`).
+- After the form token, Turnstile and limits pass, lead-intake writes the
+  `website_inquiries` row first as `status = 'pending'` with that
+  `client_ref` and `claimed_at`, then writes the CRM, then marks the row
+  `converted`. A unique index on `(tenant_id, client_ref)` (migration
+  20261377090000) means one row per form, ever.
+- Before the CRM insert, the new CRM row id is saved on the claim
+  (`crm_id`), and the owner, account and deal ids as they are made. A run
+  that stops half way is finished later from the stored row and re-uses
+  those ids, so a retry never makes a second CRM record.
+- The same form sent again: `converted` answers `200 {ok, accepted, duplicate}`
+  and adds nothing; `pending` under two minutes old answers `409`; older
+  than that, one caller takes it over (conditional update) and finishes it.
+- WordPress asks, from its server, with the shared secret:
+
+  ```
+  POST lead-intake   x-lead-secret: <LEAD_INTAKE_SECRET>
+  { "action": "confirm", "client_ref": "<form id>", "email": "<visitor email>" }
+  ```
+
+  `200 {accepted: true}` when the claim is in the CRM (finishing a stale
+  claim first), `409` while another run holds it, `404 {accepted: false}`
+  when there is no claim or the email does not match. Confirm never creates
+  a lead, whatever else is sent with it, so an enquiry that failed Turnstile
+  or the limits never reaches HighMast through WordPress. It stays in
+  WordPress and the info@ email.
+- Posts without `client_ref` (the landing page, WhatsApp clicks, theme 0.7.1
+  and older) work exactly as before.
+- Pending rows are not listed as new leads (the app, digest and dashboard
+  read only `new` and `converted`).
+
+Live order: SQL 20261377090000, then deploy `lead-intake`, then the
+RedReach2027 theme that sends `client_ref` and calls confirm.
+
 ## Sending a lead from the landing page (server side)
 
 ```

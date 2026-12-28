@@ -222,4 +222,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261375090500_website_inquiry_revoke_anon_insert', label: 'Website enquiries come in through lead-intake only (no direct signed-out insert)' },
   { migration: '20261376090000_outreach_copy_guard', label: 'Prospect outreach copy guard (blocked phrases, claim warnings, copy rules)', table: 'outreach_settings', column: 'banned_phrases' },
   { migration: '20261376090100_outreach_deal_fields', label: 'Outreach trigger and notes on CTRM deals', table: 'ctrm_deals', column: 'outreach_trigger' },
+  { migration: '20261377090000_website_inquiry_client_ref', label: 'Website enquiries: one claim per form (no duplicate CRM leads, WordPress confirm)', table: 'website_inquiries', column: 'client_ref' },
 ]
