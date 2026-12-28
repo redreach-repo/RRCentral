@@ -35,7 +35,6 @@ begin
   where p.schemaname = 'public'
     and p.roles && array['anon', 'public']::name[]
     and (p.tablename, p.policyname) not in (
-      ('website_inquiries', 'Public submit inquiry'),
       ('business_type_packs', 'Anyone read business_type_packs')
     );
   perform pg_temp.expect(bad is null, 'no unexpected policies for anonymous visitors (found: ' || coalesce(bad, 'none') || ')');

@@ -24,22 +24,23 @@ select pg_temp.expect(
           and coalesce(p.qual, '') ~* 'tenant')),
   'every public table has the restrictive Tenant isolation policy');
 
--- Signed-out (anon) policies: only the two public paths.
+-- Signed-out (anon) policies: only one public path.
 --   business_type_packs: workspace setup lists business types (the tenant lock
 --     still returns no rows to a signed-out caller).
---   website_inquiries: the website contact form (insert only, bounded, rate limited).
+--   website_inquiries is no longer one: the contact form goes through
+--     lead-intake (service role) only, 20261375090500.
 select pg_temp.expect(
   coalesce((select array_agg(tablename || ':' || cmd order by tablename, cmd)
      from pg_policies where schemaname = 'public' and roles && array['anon', 'public']::name[]), '{}')
-  = array['business_type_packs:SELECT', 'website_inquiries:INSERT'],
-  'only business type packs (read) and website inquiries (insert) have signed-out policies');
+  = array['business_type_packs:SELECT'],
+  'only business type packs (read) has a signed-out policy');
 
 select pg_temp.expect(
   coalesce((select array_agg(table_name || ':' || privilege_type order by table_name, privilege_type)
      from information_schema.role_table_grants
     where grantee = 'anon' and table_schema = 'public'), '{}')
-  = array['business_type_packs:SELECT', 'website_inquiries:INSERT'],
-  'anon has table grants only for those two public paths');
+  = array['business_type_packs:SELECT'],
+  'anon has a table grant only for business type packs (read)');
 
 select pg_temp.expect(
   not exists (

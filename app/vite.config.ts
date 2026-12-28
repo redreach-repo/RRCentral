@@ -149,7 +149,8 @@ function spaFallback404(): Plugin {
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' https://connect.facebook.net",
+  // Meta Embedded Signup SDK; Cloudflare Turnstile on the public contact form (lead-intake).
+  "script-src 'self' https://connect.facebook.net https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",

@@ -105,9 +105,11 @@ export type SubmitInquiryResult = {
 }
 
 /**
- * Persist a public website inquiry.
+ * Store a website inquiry from inside the app.
  * Local mode writes to IndexedDB (inquiry + CRM lead).
- * Supabase mode writes inquiries if the table/policy exists; CRM insert needs a signed-in user.
+ * Supabase mode needs a signed-in staff user (New leads import). The public
+ * contact form never calls this when Supabase is on: it goes through
+ * lead-intake only, and signed-out visitors have no INSERT on the table.
  */
 export async function submitWebsiteInquiry(input: WebsiteInquiryInput): Promise<SubmitInquiryResult> {
   const inquiry = buildWebsiteInquiry(input)

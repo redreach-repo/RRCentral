@@ -218,4 +218,6 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261375090100_tenant_signup_and_invites', label: 'Company signup requests, Red Reach approval and single-use workspace setup links', table: 'tenant_signup_requests' },
   { migration: '20261375090200_tenant_default_fix', label: 'Multi-tenant fix: new rows in pipelines, HR, payroll, numbering, approvals and webhooks go to the right company', table: 'pipelines', column: 'tenant_id' },
   { migration: '20261375090300_website_inquiry_anon_tenant_guard', label: 'Website enquiries from signed-out visitors always go to Red Reach' },
+  { migration: '20261375090400_website_inquiry_server_clock', label: 'Website enquiries get their date from the server clock, never the sender' },
+  { migration: '20261375090500_website_inquiry_revoke_anon_insert', label: 'Website enquiries come in through lead-intake only (no direct signed-out insert)' },
 ]

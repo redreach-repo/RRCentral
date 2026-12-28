@@ -43,8 +43,19 @@ export type Lead = {
 /** Same limits as the website_inquiries "Public submit inquiry" policy. */
 export const LEAD_LIMITS = { name: 200, company: 200, email: 320, phone: 50, vertical: 100, message: 5000, utm: 200, page: 500 } as const
 
-/** Per minute for everyone, and per sender (hashed IP) in ten minutes. */
-export const LEAD_RATE_LIMITS = { perMinute: 30, perSenderPer10Min: 5 } as const
+/**
+ * Lead limits, kept in the shared rr_rate_limit_hit buckets (atomic). Each
+ * sender (hashed IP) is checked first, and only a sender still inside its own
+ * limit counts towards the global breaker, so one caller can never use up
+ * everyone's allowance. WhatsApp clicks have their own buckets, so a flood of
+ * clicks cannot block real enquiries.
+ */
+export const LEAD_RATE_LIMITS = {
+  perMinute: 30,
+  perSenderPer10Min: 5,
+  clicksPerMinute: 120,
+  clicksPerSenderPer10Min: 20,
+} as const
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -221,6 +232,91 @@ export async function formTokenProblem(token: string, secret: string, now: Date 
   if (age < FORM_TOKEN_MIN_MS) return 'Sent too fast'
   if (age > FORM_TOKEN_MAX_MS) return 'Form token expired, reload the page'
   return null
+}
+
+/**
+ * The sender's address as the Supabase edge saw it. A browser can send its
+ * own X-Forwarded-For, and the proxy appends the real address after it, so
+ * the first entry is not to be trusted: use Cloudflare's cf-connecting-ip
+ * when it is there, else the last X-Forwarded-For entry.
+ */
+export function senderIp(headers: { get(name: string): string | null }): string {
+  const cf = (headers.get('cf-connecting-ip') || '').trim()
+  if (cf) return cf.slice(0, 64)
+  const xff = (headers.get('x-forwarded-for') || '').split(',').map((p) => p.trim()).filter(Boolean)
+  return (xff[xff.length - 1] || '').slice(0, 64)
+}
+
+export type LeadLimitKind = 'lead' | 'click'
+export type LeadLimitResult = 'ok' | 'sender' | 'global'
+
+/** One atomic bucket hit: true while still inside the limit (rr_rate_limit_hit). */
+export type RateLimitHit = (key: string, limit: number, windowSeconds: number) => Promise<boolean>
+
+/**
+ * Per sender first (ten minutes), then the global breaker (one minute). A
+ * sender over its own limit is refused without touching the global bucket.
+ */
+export async function checkLeadLimits(hit: RateLimitHit, kind: LeadLimitKind, sender: string): Promise<LeadLimitResult> {
+  const L = LEAD_RATE_LIMITS
+  const perSender = kind === 'click' ? L.clicksPerSenderPer10Min : L.perSenderPer10Min
+  const perMinute = kind === 'click' ? L.clicksPerMinute : L.perMinute
+  if (!(await hit(`lead-intake:${kind}:sender:${sender || 'unknown'}`, perSender, 600))) return 'sender'
+  if (!(await hit(`lead-intake:${kind}:all`, perMinute, 60))) return 'global'
+  return 'ok'
+}
+
+// ---------------------------------------------------------------------------
+// CAPTCHA (Cloudflare Turnstile) for browser posts
+// ---------------------------------------------------------------------------
+
+/**
+ * The CAPTCHA choice must be made on purpose: LEAD_CAPTCHA_PROVIDER is
+ * 'turnstile' (with LEAD_CAPTCHA_SITE_KEY and LEAD_CAPTCHA_SECRET) or 'none'.
+ * Anything else, including not set, is 'misconfigured' and browser posts are
+ * refused, so there is no silent bypass.
+ */
+export type CaptchaConfig =
+  | { mode: 'turnstile'; siteKey: string; secret: string }
+  | { mode: 'none' }
+  | { mode: 'misconfigured'; problem: string }
+
+export function captchaConfig(env: (name: string) => string | undefined): CaptchaConfig {
+  const provider = (env('LEAD_CAPTCHA_PROVIDER') || '').trim().toLowerCase()
+  if (provider === 'none') return { mode: 'none' }
+  if (provider === 'turnstile') {
+    const siteKey = (env('LEAD_CAPTCHA_SITE_KEY') || '').trim()
+    const secret = (env('LEAD_CAPTCHA_SECRET') || '').trim()
+    if (!siteKey || !secret) return { mode: 'misconfigured', problem: 'LEAD_CAPTCHA_SITE_KEY and LEAD_CAPTCHA_SECRET must both be set' }
+    return { mode: 'turnstile', siteKey, secret }
+  }
+  if (!provider) return { mode: 'misconfigured', problem: 'LEAD_CAPTCHA_PROVIDER is not set (turnstile or none)' }
+  return { mode: 'misconfigured', problem: `LEAD_CAPTCHA_PROVIDER '${provider.slice(0, 30)}' is not supported (turnstile or none)` }
+}
+
+export const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+
+type FetchLike = (url: string, init: { method: string; body: URLSearchParams; signal?: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }>
+
+/**
+ * Checks a Turnstile token with Cloudflare. Returns null when it passed, or
+ * the reason it did not. Fails closed: a network error or an odd answer is a
+ * refusal, never a pass.
+ */
+export async function turnstileProblem(token: string, secret: string, remoteIp: string, fetchFn: FetchLike): Promise<string | null> {
+  const t = String(token || '').trim()
+  if (!t) return 'Complete the check before sending'
+  if (t.length > 2048) return 'Check not valid'
+  try {
+    const body = new URLSearchParams({ secret, response: t })
+    if (remoteIp) body.set('remoteip', remoteIp)
+    const res = await fetchFn(TURNSTILE_VERIFY_URL, { method: 'POST', body, signal: AbortSignal.timeout(8_000) })
+    if (!res.ok) return 'Check could not be verified, try again'
+    const out = (await res.json()) as { success?: unknown }
+    return out && out.success === true ? null : 'Check not valid, try again'
+  } catch {
+    return 'Check could not be verified, try again'
+  }
 }
 
 /** A one way hash of the sender's address, for the per sender limit. */
