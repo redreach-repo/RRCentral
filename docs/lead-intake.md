@@ -55,9 +55,14 @@ failed, going round Turnstile and the limits. The evidence now lives here:
   `converted`. A unique index on `(tenant_id, client_ref)` (migration
   20261377090000) means one row per form, ever.
 - Before the CRM insert, the new CRM row id is saved on the claim
-  (`crm_id`), and the owner, account and deal ids as they are made. A run
-  that stops half way is finished later from the stored row and re-uses
-  those ids, so a retry never makes a second CRM record.
+  (`crm_id`); for AI CRM leads the new account id is saved the same way
+  before the account insert, the primary contact is added once (checked
+  on every run, so a stop between the account and the contact is filled
+  in), and the owner and deal ids are saved as they are made. A run that
+  stops half way is finished later from the stored row and re-uses those
+  ids, so a retry never makes a second CRM record, account or deal.
+  A stop right after a matched CRM row's note is added can add that note
+  twice on the retry (never a second row).
 - The same form sent again: `converted` answers `200 {ok, accepted, duplicate}`
   and adds nothing; `pending` under two minutes old answers `409`; older
   than that, one caller takes it over (conditional update) and finishes it.
