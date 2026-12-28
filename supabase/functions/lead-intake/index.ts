@@ -288,7 +288,13 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
     let matched = claim ? claim.matched === true : false
 
     if (l.pipeline === "ai_crm") {
-      if (!accountId) {
+      // A claim that already names its account is finished only if that account exists.
+      let accountReady = false
+      if (accountId) {
+        const { data: existing } = await sb.from("accounts").select("id").eq("id", accountId).limit(1).maybeSingle()
+        accountReady = !!existing
+      }
+      if (!accountReady && !accountId) {
         // Phone first, then email, across AI CRM account contacts.
         const filters = matchFilters(l, ["email"], ["phone", "whatsapp"])
         const { data: candidates } = await sb
@@ -301,33 +307,50 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
         if (contact) {
           accountId = contact.account_id
           matched = true
+          accountReady = true
           if (claimId) await checkpoint(claimId, { account_id: accountId, matched: true })
-        } else {
-          const { data: refRows } = await sb.from("accounts").select("reference").eq("type", "ai_crm_client")
-          const refs = ((refRows || []) as { reference: string }[]).map((r) => r.reference)
-          for (let attempt = 0; attempt < 5 && !accountId; attempt++) {
-            const reference = nextAccountReference("ai_crm_client", refs)
-            const { data, error } = await sb
-              .from("accounts")
-              .insert({
-                type: "ai_crm_client",
-                name: l.company || l.name,
-                reference,
-                status: "prospect",
-                owner_user_id: ownerId,
-                source,
-                notes: note,
-                created_by: "lead-intake",
-              })
-              .select("id")
-              .single()
-            if (!error && data) accountId = (data as { id: string }).id
-            else if (error && error.code === "23505") refs.push(reference)
-            else if (error) throw new Error(`Could not add the account: ${error.message}`)
+        }
+      }
+      if (!accountReady) {
+        // Saved before the insert: a retry re-uses this id, so it can never add a second account.
+        const newId = accountId || crypto.randomUUID()
+        if (claimId && !accountId) await checkpoint(claimId, { account_id: newId })
+        const { data: refRows } = await sb.from("accounts").select("reference").eq("type", "ai_crm_client")
+        const refs = ((refRows || []) as { reference: string }[]).map((r) => r.reference)
+        for (let attempt = 0; attempt < 5 && !accountReady; attempt++) {
+          const reference = nextAccountReference("ai_crm_client", refs)
+          const { error } = await sb
+            .from("accounts")
+            .insert({
+              id: newId,
+              type: "ai_crm_client",
+              name: l.company || l.name,
+              reference,
+              status: "prospect",
+              owner_user_id: ownerId,
+              source,
+              notes: note,
+              created_by: "lead-intake",
+            })
+          if (!error) {
+            accountReady = true
+          } else if (error.code === "23505") {
+            // Either a parallel run already added this very account (done), or the reference is taken (try the next).
+            const { data: same } = await sb.from("accounts").select("id").eq("id", newId).limit(1).maybeSingle()
+            if (same) accountReady = true
+            else refs.push(reference)
+          } else {
+            throw new Error(`Could not add the account: ${error.message}`)
           }
-          if (!accountId) throw new Error("Could not find a free account reference")
-          if (claimId) await checkpoint(claimId, { account_id: accountId })
-          await sb.from("account_contacts").insert({
+        }
+        if (!accountReady) throw new Error("Could not find a free account reference")
+        accountId = newId
+      }
+      // A new account (not a matched contact) gets its primary contact once, also when a run stopped before it.
+      if (!matched) {
+        const { data: hasContact } = await sb.from("account_contacts").select("id").eq("account_id", accountId).limit(1).maybeSingle()
+        if (!hasContact) {
+          const { error } = await sb.from("account_contacts").insert({
             account_id: accountId,
             name: l.name,
             email: l.email,
@@ -335,6 +358,9 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
             whatsapp: l.channel === "whatsapp" ? l.phone : "",
             is_primary: true,
           })
+          // With a claim, stop so the retry adds it; without one (landing page) keep the lead, as before.
+          if (error && claimId) throw new Error(`Could not add the contact: ${error.message}`)
+          if (error) console.error("lead-intake: could not add the contact", error.message)
         }
       }
       if (!dealId) {

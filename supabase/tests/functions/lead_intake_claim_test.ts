@@ -7,6 +7,8 @@
 //  - retries after a partial failure, and repeats of the same enquiry, never
 //    make a second CRM record;
 //  - posts without client_ref (landing page, older theme) work as before.
+//  - the AI CRM pipeline (accounts, contacts, deals) is just as safe to retry
+//    (audit fix list item 1 on #793).
 // Nothing leaves the machine.
 // Run: deno test --allow-env --allow-read --allow-net supabase/tests/functions/
 import { assert, assertEquals } from "jsr:@std/assert@1"
@@ -49,7 +51,7 @@ async function load(): Promise<Handler> {
 
 /** A tiny PostgREST: eq filters, the claim takeover or(), insert/update/select, unique keys. */
 class FakeDb {
-  tables: Record<string, Row[]> = { website_inquiries: [], crm: [], app_settings: [], app_users: [{ id: "u1", name: "Sam", email: "sam@example.com", active: true, tenant_id: "t" }] }
+  tables: Record<string, Row[]> = { website_inquiries: [], crm: [], accounts: [], account_contacts: [], sales_deals: [], account_activities: [], app_settings: [], app_users: [{ id: "u1", name: "Sam", email: "sam@example.com", active: true, tenant_id: "t" }] }
   /** Fail the next matching write once: (table, method, body) => true to fail. */
   failOnce: ((table: string, method: string, body: Row) => boolean) | null = null
   turnstile: unknown = { success: true }
@@ -287,4 +289,59 @@ Deno.test({ name: "claim: without client_ref (landing page, older website) the l
   assertEquals(db.tables.website_inquiries.length, 1)
   assertEquals(db.tables.website_inquiries[0].status, "converted")
   assertEquals(db.tables.website_inquiries[0].client_ref, "")
+}) })
+
+// --- AI CRM pipeline (audit fix list item 1 on #793) ----------------------
+
+const aiLead = { pipeline: "ai_crm", channel: "landing_page" }
+const counts = (db: FakeDb) => ({
+  accounts: db.tables.accounts.length,
+  contacts: db.tables.account_contacts.length,
+  deals: db.tables.sales_deals.length,
+})
+
+Deno.test({ name: "claim (AI CRM): a fresh enquiry makes one account, one contact, one deal", ...opts, fn: () => withDb(async (db) => {
+  assertEquals((await call(await browser(aiLead))).status, 200)
+  assertEquals(counts(db), { accounts: 1, contacts: 1, deals: 1 })
+  const [claim] = db.claims(REF)
+  assertEquals(claim.status, "converted")
+  assertEquals(claim.account_id, db.tables.accounts[0].id)
+  assertEquals(db.tables.account_contacts[0].account_id, db.tables.accounts[0].id)
+  // The account id was saved on the claim before the account insert.
+  const ids = db.writes.map((w) => `${w.method} ${w.table}${w.body.account_id && w.table === "website_inquiries" ? " account_id" : ""}`)
+  assert(ids.indexOf("PATCH website_inquiries account_id") < ids.indexOf("POST accounts"), ids.join(", "))
+  assertEquals((await call(await browser(aiLead))).status, 200, "the same form again")
+  assertEquals(counts(db), { accounts: 1, contacts: 1, deals: 1 })
+}) })
+
+Deno.test({ name: "claim (AI CRM): a run that stops at the account insert is finished with the same account id", ...opts, fn: () => withDb(async (db) => {
+  db.failOnce = (table, method) => table === "accounts" && method === "POST"
+  assertEquals((await call(await browser(aiLead))).status, 500)
+  const saved = db.claims(REF)[0].account_id
+  assert(typeof saved === "string" && saved.length > 0, "account id saved before the insert")
+  assertEquals(counts(db), { accounts: 0, contacts: 0, deals: 0 })
+  db.age(REF)
+  assertEquals((await call(confirm())).status, 200)
+  assertEquals(counts(db), { accounts: 1, contacts: 1, deals: 1 })
+  assertEquals(db.tables.accounts[0].id, saved)
+}) })
+
+Deno.test({ name: "claim (AI CRM): a run that stops before the contact still gets exactly one contact", ...opts, fn: () => withDb(async (db) => {
+  db.failOnce = (table, method) => table === "account_contacts" && method === "POST"
+  assertEquals((await call(await browser(aiLead))).status, 500)
+  assertEquals(counts(db), { accounts: 1, contacts: 0, deals: 0 })
+  assertEquals(db.claims(REF)[0].status, "pending")
+  db.age(REF)
+  assertEquals((await call(confirm())).status, 200)
+  assertEquals(counts(db), { accounts: 1, contacts: 1, deals: 1 })
+  assertEquals(db.claims(REF)[0].status, "converted")
+}) })
+
+Deno.test({ name: "claim (AI CRM): a run that stops after the deal adds no second account, contact or deal", ...opts, fn: () => withDb(async (db) => {
+  db.failOnce = (table, method, body) => table === "website_inquiries" && method === "PATCH" && body.status === "converted"
+  assertEquals((await call(await browser(aiLead))).status, 500)
+  assertEquals(counts(db), { accounts: 1, contacts: 1, deals: 1 })
+  db.age(REF)
+  assertEquals((await call(await browser(aiLead))).status, 200)
+  assertEquals(counts(db), { accounts: 1, contacts: 1, deals: 1 })
 }) })
