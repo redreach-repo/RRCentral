@@ -32,8 +32,14 @@ export type CtrmDealFormInput = {
   lost_reason: string
   lost_reason_code?: string
   notes: string
+  /** Left out until the outreach fields SQL is run (20261376090100). */
+  outreach_trigger?: string
+  outreach_notes?: string
   commission: { expected: number; received: number } | null
 }
+
+export const OUTREACH_TRIGGER_MAX = 1000
+export const OUTREACH_NOTES_MAX = 4000
 
 export type CtrmDealFormParsed = CtrmDealFormInput
 
@@ -60,6 +66,8 @@ export const ctrmDealFormSchema = z
     lost_reason: z.string(),
     lost_reason_code: z.string().optional().default(''),
     notes: z.string(),
+    outreach_trigger: z.string().max(OUTREACH_TRIGGER_MAX, `Keep the outreach trigger under ${OUTREACH_TRIGGER_MAX.toLocaleString('en')} characters`).optional(),
+    outreach_notes: z.string().max(OUTREACH_NOTES_MAX, `Keep the outreach notes under ${OUTREACH_NOTES_MAX.toLocaleString('en')} characters`).optional(),
     commission: z
       .object({
         expected: z.number().finite(),
@@ -126,6 +134,8 @@ export function parseCtrmDealForm(
       lost_reason: d.lost_reason.trim(),
       source: d.source.trim(),
       notes: d.notes.trim(),
+      ...(d.outreach_trigger === undefined ? {} : { outreach_trigger: d.outreach_trigger.trim() }),
+      ...(d.outreach_notes === undefined ? {} : { outreach_notes: d.outreach_notes.trim() }),
     },
   }
 }

@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { LOST_REASONS } from '../dealRules'
-import { parseCtrmDealForm, type CtrmDealFormInput } from './ctrmDeal'
+import { OUTREACH_NOTES_MAX, OUTREACH_TRIGGER_MAX, parseCtrmDealForm, type CtrmDealFormInput } from './ctrmDeal'
 
 const base: CtrmDealFormInput = {
   accountId: 'acc-1',
@@ -76,5 +78,41 @@ describe('parseCtrmDealForm', () => {
       commission: { expected: 1000, received: 0 },
     })
     expect(r.ok).toBe(true)
+  })
+
+  describe('outreach fields', () => {
+    it('leaves them out when the form did not show them', () => {
+      const r = parseCtrmDealForm(base)
+      expect(r.ok).toBe(true)
+      if (r.ok) {
+        expect('outreach_trigger' in r.data).toBe(false)
+        expect('outreach_notes' in r.data).toBe(false)
+      }
+    })
+
+    it('trims them when given', () => {
+      const r = parseCtrmDealForm({ ...base, outreach_trigger: '  New Dubai desk  ', outreach_notes: ' Ask about reconciliation \n' })
+      expect(r.ok).toBe(true)
+      if (r.ok) {
+        expect(r.data.outreach_trigger).toBe('New Dubai desk')
+        expect(r.data.outreach_notes).toBe('Ask about reconciliation')
+      }
+    })
+
+    it('keeps the database length limits', () => {
+      expect(parseCtrmDealForm({ ...base, outreach_trigger: 'x'.repeat(OUTREACH_TRIGGER_MAX) }).ok).toBe(true)
+      const t = parseCtrmDealForm({ ...base, outreach_trigger: 'x'.repeat(OUTREACH_TRIGGER_MAX + 1) })
+      expect(t.ok).toBe(false)
+      if (!t.ok) expect(t.error).toMatch(/outreach trigger/i)
+      const n = parseCtrmDealForm({ ...base, outreach_notes: 'x'.repeat(OUTREACH_NOTES_MAX + 1) })
+      expect(n.ok).toBe(false)
+      if (!n.ok) expect(n.error).toMatch(/outreach notes/i)
+    })
+
+    it('matches the limits in the migration', () => {
+      const sql = readFileSync(join(__dirname, '..', '..', '..', '..', 'supabase', 'migrations', '20261376090100_outreach_deal_fields.sql'), 'utf8')
+      expect(sql).toContain(`char_length(outreach_trigger) <= ${OUTREACH_TRIGGER_MAX}`)
+      expect(sql).toContain(`char_length(outreach_notes) <= ${OUTREACH_NOTES_MAX}`)
+    })
   })
 })

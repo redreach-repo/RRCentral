@@ -327,6 +327,7 @@ export default function AccountDealsCard({ account, contacts, team, editable, sh
         lockedAccountId={account.id}
         defaultOwnerId={account.owner_user_id ?? author.appUserId}
         showCommission={showCommission}
+        outreachFields={deals.some((d) => d.outreach_trigger !== undefined)}
         saving={saving}
         onSave={(v) => void handleSave(v)}
       />

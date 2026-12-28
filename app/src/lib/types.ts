@@ -1721,6 +1721,10 @@ export interface CtrmDeal {
   /** Why it was lost, from LOST_REASONS. */
   lost_reason_code?: string
   notes: string
+  /** Why write to this company now (migration 20261376090100). Missing before that SQL is run. */
+  outreach_trigger?: string
+  /** Notes for whoever writes the outreach email. Missing before that SQL is run. */
+  outreach_notes?: string
   created_by: string
   created_at: string
   updated_at: string
