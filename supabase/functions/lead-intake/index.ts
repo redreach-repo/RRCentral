@@ -1,21 +1,29 @@
 // Lead intake: website forms, WhatsApp click to chat links and the AI CRM
 // landing page all arrive here. Deploy with Verify JWT OFF (supabase/config.toml).
 //
-//   GET  ?form_token=1        a token for a website form (good 3 s to 2 h)
+//   GET  ?form_token=1        a token for a website form (good 3 s to 2 h), plus
+//                             the CAPTCHA site key when Turnstile is on
 //   GET  ?wa=1&text=..&utm_*  counts a WhatsApp click, then sends it to wa.me
-//   POST {name, email, phone, company, message, channel, pipeline, utm_*, page_url, form_token}
+//   POST {name, email, phone, company, message, channel, pipeline, utm_*, page_url,
+//         form_token, captcha_token}
 //
 // A POST needs the shared LEAD_INTAKE_SECRET in x-lead-secret (for servers,
-// such as the landing page) or a form token (for browsers). Rate limited per
-// minute overall and per sender. The rules (matching, owner, tokens) are in
-// app/src/lib/leadIntake.ts, bundled.
+// such as the landing page) or a form token plus CAPTCHA (for browsers).
+// This is the only way a public enquiry gets in: anon has no INSERT on
+// website_inquiries (20261375090400). Browser posts are limited per sender
+// (hashed IP) and then by a global breaker, in atomic rr_rate_limit_hit
+// buckets; created_at is always the server clock. CAPTCHA: set
+// LEAD_CAPTCHA_PROVIDER to turnstile (with LEAD_CAPTCHA_SITE_KEY and
+// LEAD_CAPTCHA_SECRET) or to none on purpose; unset refuses browser posts.
+// The rules (matching, owner, tokens, limits) are in app/src/lib/leadIntake.ts, bundled.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import {
+  captchaConfig,
+  checkLeadLimits,
   formTokenProblem,
   LEAD_OWNER_KEYS,
-  LEAD_RATE_LIMITS,
   LEAD_WHATSAPP_KEY,
   leadSourceLabel,
   makeFormToken,
@@ -25,11 +33,17 @@ import {
   parseLead,
   pickLeadOwner,
   senderHash,
+  senderIp,
+  turnstileProblem,
   whatsappRedirect,
 } from "./leadIntake.bundle.js"
 import { withErrorLog } from "../_shared/functionHealth.ts"
 import { serviceRoleKey } from "../_shared/supabaseKeys.ts"
 import { platformTenantId, scopedDb } from "../_shared/tenantScope.ts"
+
+// The bundle is plain JS; these mirror app/src/lib/leadIntake.ts.
+type LeadLimitKind = "lead" | "click"
+type LeadLimitResult = "ok" | "sender" | "global"
 
 const DEFAULT_ORIGINS = [
   "https://redreach-repo.github.io",
@@ -85,18 +99,23 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
   const sb = scopedDb(createClient(url, key, { auth: { persistSession: false } }), platformTenantId())
 
   const params = new URL(req.url).searchParams
-  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || ""
+  const ip = senderIp(req.headers)
   const ipHash = await senderHash(ip, secret)
+  const captcha = captchaConfig((k: string) => Deno.env.get(k))
+  if (captcha.mode === "misconfigured") console.error(`lead-intake: CAPTCHA ${captcha.problem}; browser posts are refused`)
 
-  /** Too many from everyone in the last minute, or from this sender in ten. */
-  const overLimit = async (): Promise<boolean> => {
-    const minuteAgo = new Date(Date.now() - 60_000).toISOString()
-    const tenAgo = new Date(Date.now() - 10 * 60_000).toISOString()
-    const [all, mine] = await Promise.all([
-      sb.from("website_inquiries").select("id", { count: "exact", head: true }).gt("created_at", minuteAgo),
-      sb.from("website_inquiries").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gt("created_at", tenAgo),
-    ])
-    return (all.count ?? 0) >= LEAD_RATE_LIMITS.perMinute || (mine.count ?? 0) >= LEAD_RATE_LIMITS.perSenderPer10Min
+  /** Per sender, then the global breaker (atomic buckets, not row counts). Fails closed. */
+  const limit = async (kind: LeadLimitKind): Promise<LeadLimitResult> => {
+    try {
+      return await checkLeadLimits(async (key: string, max: number, windowSeconds: number) => {
+        const { data, error } = await sb.rpc("rr_rate_limit_hit", { p_key: key, p_limit: max, p_window_seconds: windowSeconds })
+        if (error) throw new Error(error.message)
+        return data === true
+      }, kind, ipHash) as LeadLimitResult
+    } catch (e) {
+      console.error("lead-intake: rate limit check failed", e instanceof Error ? e.message : e)
+      return "global"
+    }
   }
 
   const loadSettings = async (): Promise<Record<string, string>> => {
@@ -110,11 +129,16 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
   }
 
   if (req.method === "GET") {
-    if (params.get("form_token") === "1") return json({ form_token: await makeFormToken(secret) })
+    if (params.get("form_token") === "1") {
+      return json({
+        form_token: await makeFormToken(secret),
+        captcha: captcha.mode === "turnstile" ? { provider: "turnstile", site_key: captcha.siteKey } : null,
+      })
+    }
     if (params.get("wa") === "1") {
       const target = whatsappRedirect(await loadSettings(), params.get("text") || "")
       // A click is counted, not a lead: the person has not told us who they are yet.
-      if (!(await overLimit())) {
+      if ((await limit("click")) === "ok") {
         const u = (k: string) => (params.get(`utm_${k}`) || "").slice(0, 200)
         const utm = { source: u("source"), medium: u("medium"), campaign: u("campaign"), term: u("term"), content: u("content") }
         await sb.from("website_inquiries").insert({
@@ -150,7 +174,16 @@ Deno.serve(withErrorLog("lead-intake", async (req) => {
   if ("spam" in parsed && parsed.spam) return json({ ok: true })
   if ("error" in parsed) return json({ error: parsed.error }, 400)
   const lead = parsed.lead
-  if (!bySecret && (await overLimit())) return json({ error: "Too many messages. Try again in a few minutes." }, 429)
+  if (!bySecret) {
+    // CAPTCHA before the limiter, so bots without a pass cannot use up the buckets.
+    if (captcha.mode === "misconfigured") return json({ error: "The website form is not set up yet. Email us instead." }, 503)
+    if (captcha.mode === "turnstile") {
+      const problem = await turnstileProblem(String(raw.captcha_token || ""), captcha.secret, ip, fetch)
+      if (problem) return json({ error: problem }, 403)
+    }
+    const verdict = await limit("lead")
+    if (verdict !== "ok") return json({ error: "Too many messages. Try again in a few minutes." }, 429)
+  }
 
   const settings = await loadSettings()
   const cc = settings.whatsappCountryCode || "971"

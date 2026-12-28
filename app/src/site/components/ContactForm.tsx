@@ -1,13 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ENQUIRY_OPTIONS } from '../data/verticals'
-import {
-  mailtoForInquiry,
-  submitWebsiteInquiry,
-  validateWebsiteInquiry,
-  type WebsiteInquiryInput,
-} from '../../lib/websiteLeads'
-import { fetchLeadFormToken, pageUtm, sendLead } from '../../lib/leadIntakeStore'
+import { mailtoForInquiry, validateWebsiteInquiry, type WebsiteInquiryInput } from '../../lib/websiteLeads'
+import { fetchLeadFormSetup, submitPublicEnquiry, type LeadCaptcha } from '../../lib/leadIntakeStore'
 import { PRODUCT } from '../../lib/product'
+import TurnstileWidget from './TurnstileWidget'
 
 const EMPTY: WebsiteInquiryInput = {
   name: '',
@@ -40,13 +36,21 @@ export default function ContactForm({
 
   const [errors, setErrors] = useState<Partial<Record<keyof WebsiteInquiryInput, string>>>({})
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'fallback'>('idle')
-  // Lead intake: a form token from the function, and a hidden field bots fill in.
+  // Lead intake: a form token from the function, a hidden field bots fill in,
+  // and Turnstile when the function says it is on.
   const [formToken, setFormToken] = useState('')
+  const [captcha, setCaptcha] = useState<LeadCaptcha | null>(null)
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaReset, setCaptchaReset] = useState(0)
   const [honeypot, setHoneypot] = useState('')
 
   useEffect(() => {
     let alive = true
-    void fetchLeadFormToken().then((t) => alive && setFormToken(t))
+    void fetchLeadFormSetup().then((setup) => {
+      if (!alive) return
+      setFormToken(setup.token)
+      setCaptcha(setup.captcha)
+    })
     return () => {
       alive = false
     }
@@ -59,17 +63,21 @@ export default function ContactForm({
     if (!check.ok) return
     setStatus('sending')
     try {
-      // Through lead-intake (matches the contact, opens the lead, keeps the UTM values);
-      // the direct insert stays as the fallback until the function is deployed.
-      const viaIntake = await sendLead(
-        { ...form, channel: 'website_form', website: honeypot, ...pageUtm(window.location.href) },
+      // Only through lead-intake (matches the contact, opens the lead, keeps the UTM
+      // values). There is no direct insert fallback: if it fails, the visitor gets
+      // the email link.
+      const stored = await submitPublicEnquiry(form, {
+        honeypot,
         formToken,
-      )
-      const stored = viaIntake || (await submitWebsiteInquiry(form)).stored
+        captchaToken,
+        href: window.location.href,
+      })
       setStatus(stored ? 'sent' : 'fallback')
       if (stored) setForm({ ...EMPTY, vertical: defaultVertical })
+      else setCaptchaReset((n) => n + 1)
     } catch {
       setStatus('fallback')
+      setCaptchaReset((n) => n + 1)
     }
   }
 
@@ -140,13 +148,14 @@ export default function ContactForm({
         />
         {errors.message && <span className="site-form-error">{errors.message}</span>}
       </label>
+      {captcha && <TurnstileWidget siteKey={captcha.site_key} onToken={setCaptchaToken} resetKey={captchaReset} />}
       {status === 'fallback' && (
         <p className="site-form-error">
           We could not store this in {PRODUCT.name} just now.{' '}
           <a href={mailtoForInquiry(form)}>Email info@redreach.ae instead</a>.
         </p>
       )}
-      <button type="submit" className="site-btn site-btn-primary" disabled={status === 'sending'}>
+      <button type="submit" className="site-btn site-btn-primary" disabled={status === 'sending' || (!!captcha && !captchaToken)}>
         {status === 'sending' ? 'Sending…' : submitLabel}
       </button>
     </form>

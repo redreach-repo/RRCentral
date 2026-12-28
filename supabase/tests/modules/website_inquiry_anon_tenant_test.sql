@@ -7,6 +7,14 @@
 begin;
 \ir _fixtures.sql
 
+-- Since 20261375090500 signed-out visitors cannot insert at all (the form goes
+-- through lead-intake). The guard stays as defence in depth, so this test
+-- puts the old anon INSERT grant and policy back inside its own rolled-back
+-- transaction and checks the guard still refuses forged rows.
+grant insert on public.website_inquiries to anon;
+alter policy "Public submit inquiry" on public.website_inquiries to anon, authenticated;
+alter table public.website_inquiries alter column tenant_id set default 'a0000000-0000-4000-8000-000000000001';
+
 -- The error text a statement raises ('' when it succeeds).
 create or replace function pg_temp.err(stmt text) returns text language plpgsql as $$
 begin
@@ -167,7 +175,7 @@ select pg_temp.expect(
       and (t.tgtype & 2) = 2      -- before
       and (t.tgtype & 4) = 4      -- insert
     order by t.tgname limit 1) = 'rr_aa_website_inquiry_anon_guard',
-  'the anon guard is the first BEFORE INSERT trigger (ahead of the client stamp and rate limit)');
+  'the anon guard is the first BEFORE INSERT trigger (ahead of the server clock and the client stamp)');
 select pg_temp.expect(
   not has_function_privilege('anon', 'public.rr_website_inquiry_anon_guard()', 'EXECUTE')
   and not (select prosecdef from pg_proc where oid = 'public.rr_website_inquiry_anon_guard()'::regprocedure),

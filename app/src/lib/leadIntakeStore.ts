@@ -68,18 +68,37 @@ function functionUrl(query = ''): string | null {
   return `${cfg.url.replace(/\/$/, '')}/functions/v1/lead-intake${query}`
 }
 
-/** A form token from lead-intake, or '' when the function is not there yet. */
-export async function fetchLeadFormToken(): Promise<string> {
+export type LeadCaptcha = { provider: 'turnstile'; site_key: string }
+export type LeadFormSetup = { token: string; captcha: LeadCaptcha | null }
+
+/** Reads the form-token answer; only a well formed Turnstile site key is kept. */
+export function parseFormSetup(body: unknown): LeadFormSetup {
+  const b = (body && typeof body === 'object' ? body : {}) as { form_token?: unknown; captcha?: unknown }
+  const token = typeof b.form_token === 'string' ? b.form_token : ''
+  const c = (b.captcha && typeof b.captcha === 'object' ? b.captcha : null) as { provider?: unknown; site_key?: unknown } | null
+  const captcha =
+    c && c.provider === 'turnstile' && typeof c.site_key === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(c.site_key)
+      ? { provider: 'turnstile' as const, site_key: c.site_key }
+      : null
+  return { token, captcha }
+}
+
+/** A form token (and the CAPTCHA to show, if any) from lead-intake; empty when the function is not there. */
+export async function fetchLeadFormSetup(): Promise<LeadFormSetup> {
   const url = functionUrl('?form_token=1')
-  if (!url) return ''
+  if (!url) return { token: '', captcha: null }
   try {
     const res = await fetch(url, { headers: { apikey: getSupabaseRuntimeConfig().anonKey }, signal: AbortSignal.timeout(10_000) })
-    if (!res.ok) return ''
-    const body = (await res.json()) as { form_token?: string }
-    return body.form_token || ''
+    if (!res.ok) return { token: '', captcha: null }
+    return parseFormSetup(await res.json())
   } catch {
-    return ''
+    return { token: '', captcha: null }
   }
+}
+
+/** A form token from lead-intake, or '' when the function is not there yet. */
+export async function fetchLeadFormToken(): Promise<string> {
+  return (await fetchLeadFormSetup()).token
 }
 
 /** UTM values and the page, from the address the visitor landed on. */
@@ -97,15 +116,18 @@ export function pageUtm(href: string): Record<string, string> {
   }
 }
 
-/** Sends a lead through lead-intake. True when it was taken. */
-export async function sendLead(lead: Record<string, unknown>, formToken: string): Promise<boolean> {
+/**
+ * Sends a lead through lead-intake, the only way a public enquiry is stored
+ * (signed-out visitors cannot insert into website_inquiries). True when it was taken.
+ */
+export async function sendLead(lead: Record<string, unknown>, formToken: string, captchaToken = ''): Promise<boolean> {
   const url = functionUrl()
   if (!url || !formToken) return false
   try {
     const res = await fetch(url, {
       method: 'POST',
       headers: { apikey: getSupabaseRuntimeConfig().anonKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...lead, form_token: formToken }),
+      body: JSON.stringify({ ...lead, form_token: formToken, ...(captchaToken ? { captcha_token: captchaToken } : {}) }),
       signal: AbortSignal.timeout(20_000),
     })
     await res.body?.cancel()
@@ -113,4 +135,18 @@ export async function sendLead(lead: Record<string, unknown>, formToken: string)
   } catch {
     return false
   }
+}
+
+/**
+ * The public contact form's one submit path. With Supabase on, the enquiry
+ * goes to lead-intake only: if that fails the visitor gets the email link,
+ * never a direct insert into website_inquiries. Local mode (no Supabase)
+ * keeps the in-browser store for demos.
+ */
+export async function submitPublicEnquiry(
+  form: WebsiteInquiryInput,
+  extra: { honeypot: string; formToken: string; captchaToken: string; href: string },
+): Promise<boolean> {
+  if (!isSupabaseConfigured()) return (await submitWebsiteInquiry(form)).stored
+  return sendLead({ ...form, channel: 'website_form', website: extra.honeypot, ...pageUtm(extra.href) }, extra.formToken, extra.captchaToken)
 }

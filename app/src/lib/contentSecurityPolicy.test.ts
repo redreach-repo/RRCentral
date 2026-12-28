@@ -5,16 +5,16 @@ const directive = (csp: string, name: string) =>
   csp.split('; ').find((d) => d.startsWith(`${name} `)) ?? ''
 
 describe('CONTENT_SECURITY_POLICY', () => {
-  it('lets scripts load only from our origin and Meta Embedded Signup SDK', () => {
+  it('lets scripts load only from our origin, Meta Embedded Signup SDK and Cloudflare Turnstile', () => {
     expect(directive(CONTENT_SECURITY_POLICY, 'script-src')).toBe(
-      "script-src 'self' https://connect.facebook.net",
+      "script-src 'self' https://connect.facebook.net https://challenges.cloudflare.com",
     )
   })
 
   it('keeps the Meta host when inline script hashes are added', () => {
     const csp = cspWithInlineHashes('<script>document.documentElement.dataset.x = "1"</script>')
     const scriptSrc = directive(csp, 'script-src')
-    expect(scriptSrc).toMatch(/^script-src 'self' 'sha256-[A-Za-z0-9+/=]+' https:\/\/connect\.facebook\.net$/)
+    expect(scriptSrc).toMatch(/^script-src 'self' 'sha256-[A-Za-z0-9+/=]+' https:\/\/connect\.facebook\.net https:\/\/challenges\.cloudflare\.com$/)
   })
 })
 

@@ -101,7 +101,12 @@ var LEAD_CHANNEL_LABELS = {
   landing_page: "AI CRM landing page"
 };
 var LEAD_LIMITS = { name: 200, company: 200, email: 320, phone: 50, vertical: 100, message: 5e3, utm: 200, page: 500 };
-var LEAD_RATE_LIMITS = { perMinute: 30, perSenderPer10Min: 5 };
+var LEAD_RATE_LIMITS = {
+  perMinute: 30,
+  perSenderPer10Min: 5,
+  clicksPerMinute: 120,
+  clicksPerSenderPer10Min: 20
+};
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var str = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 function parseLead(raw) {
@@ -217,6 +222,48 @@ async function formTokenProblem(token, secret, now = /* @__PURE__ */ new Date())
   if (age > FORM_TOKEN_MAX_MS) return "Form token expired, reload the page";
   return null;
 }
+function senderIp(headers) {
+  const cf = (headers.get("cf-connecting-ip") || "").trim();
+  if (cf) return cf.slice(0, 64);
+  const xff = (headers.get("x-forwarded-for") || "").split(",").map((p) => p.trim()).filter(Boolean);
+  return (xff[xff.length - 1] || "").slice(0, 64);
+}
+async function checkLeadLimits(hit, kind, sender) {
+  const L = LEAD_RATE_LIMITS;
+  const perSender = kind === "click" ? L.clicksPerSenderPer10Min : L.perSenderPer10Min;
+  const perMinute = kind === "click" ? L.clicksPerMinute : L.perMinute;
+  if (!await hit(`lead-intake:${kind}:sender:${sender || "unknown"}`, perSender, 600)) return "sender";
+  if (!await hit(`lead-intake:${kind}:all`, perMinute, 60)) return "global";
+  return "ok";
+}
+function captchaConfig(env) {
+  const provider = (env("LEAD_CAPTCHA_PROVIDER") || "").trim().toLowerCase();
+  if (provider === "none") return { mode: "none" };
+  if (provider === "turnstile") {
+    const siteKey = (env("LEAD_CAPTCHA_SITE_KEY") || "").trim();
+    const secret = (env("LEAD_CAPTCHA_SECRET") || "").trim();
+    if (!siteKey || !secret) return { mode: "misconfigured", problem: "LEAD_CAPTCHA_SITE_KEY and LEAD_CAPTCHA_SECRET must both be set" };
+    return { mode: "turnstile", siteKey, secret };
+  }
+  if (!provider) return { mode: "misconfigured", problem: "LEAD_CAPTCHA_PROVIDER is not set (turnstile or none)" };
+  return { mode: "misconfigured", problem: `LEAD_CAPTCHA_PROVIDER '${provider.slice(0, 30)}' is not supported (turnstile or none)` };
+}
+var TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+async function turnstileProblem(token, secret, remoteIp, fetchFn) {
+  const t = String(token || "").trim();
+  if (!t) return "Complete the check before sending";
+  if (t.length > 2048) return "Check not valid";
+  try {
+    const body = new URLSearchParams({ secret, response: t });
+    if (remoteIp) body.set("remoteip", remoteIp);
+    const res = await fetchFn(TURNSTILE_VERIFY_URL, { method: "POST", body, signal: AbortSignal.timeout(8e3) });
+    if (!res.ok) return "Check could not be verified, try again";
+    const out = await res.json();
+    return out && out.success === true ? null : "Check not valid, try again";
+  } catch {
+    return "Check could not be verified, try again";
+  }
+}
 async function senderHash(ip, secret) {
   return (await hmac(secret, `lead-ip:${ip || "unknown"}`)).slice(0, 32);
 }
@@ -244,8 +291,11 @@ export {
   LEAD_OWNER_KEYS,
   LEAD_RATE_LIMITS,
   LEAD_WHATSAPP_KEY,
+  TURNSTILE_VERIFY_URL,
   canSeeLeads,
   canSetLeadOwners,
+  captchaConfig,
+  checkLeadLimits,
   formTokenProblem,
   leadSourceLabel,
   makeFormToken,
@@ -257,5 +307,7 @@ export {
   phoneKey,
   pickLeadOwner,
   senderHash,
+  senderIp,
+  turnstileProblem,
   whatsappRedirect
 };

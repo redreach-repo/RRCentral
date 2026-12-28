@@ -58,7 +58,8 @@ select pg_temp.expect(pg_temp.fails('select 1 from owned_domains'), 'anon cannot
 select pg_temp.expect(pg_temp.fails('select 1 from customer_documents'), 'anon cannot read customer_documents');
 select pg_temp.expect(pg_temp.fails('select 1 from crm'), 'anon cannot read crm');
 select pg_temp.expect(pg_temp.fails('select 1 from website_inquiries'), 'anon cannot read inquiries');
-select pg_temp.expect(not pg_temp.fails($q$insert into website_inquiries (name, email, message) values ('Visitor', 'v@x.com', 'hi')$q$), 'anon can submit contact form');
+-- Public enquiries go through lead-intake only (20261375090500): no direct anon insert.
+select pg_temp.expect(pg_temp.fails($q$insert into website_inquiries (name, email, message) values ('Visitor', 'v@x.com', 'hi')$q$), 'anon cannot insert an enquiry directly (lead-intake only)');
 select pg_temp.expect(pg_temp.fails($q$insert into website_inquiries (name, email, status) values ('X', 'x@x.com', 'converted')$q$), 'anon cannot forge inquiry status');
 select pg_temp.expect(pg_temp.fails($q$insert into website_inquiries (name, email, message) values ('X', 'x@x.com', repeat('a', 6000))$q$), 'anon inquiry message length capped');
 reset role;
@@ -924,15 +925,15 @@ update crm set pipeline_stage = 'Lead', next_action = 'x', follow_up_date = '202
 reset role;
 select pg_temp.expect((select pipeline_stage from crm where company_name = 'No Step Co') = 'Lost', 'viewer cannot reopen a deal');
 ------------------------------------------------------------ Lead intake (Wave 3, PR J)
--- The website can still post an enquiry, but only lead-intake (service key)
--- may link it to an account or deal, set its owner or mark it matched.
--- Rate limit window: clear earlier anon inserts so these are not refused for volume.
+-- The website posts enquiries through lead-intake (service key) only, which
+-- alone may link one to an account or deal, set its owner or mark it matched.
+-- Signed-out visitors cannot insert at all (20261375090500).
 delete from website_inquiries;
 insert into website_inquiries (name, email, status, channel, pipeline, source, utm_source, account_id, deal_id, matched, crm_id, created_at)
   values ('Intake Lead', 'lead@x.com', 'converted', 'landing_page', 'ai_crm', 'AI CRM landing page, google', 'google',
           (select id from accounts where reference = 'AC-07-26001'), 'deal-1', true, '', now());
 set role anon;
-select pg_temp.expect(not pg_temp.fails($q$insert into website_inquiries (name, email, message, utm_source, utm_campaign, page_url) values ('Visitor', 'v@x.com', 'hi', 'google', 'q4', 'https://redreach.ae/contact')$q$), 'anon can submit a form with UTM values');
+select pg_temp.expect(pg_temp.fails($q$insert into website_inquiries (name, email, message, utm_source, utm_campaign, page_url) values ('Visitor', 'v@x.com', 'hi', 'google', 'q4', 'https://redreach.ae/contact')$q$), 'anon cannot insert a form with UTM values directly either');
 select pg_temp.expect(pg_temp.fails($q$insert into website_inquiries (name, email, matched) values ('X', 'x@x.com', true)$q$), 'anon cannot mark an enquiry as matched');
 select pg_temp.expect(pg_temp.fails($q$insert into website_inquiries (name, email, deal_id) values ('X', 'x@x.com', 'deal-1')$q$), 'anon cannot link an enquiry to a deal');
 select pg_temp.expect(pg_temp.fails($q$insert into website_inquiries (name, email, channel) values ('X', 'x@x.com', 'landing_page')$q$), 'anon cannot claim another channel');
