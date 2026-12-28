@@ -217,4 +217,5 @@ export const DB_SETUP_PROBES: DbSetupProbe[] = [
   { migration: '20261375090000_multi_tenant_hardening', label: 'Multi-tenant hardening: platform admin flag, per-workspace settings, per-workspace PDFs and logos', table: 'tenants', column: 'is_platform_admin' },
   { migration: '20261375090100_tenant_signup_and_invites', label: 'Company signup requests, Red Reach approval and single-use workspace setup links', table: 'tenant_signup_requests' },
   { migration: '20261375090200_tenant_default_fix', label: 'Multi-tenant fix: new rows in pipelines, HR, payroll, numbering, approvals and webhooks go to the right company', table: 'pipelines', column: 'tenant_id' },
+  { migration: '20261375090300_website_inquiry_anon_tenant_guard', label: 'Website enquiries from signed-out visitors always go to Red Reach' },
 ]
